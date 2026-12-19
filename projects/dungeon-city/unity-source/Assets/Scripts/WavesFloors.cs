@@ -1,0 +1,252 @@
+using UnityEngine;
+
+public class WaveManager : MonoBehaviour
+{
+    public int currentWave = 0;
+    public int alive = 0;
+    public Transform player;
+    public int bossEvery = 5;
+    public System.Action OnCleared;
+    public Transform contentRoot;
+
+    public void StartWaves(int floorNumber)
+    {
+        currentWave = Mathf.Max(0, floorNumber - 1);
+        alive = 0;
+        Next();
+    }
+
+    private void Next()
+    {
+        currentWave++;
+        bool bossWave = bossEvery > 0 && currentWave % bossEvery == 0;
+        int count = bossWave ? 1 : 6 + currentWave * 2;
+        alive = count;
+
+        for (int i = 0; i < count; i++)
+        {
+            if (bossWave) SpawnBoss();
+            else SpawnEnemy(Random.value < 0.4f);
+        }
+    }
+
+    private Vector3 GetSpawnPosition(float minimumDistance)
+    {
+        if (GridPathfinder3D.Instance != null &&
+            GridPathfinder3D.Instance.TryGetRandomWalkablePosition(player.position, minimumDistance, out Vector3 position))
+            return position;
+
+        Vector2 offset = Random.insideUnitCircle.normalized * Mathf.Max(minimumDistance, 8f);
+        return player.position + new Vector3(offset.x, 0f, offset.y);
+    }
+
+    private void SpawnEnemy(bool flying)
+    {
+        if (player == null) return;
+
+        GameObject enemy = GameObject.CreatePrimitive(flying ? PrimitiveType.Sphere : PrimitiveType.Capsule);
+        enemy.name = flying ? "Enemy_Flying" : "Enemy_Melee";
+        if (contentRoot != null) enemy.transform.SetParent(contentRoot, true);
+        enemy.transform.position = GetSpawnPosition(7f);
+
+        Collider collider = enemy.GetComponent<Collider>();
+        collider.isTrigger = true;
+        Rigidbody body = enemy.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        body.isKinematic = true;
+
+        Health health = enemy.AddComponent<Health>();
+        health.Initialize(60 + currentWave * 6);
+        EnemyDropEmitter drops = enemy.AddComponent<EnemyDropEmitter>();
+        drops.xpAmount = 8 + currentWave * 2;
+        drops.minGold = 2 + currentWave;
+        drops.maxGold = 6 + currentWave * 2;
+        drops.itemDropChance = 0.14f;
+        EnemyAI ai = enemy.AddComponent<EnemyAI>();
+        ai.moveSpeed = flying ? 3.2f : 2.6f;
+        BindDeath(enemy);
+    }
+
+    private void SpawnBoss()
+    {
+        if (player == null) return;
+
+        GameObject boss = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        boss.name = "DungeonCity_Boss";
+        if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
+        boss.transform.position = GetSpawnPosition(10f);
+        boss.transform.localScale = new Vector3(2f, 2f, 2f);
+
+        Collider collider = boss.GetComponent<Collider>();
+        collider.isTrigger = true;
+        Rigidbody body = boss.AddComponent<Rigidbody>();
+        body.useGravity = false;
+        body.isKinematic = true;
+
+        Health health = boss.AddComponent<Health>();
+        health.Initialize(350 + currentWave * 12);
+        EnemyDropEmitter drops = boss.AddComponent<EnemyDropEmitter>();
+        drops.isBoss = true;
+        drops.xpAmount = 80 + currentWave * 10;
+        drops.minGold = 30 + currentWave * 5;
+        drops.maxGold = 55 + currentWave * 8;
+        drops.itemDropChance = 1f;
+        boss.AddComponent<BossController>();
+        BindDeath(boss);
+    }
+
+    private void BindDeath(GameObject enemy)
+    {
+        Health health = enemy.GetComponent<Health>();
+        if (health == null) return;
+        health.OnDeath += () =>
+        {
+            alive = Mathf.Max(0, alive - 1);
+            if (alive == 0) OnCleared?.Invoke();
+        };
+    }
+}
+
+public class FloorController : MonoBehaviour
+{
+    public int floorIndex = 1;
+    public int totalFloors = 5;
+    public int baseSeed = 12345;
+    public FloorTheme theme = FloorTheme.Fire;
+    public LayoutMode layout = LayoutMode.Open;
+    [Min(0.2f)] public float pathCellSize = 1f;
+
+    private DungeonGenerator generator;
+    private WaveManager waves;
+    private SpecialRooms specialRooms;
+    private GridPathfinder3D pathfinder;
+    private Transform contentRoot;
+    private Transform portal;
+
+    private void Awake()
+    {
+        GameObject content = new GameObject("FloorContent");
+        content.transform.SetParent(transform, false);
+        contentRoot = content.transform;
+
+        generator = GetComponent<DungeonGenerator>() ?? gameObject.AddComponent<DungeonGenerator>();
+        waves = GetComponent<WaveManager>() ?? gameObject.AddComponent<WaveManager>();
+        specialRooms = GetComponent<SpecialRooms>() ?? gameObject.AddComponent<SpecialRooms>();
+        pathfinder = GetComponent<GridPathfinder3D>() ?? gameObject.AddComponent<GridPathfinder3D>();
+    }
+
+    private void Start()
+    {
+        BuildFloor();
+    }
+
+    private void BuildFloor()
+    {
+        ClearFloorContent();
+
+        ThemeProfile themeProfile = ThemeProfile.Make(theme);
+        themeProfile.Apply();
+
+        generator.contentRoot = contentRoot;
+        generator.theme = themeProfile;
+        generator.layout = layout;
+        generator.Build(baseSeed + floorIndex * 1337);
+
+        specialRooms.contentRoot = contentRoot;
+        Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
+                                     generator.height * generator.tileSize * 0.5f);
+        if (floorIndex % 5 == 0)
+            specialRooms.BuildBossArena(center);
+        else if (floorIndex % 3 == 0)
+            specialRooms.BuildTreasureRoom(center + new Vector3(3f, 0f, 3f));
+        else if (floorIndex % 2 == 0)
+            specialRooms.BuildSpikeTrapRoom(center + new Vector3(-3f, 0f, -3f));
+        else
+            specialRooms.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
+
+        float mapWidth = generator.width * generator.tileSize;
+        float mapHeight = generator.height * generator.tileSize;
+        Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
+        if (playerTransform != null)
+            playerTransform.position = new Vector3(0f, 1f, 0f);
+
+        pathfinder.Configure(
+            new Vector3(-generator.tileSize * 0.5f, 0f, -generator.tileSize * 0.5f),
+            Mathf.CeilToInt(mapWidth / pathCellSize),
+            Mathf.CeilToInt(mapHeight / pathCellSize),
+            pathCellSize);
+        pathfinder.RebuildGrid();
+
+        waves.contentRoot = contentRoot;
+        waves.player = playerTransform;
+        waves.OnCleared = SpawnPortal;
+        if (waves.player == null)
+        {
+            Debug.LogError("FloorController: Kein Player mit Tag 'Player' gefunden.", this);
+            return;
+        }
+        waves.StartWaves(floorIndex);
+    }
+
+    private void ClearFloorContent()
+    {
+        portal = null;
+        for (int i = contentRoot.childCount - 1; i >= 0; i--)
+        {
+            GameObject child = contentRoot.GetChild(i).gameObject;
+            child.SetActive(false);
+            Destroy(child);
+        }
+    }
+
+    private void SpawnPortal()
+    {
+        if (portal != null) return;
+        GameObject portalObject = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        portalObject.name = "NextFloorPortal";
+        if (contentRoot != null) portalObject.transform.SetParent(contentRoot, true);
+        Collider collider = portalObject.GetComponent<Collider>();
+        if (collider != null) Destroy(collider);
+        portal = portalObject.transform;
+        portal.position = new Vector3(0f, 0.1f, 3f);
+        portal.localScale = new Vector3(1.4f, 0.2f, 1.4f);
+
+        Renderer renderer = portal.GetComponent<Renderer>();
+        if (renderer != null)
+        {
+            Material material = DungeonCityVisuals.CreateMaterial(new Color(0.3f, 0.7f, 1f, 0.8f), true);
+            if (material != null) renderer.material = material;
+        }
+
+        portalObject.AddComponent<PortalNext>().controller = this;
+    }
+
+    public void NextFloor()
+    {
+        if (floorIndex >= totalFloors)
+        {
+            Debug.Log("Dungeon City: Run complete!");
+            return;
+        }
+
+        floorIndex++;
+        theme = (FloorTheme)(((int)theme + 1) % 5);
+        layout = (LayoutMode)(((int)layout + 1) % 3);
+        BuildFloor();
+    }
+}
+
+public class PortalNext : MonoBehaviour
+{
+    public FloorController controller;
+
+    private void Update()
+    {
+        GameObject player = GameObject.FindGameObjectWithTag("Player");
+        if (player == null || controller == null) return;
+
+        if (Vector3.Distance(player.transform.position, transform.position) < 1.5f &&
+            Input.GetKeyDown(KeyCode.E))
+            controller.NextFloor();
+    }
+}

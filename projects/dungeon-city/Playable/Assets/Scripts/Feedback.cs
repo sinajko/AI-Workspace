@@ -1,0 +1,169 @@
+using System.Collections;
+using UnityEngine;
+
+public class FeedbackConfig : MonoBehaviour
+{
+    [Header("Screen Shake")]
+    [Range(0f, 1f)] public float killShakeAmp = 0.25f;
+    [Range(0f, 1f)] public float hitShakeAmp = 0.12f;
+    [Range(0.02f, 0.5f)] public float shakeDuration = 0.12f;
+
+    [Header("Hitstop")]
+    [Range(0.01f, 1f)] public float hitstopScale = 0.15f;
+    [Range(0.01f, 0.3f)] public float hitstopDuration = 0.06f;
+
+    public static FeedbackConfig Instance { get; private set; }
+
+    private void Awake()
+    {
+        Instance = this;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+}
+
+public class CameraShake2 : MonoBehaviour
+{
+    private static CameraShake2 instance;
+    private Vector3 originalLocalPosition;
+    private float amplitude;
+    private float remainingTime;
+
+    private void Awake()
+    {
+        instance = this;
+        originalLocalPosition = transform.localPosition;
+    }
+
+    private void Update()
+    {
+        if (remainingTime <= 0f) return;
+
+        remainingTime -= Time.unscaledDeltaTime;
+        transform.localPosition = originalLocalPosition + Random.insideUnitSphere * amplitude;
+        if (remainingTime <= 0f)
+            transform.localPosition = originalLocalPosition;
+    }
+
+    public static void Ensure()
+    {
+        Camera camera = Camera.main;
+        if (camera == null) return;
+
+        if (camera.GetComponent<CameraShake2>() == null)
+            camera.gameObject.AddComponent<CameraShake2>();
+    }
+
+    public static void Shake(float shakeAmplitude, float duration)
+    {
+        Ensure();
+        if (instance == null) return;
+
+        instance.amplitude = shakeAmplitude;
+        instance.remainingTime = Mathf.Max(instance.remainingTime, duration);
+    }
+}
+
+/// <summary>
+/// Runs hitstop on a persistent host so destroying the hit target cannot
+/// interrupt the coroutine and leave Time.timeScale at the slow-motion value.
+/// Overlapping hitstops share one restore point.
+/// </summary>
+public static class Hitstop2
+{
+    private static HitstopRunner runner;
+    private static int activeEffects;
+    private static float previousTimeScale = 1f;
+    private static float activeScale = 1f;
+
+    public static void Play(float scale, float duration)
+    {
+        if (duration <= 0f) return;
+        EnsureRunner();
+        runner.StartCoroutine(Run(scale, duration));
+    }
+
+    private static void EnsureRunner()
+    {
+        if (runner != null) return;
+
+        GameObject host = new GameObject("DungeonCity_HitstopRunner");
+        Object.DontDestroyOnLoad(host);
+        runner = host.AddComponent<HitstopRunner>();
+    }
+
+    private static IEnumerator Run(float scale, float duration)
+    {
+        if (activeEffects == 0)
+        {
+            previousTimeScale = Time.timeScale;
+            activeScale = Mathf.Clamp(scale, 0.01f, 1f);
+        }
+        else
+        {
+            activeScale = Mathf.Min(activeScale, Mathf.Clamp(scale, 0.01f, 1f));
+        }
+
+        activeEffects++;
+        Time.timeScale = activeScale;
+
+        yield return new WaitForSecondsRealtime(duration);
+
+        activeEffects = Mathf.Max(0, activeEffects - 1);
+        if (activeEffects == 0)
+        {
+            Time.timeScale = previousTimeScale;
+            activeScale = 1f;
+        }
+        else
+        {
+            Time.timeScale = activeScale;
+        }
+    }
+
+    internal static void ResetRunner(HitstopRunner value)
+    {
+        if (runner == value) runner = null;
+        if (activeEffects > 0)
+        {
+            activeEffects = 0;
+            activeScale = 1f;
+            Time.timeScale = previousTimeScale;
+        }
+    }
+}
+
+public class HitstopRunner : MonoBehaviour
+{
+    private void OnDestroy()
+    {
+        Hitstop2.ResetRunner(this);
+    }
+}
+
+public class FloatingText : MonoBehaviour
+{
+    public static void Spawn(Vector3 worldPosition, string message, Color color)
+    {
+        GameObject go = new GameObject("FloatingText");
+        go.transform.position = worldPosition + Vector3.up * 0.3f;
+        TextMesh textMesh = go.AddComponent<TextMesh>();
+        textMesh.text = message;
+        textMesh.color = color;
+        textMesh.characterSize = 0.2f;
+        textMesh.fontSize = 64;
+        go.AddComponent<FTMover>();
+        Object.Destroy(go, 1.2f);
+    }
+}
+
+public class FTMover : MonoBehaviour
+{
+    private void Update()
+    {
+        transform.position += Vector3.up * Time.deltaTime;
+    }
+}

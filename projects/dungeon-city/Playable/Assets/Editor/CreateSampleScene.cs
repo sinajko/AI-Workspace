@@ -1,0 +1,48 @@
+#if UNITY_EDITOR
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public static class ARPGSampleSceneCreator
+{
+    [MenuItem("ARPG/Create Sample Scene")]
+    public static void CreateSampleScene()
+    {
+        Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        scene.name = "SampleScene";
+
+        GameObject sunObject = new GameObject("Sun");
+        Light sun = sunObject.AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.intensity = 0.9f;
+        sun.color = new Color(0.9f, 0.85f, 1f);
+        sunObject.transform.rotation = Quaternion.Euler(60f, 30f, 0f);
+
+        // BootstrapFull creates the player, camera, floor controller and runtime systems.
+        new GameObject("Bootstrap").AddComponent<BootstrapFull>();
+
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogDensity = 0.03f;
+        RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.03f);
+        RenderSettings.ambientLight = new Color(0.09f, 0.09f, 0.12f);
+
+        const string folder = "Assets/Scenes";
+        if (!AssetDatabase.IsValidFolder(folder))
+            AssetDatabase.CreateFolder("Assets", "Scenes");
+
+        string path = folder + "/SampleScene.unity";
+        if (EditorSceneManager.SaveScene(scene, path, true))
+        {
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(path, true) };
+            Debug.Log("Dungeon City: Sample scene saved and added to Build Settings at " + path);
+        }
+        else
+            Debug.LogWarning("Dungeon City: Could not save sample scene at " + path);
+
+        EditorUtility.FocusProjectWindow();
+        Selection.activeObject = AssetDatabase.LoadAssetAtPath<Object>(path);
+    }
+}
+#endif

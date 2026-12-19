@@ -1,0 +1,114 @@
+using UnityEngine;
+
+public class Health : MonoBehaviour
+{
+    public int maxHP = 100;
+    public int currentHP;
+    public System.Action OnDeath;
+    private bool isDead;
+
+    private void Awake()
+    {
+        currentHP = Mathf.Max(1, maxHP);
+    }
+
+    // Call after AddComponent when the caller assigns a runtime max HP.
+    public void Initialize(int maximumHealth)
+    {
+        maxHP = Mathf.Max(1, maximumHealth);
+        currentHP = maxHP;
+        isDead = false;
+    }
+
+    public void Heal(int amount)
+    {
+        if (isDead || amount <= 0) return;
+        currentHP = Mathf.Min(maxHP, currentHP + amount);
+    }
+
+    public void Take(int damage)
+    {
+        if (isDead || damage <= 0) return;
+        currentHP -= damage;
+        if (currentHP <= 0)
+        {
+            currentHP = 0;
+            isDead = true;
+            OnDeath?.Invoke();
+            Destroy(gameObject);
+        }
+    }
+}
+
+
+public static class DungeonCityVisuals
+{
+    public static Shader FindLitShader()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        return shader != null ? shader : Shader.Find("Standard");
+    }
+
+    public static Shader FindUnlitShader()
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        return shader != null ? shader : Shader.Find("Unlit/Color");
+    }
+
+    public static Material CreateMaterial(Color color, bool unlit = false)
+    {
+        Shader shader = unlit ? FindUnlitShader() : FindLitShader();
+        if (shader == null)
+        {
+            Debug.LogWarning("Dungeon City: Kein passender Shader gefunden.");
+            return null;
+        }
+
+        Material material = new Material(shader);
+        if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+        if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+        return material;
+    }
+}
+
+public enum WeaponType { Sword, Gun }
+public class Inventory : MonoBehaviour
+{
+    public WeaponType current = WeaponType.Sword;
+    public int ammo = 60; public int gold = 0; public int damageBonus = 0;
+    void Update(){ if (Input.GetKeyDown(KeyCode.Alpha1)) current=WeaponType.Sword; if (Input.GetKeyDown(KeyCode.Alpha2)) current=WeaponType.Gun; }
+}
+
+[RequireComponent(typeof(CharacterController))]
+public class PlayerController : MonoBehaviour
+{
+    public float moveSpeed = 6.6f;
+    public float gravity = -20f;
+    CharacterController cc; Vector3 v;
+    void Awake(){ cc = GetComponent<CharacterController>(); }
+    void Update(){
+        float h = Input.GetAxisRaw("Horizontal"), t = Input.GetAxisRaw("Vertical");
+        Vector3 i = new Vector3(h,0,t); if (i.sqrMagnitude>1f) i.Normalize();
+        Vector3 f = Camera.main? Vector3.Scale(Camera.main.transform.forward,new Vector3(1,0,1)).normalized : Vector3.forward;
+        Vector3 r = Camera.main? Camera.main.transform.right : Vector3.right; r.y=0; r.Normalize();
+        Vector3 m = (f*i.z + r*i.x) * moveSpeed;
+        if (cc.isGrounded && v.y<0) v.y=-2f; v.y += gravity * Time.deltaTime;
+        cc.Move((m + new Vector3(0,v.y,0)) * Time.deltaTime);
+    }
+}
+
+public class PlayerAim : MonoBehaviour
+{
+    void Update(){
+        if (!Camera.main) return;
+        var ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (Physics.Raycast(ray, out var hit, 1500f))
+        { var d = hit.point - transform.position; d.y = 0; if (d.sqrMagnitude>1e-4f) transform.rotation = Quaternion.LookRotation(d); }
+    }
+}
+
+public class SimpleFollow : MonoBehaviour
+{
+    public Transform target; public Vector3 offset; public float smooth = 10f;
+    void LateUpdate(){ if (!target) return; transform.position = Vector3.Lerp(transform.position, target.position+offset, Time.deltaTime*smooth); }
+}
