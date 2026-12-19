@@ -27,4 +27,4 @@ Dieses Repository ist privat. Ein Link allein erteilt keinen Zugriff.
 - Bestehende Dateien nicht blind überschreiben.
 - Jede Änderung mit aussagekräftiger Commit-Nachricht speichern.
 - Ein privates Repository ist nur für Agenten zugänglich, deren GitHub-Verbindung ausdrücklich autorisiert wurde.
-- Diese Anleitung erteilt selbst keine Berechtigung und kann keine Anmeldung im Namen von Janis durchführen.
+- Diese Anleitung erteilt selbst keine Berechtigung und kann keine Anmeldung im Namen des Nutzers durchführen.

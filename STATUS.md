@@ -68,7 +68,7 @@ Stand: 19.12.2026
 - Konzept umfasst Zielgruppe, automatisierten Produktionsablauf, Rechte-/Quellenregeln und fünf Videoideen samt Hooks.
 - Status: Konzept steht; Kanalprofil, Skripte und Videos sind noch offen.
 - Nächster Schritt laut `TASKS.md`: Lilly prüft den Kanalstart und koordiniert das erste Skriptpaket (Skript, Titel, Thumbnail).
-- Veröffentlichung bleibt bis zur ausdrücklichen Freigabe durch Janis gesperrt.
+- Veröffentlichung bleibt bis zur ausdrücklichen Freigabe durch den Nutzer gesperrt.
 
 ## Ollama-Agent
 - Vorhanden: Starter-Dokumentation mit Modellhinweisen und Python-Minimal-Agent.

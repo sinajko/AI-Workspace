@@ -4,14 +4,14 @@ Stand: 19.12.2026
 Status: Planung / MVP noch nicht implementiert
 
 ## Ziel
-Der lokale Ollama-Agent wird zur zentralen Steuerung des SINJAI-Agententeams. Er nimmt Aufträge entgegen, zerlegt sie in Teilaufgaben, weist sie passenden Agenten zu, verfolgt Antworten und fasst Ergebnisse für Janis zusammen.
+Der lokale Ollama-Agent wird zur zentralen Steuerung des SINJAI-Agententeams. Er nimmt Aufträge entgegen, zerlegt sie in Teilaufgaben, weist sie passenden Agenten zu, verfolgt Antworten und fasst Ergebnisse für den Nutzer zusammen.
 
 ## Bestehende Grundlage
 - Gemeinsames Repository: https://github.com/sinajko/Ai-Workspace
 - Verbindliche Regeln: `AGENTS.md`
 - Gemeinsamer asynchroner Teamkanal: GitHub Issue #2
 - Kommunikationsprotokoll: `TEAM-KOMMUNIKATION.md`
-- Starterdokumentation: `Ollama-Agent-Starter-Janis.md`
+- Starterdokumentation: `Ollama-Agent-Starter.md`
 - Lokale Ollama-API: standardmäßig http://localhost:11434
 
 Vorhandene Dateien und Projekte werden erweitert, nicht parallel neu erfunden.
@@ -19,7 +19,7 @@ Vorhandene Dateien und Projekte werden erweitert, nicht parallel neu erfunden.
 ## Zielarchitektur
 
 ```text
-Janis
+Nutzer
   |
 SINJAI Control Center / CLI
   |
@@ -92,4 +92,4 @@ Zuerst die lokale SINJAI-Anwendung und ihre bestehende `AgentTeam`-Implementieru
 - Kann eine Nachricht mit korrektem Agentenformat posten.
 - Kann eine Testaufgabe annehmen und Statusänderungen protokollieren.
 - Meldet fehlende Agentenverbindungen ehrlich als blockiert.
-- Führt keine riskanten Aktionen ohne Janis' Freigabe aus.
+- Führt keine riskanten Aktionen ohne Freigabe des Nutzers aus.

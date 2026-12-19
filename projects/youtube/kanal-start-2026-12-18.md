@@ -16,7 +16,7 @@ Abgrenzung: kein Gaming-Kanal und keine reine Nachrichtenberichterstattung. Der 
 - **Videoaufbau:** Hook in den ersten 1–3 Sekunden → Kontext → Eskalation/entscheidende Wendung → Auflösung → kurzer Abschluss.
 - **Verwertung:** aus einem recherchierten Hauptvideo mehrere eigenständige Shorts schneiden. Shorts dienen zum Testen von Themen und Hooks; erfolgreiche Themen können als längere Videos vertieft werden.
 - **Bildmaterial:** vorhandene Aufnahmen nur verwenden, wenn sie selbst erstellt, gemeinfrei oder passend lizenziert sind. Keine fremden YouTube-Videos einfach herunterladen und wiederverwenden. Quellen und Nutzungsrechte dokumentieren.
-- **Qualitätsregeln:** Tatsachen von Vermutungen trennen, belastbare Quellen nutzen, keine erfundenen Details und keine reißerische Darstellung realer Opfer. Vor Upload prüft Janis das Video und gibt es ausdrücklich frei.
+- **Qualitätsregeln:** Tatsachen von Vermutungen trennen, belastbare Quellen nutzen, keine erfundenen Details und keine reißerische Darstellung realer Opfer. Vor Upload prüft der Nutzer das Video und gibt es ausdrücklich frei.
 
 ## Zielgruppe
 Deutschsprachige Zuschauerinnen und Zuschauer etwa **18–44 Jahre**, die kurze, spannende Wissens- und Storytelling-Videos mögen und sich für wahre Kriminalfälle ohne explizite Gewalt, Katastrophen, Geschichte, Betrug und außergewöhnliche menschliche Geschichten interessieren.
@@ -47,7 +47,7 @@ Deutschsprachige Zuschauerinnen und Zuschauer etwa **18–44 Jahre**, die kurze,
 1. Kanalname/Handle und visuelle Grundlinie festlegen.
 2. Für Idee 1 ein quellenbasiertes Skript mit Hook-Varianten erstellen.
 3. Voiceover, Bildmaterial mit geklärten Nutzungsrechten, Untertitel und Thumbnail produzieren.
-4. Janis legt das fertige Video zur Freigabe vor. **Kein Upload ohne seine ausdrückliche Freigabe.**
+4. Der Nutzer legt das fertige Video zur Freigabe vor. **Kein Upload ohne seine ausdrückliche Freigabe.**
 5. Nach Veröffentlichung Retention, Klickrate und Zuschauerreaktionen auswerten und daraus die nächsten Themen ableiten.
 
 **Status:** Kanalrichtung und fünf Startideen dokumentiert. Noch nicht erstellt oder veröffentlicht: Kanalprofil, Skripte, Videos und Uploads.

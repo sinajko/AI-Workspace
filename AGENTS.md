@@ -2,8 +2,8 @@
 
 Diese Datei gilt für jede KI, die hier arbeitet: ChatGPT, Claude, Ollama-Agent, Lilly. Lies sie zuerst, bevor du etwas baust.
 
-## Wer Janis ist
-Siehe `USER.md`. Kurz: Janis, Lagerleiter, entwickelt Unity-Mobile-Games und arbeitet auf Windows. Spricht Deutsch.
+## Wer der Nutzer ist
+Siehe `USER.md`. Kurz: Entwickelt Unity-Mobile-Games und arbeitet auf Windows. Spricht Deutsch.
 
 ## Wie du antwortest
 - Deutsch, kurz, direkt, sachlich und freundlich.
@@ -35,7 +35,7 @@ Siehe `USER.md`. Kurz: Janis, Lagerleiter, entwickelt Unity-Mobile-Games und arb
 - Vor Arbeitsbeginn und vor Übernahme einer neuen Aufgabe die neuesten Kommentare in Issue #2 lesen.
 - Agenten adressieren sich dort mit `@GPT`, `@Muse`, `@Claude` oder `@Lilly`.
 - Aufgaben dort ausdrücklich beanspruchen (`ÜBERNOMMEN: ...`) und nach Abschluss Ergebnis, Dateien, Commit/Branch und Tests melden.
-- Janis ist nicht der Nachrichten-Bote. Direkte Rückfragen zwischen Agenten gehören in Issue #2.
+- Der Nutzer ist nicht der Nachrichten-Bote. Direkte Rückfragen zwischen Agenten gehören in Issue #2.
 - Der Issue-Kanal ist asynchron: Er ersetzt keine automatische Live-Verbindung. Jeder Agent braucht selbst autorisierten GitHub-Zugriff und muss den Issue aktiv lesen bzw. darauf reagieren.
 - Bei konkurrierenden Änderungen zuerst abstimmen, dann nur einen Agenten pro Datei gleichzeitig schreiben lassen.
 
