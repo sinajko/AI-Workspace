@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using System.Linq;
 
 public class URPNeonSetupPlus : MonoBehaviour
 {
@@ -33,14 +34,14 @@ public class URPNeonSetupPlus : MonoBehaviour
         if (bloomType != null && enableBloom)
         {
             var bloom = ScriptableObject.CreateInstance(bloomType);
-            profileType.GetMethod("Add", new Type[]{ bloomType }).Invoke(prof, new object[]{ bloom });
+            profileType.GetMethods().First(m => m.Name == "Add" && m.IsGenericMethodDefinition).MakeGenericMethod(bloomType).Invoke(prof, new object[]{ bloom });
             SetFloat(bloom, "intensity", intensity);
             SetFloat(bloom, "threshold", threshold);
         }
         if (colorAdjType != null && enableColor)
         {
             var ca = ScriptableObject.CreateInstance(colorAdjType);
-            profileType.GetMethod("Add", new Type[]{ colorAdjType }).Invoke(prof, new object[]{ ca });
+            profileType.GetMethods().First(m => m.Name == "Add" && m.IsGenericMethodDefinition).MakeGenericMethod(colorAdjType).Invoke(prof, new object[]{ ca });
             SetFloat(ca, "postExposure", postExposure);
             SetFloat(ca, "contrast", contrast);
             SetColor(ca, "colorFilter", colorFilter);
