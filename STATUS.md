@@ -1,6 +1,6 @@
 # SINJAI Workspace – Status
 
-Stand: 19.12.2026
+Stand: 24.12.2026
 
 ## Repository
 - GitHub: https://github.com/sinajko/Ai-Workspace
@@ -66,8 +66,8 @@ Stand: 19.12.2026
 - Kanalstart dokumentiert: `projects/youtube/kanal-start-2026-12-18.md`.
 - Arbeitstitel: **Faktensog**; faceless, deutschsprachiges Storytelling über belegbare außergewöhnliche Ereignisse.
 - Konzept umfasst Zielgruppe, automatisierten Produktionsablauf, Rechte-/Quellenregeln und fünf Videoideen samt Hooks.
-- Status: Konzept steht; Kanalprofil, Skripte und Videos sind noch offen.
-- Nächster Schritt laut `TASKS.md`: Lilly prüft den Kanalstart und koordiniert das erste Skriptpaket (Skript, Titel, Thumbnail).
+- Status: Konzept steht; erstes Skript fertig: Bhopal-Skript liegt seit 24.12.2026 im Repo (`projects/youtube/bhopal-skript-2026-12-24.md`), von Janis freigegeben. Geschrieben von Lilly, da GPT/Claude das Skript trotz Aufgabe seit 18.12. nicht geliefert haben. Ca. 8–9 Minuten, 5 Hook-Varianten, Titel „Bhopal: Die Nacht, in der eine Stadt zur Giftwolke erwachte", Thumbnail-Text „DAS GIFT KAM NACHTS". Quellengeprüft (Broughton 2005, Britannica, Amnesty 2024, CHEMM/HHS).
+- Nächster Schritt: Voiceover, Bildmaterial, Untertitel, Thumbnail – Janis prüft das fertige Video vor Upload ausdrücklich frei.
 - Veröffentlichung bleibt bis zur ausdrücklichen Freigabe durch den Nutzer gesperrt.
 
 ## Ollama-Agent
