@@ -19,11 +19,18 @@ public class BootstrapFull : MonoBehaviour
         if (!GetComponent<FeedbackConfig>())
             gameObject.AddComponent<FeedbackConfig>();
 
+        // Camera FIRST: if anything in the player or floor build fails,
+        // the Game view must still show the scene instead of going black.
+        var camGo = BuildCamera(null);
+
         // Player
         var player = BuildPlayer();
 
-        // Camera
-        BuildCamera(player.transform);
+        // Now let the camera follow the player.
+        var follow = camGo.GetComponent<SimpleFollow>() ?? camGo.AddComponent<SimpleFollow>();
+        follow.target = player.transform;
+        follow.offset = new Vector3(0, 16, -16);
+        follow.smooth = 10f;
 
         // Floor controller
         var floor = new GameObject("Floor").AddComponent<FloorController>();
@@ -80,13 +87,32 @@ public class BootstrapFull : MonoBehaviour
         return p;
     }
 
-    void BuildCamera(Transform t)
+    GameObject BuildCamera(Transform t)
     {
-        var go = new GameObject("Main Camera");
-        var cam = go.AddComponent<Camera>(); go.tag = "MainCamera";
+        // Reuse the scene camera if Create Sample Scene already added one.
+        GameObject go;
+        Camera cam;
+        if (Camera.main != null)
+        {
+            go = Camera.main.gameObject;
+            cam = Camera.main;
+        }
+        else
+        {
+            go = new GameObject("Main Camera");
+            cam = go.AddComponent<Camera>();
+            go.tag = "MainCamera";
+        }
         cam.transform.position = new Vector3(0,16,-16);
         cam.transform.rotation = Quaternion.Euler(55,0,0);
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.02f, 0.02f, 0.03f);
         CameraShake2.Ensure();
-        var f = cam.gameObject.AddComponent<SimpleFollow>(); f.target=t; f.offset = cam.transform.position - t.position; f.smooth=10f;
+        if (t != null)
+        {
+            var f = go.GetComponent<SimpleFollow>() ?? go.AddComponent<SimpleFollow>();
+            f.target = t; f.offset = cam.transform.position - t.position; f.smooth = 10f;
+        }
+        return go;
     }
 }
