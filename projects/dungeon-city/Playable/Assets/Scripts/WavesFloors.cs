@@ -107,6 +107,9 @@ public class WaveManager : MonoBehaviour
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
         boss.transform.position = GetSpawnPosition(10f);
 
+        // Boss entrance: camera pulls back so the whole kraken fits in frame.
+        CameraDirector.BossZoom();
+
         var cap = boss.AddComponent<CapsuleCollider>();
         cap.isTrigger = true; cap.height = 2.8f; cap.center = new Vector3(0, 1.4f, 0); cap.radius = 0.7f;
         Collider collider = boss.GetComponent<Collider>();
@@ -270,6 +273,10 @@ public class FloorController : MonoBehaviour
         }
 
         portalObject.AddComponent<PortalNext>().controller = this;
+
+        // Cyan glow spilling from the portal.
+        DungeonLights.AddGlowLight(contentRoot, new Vector3(0f, 1.5f, 3f),
+            new Color(0.2f, 0.8f, 1f), 10f, 2f);
     }
 
     public void NextFloor()
