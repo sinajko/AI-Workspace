@@ -142,7 +142,9 @@ public class SimpleFollow : MonoBehaviour
     void LateUpdate()
     {
         if (!target) return;
-        transform.position = Vector3.Lerp(transform.position, target.position + offset, Time.deltaTime * smooth);
+        // CameraDirector.Zoom pulls the camera back during boss waves.
+        Vector3 off = offset * CameraDirector.Zoom;
+        transform.position = Vector3.Lerp(transform.position, target.position + off, Time.deltaTime * smooth);
         // Screen shake is a temporary offset on top, never a position snap.
         transform.position += CameraShake2.CurrentOffset;
     }
