@@ -48,10 +48,20 @@ public static class ReturnalBiome
     public static void BuildCity(Transform parent, ArenaRooms.Room[] rooms, int seed)
     {
         var rng = new System.Random(seed + 777);
-        Tower(parent, new Vector3(6f, 0f, 51f), 14f + (float)rng.NextDouble() * 2f, new Color(0.1f, 0.95f, 1f));
-        Tower(parent, new Vector3(51f, 0f, 51f), 12f + (float)rng.NextDouble() * 3f, new Color(1f, 0.25f, 0.75f));
-        Tower(parent, new Vector3(6f, 0f, 36f), 13f + (float)rng.NextDouble() * 2f, new Color(1f, 0.6f, 0.1f));
-        Tower(parent, new Vector3(51f, 0f, 36f), 15f + (float)rng.NextDouble() * 2f, new Color(0.1f, 0.95f, 1f));
+        Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(1f, 0.25f, 0.75f), new Color(1f, 0.6f, 0.1f), new Color(0.6f, 1f, 0.3f) };
+        // Full skyline ring around the edges: high-rises on the north,
+        // east and west sides.
+        for (int i = 0; i < 6; i++)
+            Tower(parent, new Vector3(6f + i * 9f, 0f, 51f), 12f + (float)rng.NextDouble() * 6f, neons[rng.Next(neons.Length)]);
+        foreach (float z in new float[] { 8f, 17f, 36f, 45f })
+        {
+            Tower(parent, new Vector3(51f, 0f, z), 12f + (float)rng.NextDouble() * 6f, neons[rng.Next(neons.Length)]);
+            Tower(parent, new Vector3(6f, 0f, z), 12f + (float)rng.NextDouble() * 6f, neons[rng.Next(neons.Length)]);
+        }
+        // South edge: low blocks only. The camera looks from the south, so
+        // tall towers there would hide the player.
+        foreach (float x in new float[] { 9f, 18f, 36f, 45f })
+            MidRise(parent, new Vector3(x, 0f, 2f), 5f + (float)rng.NextDouble() * 1.5f, rng);
 
         if (rooms != null)
         {
