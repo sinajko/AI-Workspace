@@ -43,6 +43,16 @@ public class Health : MonoBehaviour
 
 public static class DungeonCityVisuals
 {
+    // Destroy that also works in the Editor (Object.Destroy is deferred
+    // there, so colliders removed at edit-build time would stay saved in
+    // the scene). At Play it behaves like Object.Destroy.
+    public static void DestroyObject(Object o)
+    {
+        if (o == null) return;
+        if (Application.isPlaying) Object.Destroy(o);
+        else Object.DestroyImmediate(o);
+    }
+
     public static Shader FindLitShader()
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Lit");

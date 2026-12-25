@@ -253,6 +253,16 @@ public class FloorController : MonoBehaviour
 
     private void BuildFloor()
     {
+        // Hand-built level in the scene ("Dungeon City / Level in Szene
+        // bauen")? Use it as-is instead of generating a new one, so
+        // everything Janis moved, copied or deleted stays put.
+        LevelData sceneLevel = FindObjectOfType<LevelData>();
+        if (sceneLevel != null)
+        {
+            UseSceneLevel(sceneLevel);
+            return;
+        }
+
         ClearFloorContent();
 
         ThemeProfile themeProfile = ThemeProfile.Make(theme);
@@ -304,6 +314,38 @@ public class FloorController : MonoBehaviour
             Mathf.CeilToInt(mapWidth / pathCellSize),
             Mathf.CeilToInt(mapHeight / pathCellSize),
             pathCellSize);
+        pathfinder.RebuildGrid();
+
+        waves.contentRoot = contentRoot;
+        waves.rooms = floorRooms;
+        waves.player = playerTransform;
+        waves.OnCleared = SpawnPortal;
+        if (waves.player == null)
+        {
+            Debug.LogError("FloorController: Kein Player mit Tag 'Player' gefunden.", this);
+            return;
+        }
+        waves.StartWaves(floorIndex);
+    }
+
+    // Play with a hand-built scene level: floor, walls, rooms, biome,
+    // city, cave and safe room already exist in the scene. Only the
+    // pathfinding grid (rebuilt from the scene colliders, so moved walls
+    // count) and the waves still need to start.
+    private void UseSceneLevel(LevelData level)
+    {
+        contentRoot = level.transform;
+
+        ArenaRooms.Room[] floorRooms = new ArenaRooms.Room[level.roomMins.Length];
+        for (int i = 0; i < floorRooms.Length; i++)
+            floorRooms[i] = new ArenaRooms.Room { valid = true, min = level.roomMins[i], max = level.roomMaxs[i] };
+
+        Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
+        if (playerTransform != null)
+            playerTransform.position = new Vector3(0f, 1f, 0f);
+
+        pathfinder.Configure(new Vector3(level.minX, 0f, level.minZ),
+            level.mapCellsX, level.mapCellsZ, level.cellSize);
         pathfinder.RebuildGrid();
 
         waves.contentRoot = contentRoot;

@@ -286,7 +286,7 @@ public static class ReturnalBiome
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
-        if (!keepCollider) Object.Destroy(go.GetComponent<Collider>());
+        if (!keepCollider) DungeonCityVisuals.DestroyObject(go.GetComponent<Collider>());
         var m = DungeonCityVisuals.CreateMaterial(color, unlit);
         if (m != null) go.GetComponent<Renderer>().material = m;
         return go;
@@ -300,7 +300,7 @@ public static class ReturnalBiome
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
-        if (!keepCollider) Object.Destroy(go.GetComponent<Collider>());
+        if (!keepCollider) DungeonCityVisuals.DestroyObject(go.GetComponent<Collider>());
         var m = DungeonCityVisuals.CreateTexturedMaterial(textureName);
         if (m != null) go.GetComponent<Renderer>().material = m;
         return go;
@@ -440,7 +440,7 @@ public static class ReturnalBiome
             beam.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 22f);
             var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
             mesh.name = "SunRayBeam";
-            Object.Destroy(mesh.GetComponent<Collider>());
+            DungeonCityVisuals.DestroyObject(mesh.GetComponent<Collider>());
             mesh.transform.SetParent(beam.transform, false);
             mesh.transform.localPosition = Vector3.zero;
             mesh.transform.localScale = new Vector3(0.5f, 13f, 0.12f);

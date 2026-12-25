@@ -50,7 +50,7 @@ public static class CaveLevel
         // Exit portal back up to the surface.
         var exit = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         exit.name = "CaveExitPortal";
-        Object.Destroy(exit.GetComponent<Collider>());
+        DungeonCityVisuals.DestroyObject(exit.GetComponent<Collider>());
         exit.transform.SetParent(ct, false);
         exit.transform.localPosition = new Vector3(-12f, 0.15f, -6f);
         exit.transform.localScale = new Vector3(1.6f, 0.2f, 1.6f);
@@ -89,7 +89,7 @@ public static class CaveLevel
         if (pillarMat != null) lintel.GetComponent<Renderer>().material = pillarMat;
         var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         disc.name = "CaveMouth";
-        Object.Destroy(disc.GetComponent<Collider>());
+        DungeonCityVisuals.DestroyObject(disc.GetComponent<Collider>());
         disc.transform.SetParent(mt, false);
         disc.transform.localPosition = new Vector3(0, 0.12f, 0);
         disc.transform.localScale = new Vector3(2.4f, 0.2f, 2.4f);

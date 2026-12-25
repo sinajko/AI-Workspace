@@ -115,7 +115,7 @@ public static class ArenaRooms
     {
         var torch = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         torch.name = "Torch";
-        Object.Destroy(torch.GetComponent<Collider>());
+        DungeonCityVisuals.DestroyObject(torch.GetComponent<Collider>());
         torch.transform.SetParent(parent, false);
         torch.transform.position = pos + new Vector3(0, 2.2f, 0);
         torch.transform.localScale = new Vector3(0.35f, 0.5f, 0.35f);
@@ -156,7 +156,7 @@ public static class ArenaRooms
             float t = chunks == 1 ? 0f : (i / (float)(chunks - 1)) - 0.5f;
             var rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
             rock.name = "RockTop";
-            Object.Destroy(rock.GetComponent<Collider>());
+            DungeonCityVisuals.DestroyObject(rock.GetComponent<Collider>());
             rock.transform.SetParent(parent, false);
             float cx = alongX ? center.x + t * (length - 1f) : center.x + Random.Range(-0.15f, 0.15f);
             float cz = alongX ? center.z + Random.Range(-0.15f, 0.15f) : center.z + t * (length - 1f);
