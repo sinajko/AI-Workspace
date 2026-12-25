@@ -51,7 +51,9 @@ public static class ArenaRooms
         // Horizontal divider at z = divZ, doors at x = 4..10 and x = 44..50.
         WallWithDoorsH(parent, divZ, minX, maxX, 4f, 10f, 44f, 50f);
 
-        // Torches beside every door.
+        // Torches beside every door. Four of them (spread across the
+        // arena) also get a real flickering point light; the rest stay
+        // emissive only, so the light count stays low for URP forward.
         foreach (Vector3 torch in new Vector3[]
         {
             new Vector3(divX1, 0, 8f), new Vector3(divX1, 0, 14f),
@@ -61,7 +63,13 @@ public static class ArenaRooms
             new Vector3(4f, 0, divZ), new Vector3(10f, 0, divZ),
             new Vector3(44f, 0, divZ), new Vector3(50f, 0, divZ),
         })
-            Torch(parent, torch);
+        {
+            bool withLight = (torch.x == divX1 && torch.z == 8f)
+                || (torch.x == divX1 && torch.z == 44f)
+                || (torch.x == divX2 && torch.z == 18f)
+                || (torch.x == divX2 && torch.z == 42f);
+            Torch(parent, torch, withLight);
+        }
 
         float inset = 1.5f;
         return new Room[]
@@ -101,8 +109,9 @@ public static class ArenaRooms
             new Vector3(x1 - d2b, WallHeight, WallThick));
     }
 
-    // Glowing orange torch ember beside a door (Diablo vibe, no light cost).
-    static void Torch(Transform parent, Vector3 pos)
+    // Glowing orange torch ember beside a door (Diablo vibe). With
+    // withLight it also gets a real flickering point light.
+    static void Torch(Transform parent, Vector3 pos, bool withLight = false)
     {
         var torch = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         torch.name = "Torch";
@@ -112,6 +121,9 @@ public static class ArenaRooms
         torch.transform.localScale = new Vector3(0.35f, 0.5f, 0.35f);
         var mat = DungeonCityVisuals.CreateMaterial(new Color(1f, 0.55f, 0.1f), true);
         if (mat != null) torch.GetComponent<Renderer>().material = mat;
+        if (withLight)
+            DungeonLights.AddFlickerLight(parent, pos + new Vector3(0, 2.2f, 0),
+                new Color(1f, 0.55f, 0.15f), 9f, 1.6f);
     }
 
     // Rock wall: dark uneven rock instead of a clean metal wall with a
