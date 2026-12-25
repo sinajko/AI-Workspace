@@ -47,14 +47,12 @@ public class DungeonGenerator : MonoBehaviour
     void PlaceTile(int x,int y){ var t=GameObject.CreatePrimitive(PrimitiveType.Plane); t.transform.SetParent(root); t.transform.position=new Vector3(x*tileSize,0,y*tileSize); t.transform.localScale=Vector3.one*0.6f; if (theme!=null) t.GetComponent<Renderer>().material=theme.groundMat; }
     void BuildOpen()
     {
+        // Solid floor: no omitted tiles any more (the old 12% holes showed
+        // the black void underneath).
         for (int x = 0; x < width; x++)
         {
             for (int y = 0; y < height; y++)
             {
-                // The player starts at world (0, 0), so this tile must never be omitted.
-                if ((x != 0 || y != 0) && SeedRNG.Chance(0.12f))
-                    continue;
-
                 PlaceTile(x, y);
             }
         }
