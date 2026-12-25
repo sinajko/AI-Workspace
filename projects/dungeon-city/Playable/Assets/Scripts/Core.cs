@@ -139,13 +139,58 @@ public class PlayerAim : MonoBehaviour
 public class SimpleFollow : MonoBehaviour
 {
     public Transform target; public Vector3 offset; public float smooth = 10f;
+    // Enemy tracking: the camera shifts towards the nearest living enemy
+    // so the fight stays in frame (the camera stays "behind" the enemy
+    // the player is fighting). No enemy nearby = plain player follow.
+    public float enemyTrackRange = 22f;
+    public float enemyTrackWeight = 0.4f;
+    public float enemyTrackMaxShift = 6f;
+    Transform trackedEnemy;
+    float nextScan;
+
     void LateUpdate()
     {
         if (!target) return;
+        if (Time.time >= nextScan) { nextScan = Time.time + 0.25f; trackedEnemy = FindNearestEnemy(); }
+        Vector3 focus = target.position;
+        if (trackedEnemy != null)
+        {
+            Vector3 toEnemy = trackedEnemy.position - target.position;
+            toEnemy.y = 0f;
+            float d = toEnemy.magnitude;
+            if (d > 0.5f)
+                focus += toEnemy.normalized * Mathf.Min(d * enemyTrackWeight, enemyTrackMaxShift);
+        }
         // CameraDirector.Zoom pulls the camera back during boss waves.
         Vector3 off = offset * CameraDirector.Zoom;
-        transform.position = Vector3.Lerp(transform.position, target.position + off, Time.deltaTime * smooth);
+        transform.position = Vector3.Lerp(transform.position, focus + off, Time.deltaTime * smooth);
         // Screen shake is a temporary offset on top, never a position snap.
         transform.position += CameraShake2.CurrentOffset;
+    }
+
+    // Nearest living enemy (normal enemy or boss), tag-independent: the
+    // enemies carry no "Enemy" tag, so scan by component instead.
+    Transform FindNearestEnemy()
+    {
+        Transform best = null;
+        float bestD = enemyTrackRange;
+        Vector3 p = target.position;
+        foreach (var ai in Object.FindObjectsByType<EnemyAI>(FindObjectsSortMode.None))
+        {
+            if (ai == null) continue;
+            var hp = ai.GetComponent<Health>();
+            if (hp != null && hp.currentHP <= 0) continue;
+            float d = Vector3.Distance(p, ai.transform.position);
+            if (d < bestD) { bestD = d; best = ai.transform; }
+        }
+        foreach (var boss in Object.FindObjectsByType<BossController>(FindObjectsSortMode.None))
+        {
+            if (boss == null) continue;
+            var hp = boss.GetComponent<Health>();
+            if (hp != null && hp.currentHP <= 0) continue;
+            float d = Vector3.Distance(p, boss.transform.position);
+            if (d < bestD) { bestD = d; best = boss.transform; }
+        }
+        return best;
     }
 }

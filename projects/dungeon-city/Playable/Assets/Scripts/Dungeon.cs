@@ -27,7 +27,9 @@ public class ThemeProfile
             case FloorTheme.Tech: p.fogColor=new Color(0.01f,0.01f,0.03f); p.fogDensity=0.028f; p.ambient=new Color(0.08f,0.08f,0.14f); p.groundColor=new Color(0.05f,0.06f,0.12f); break;
             case FloorTheme.Boss: p.fogColor=new Color(0.02f,0.0f,0.02f); p.fogDensity=0.045f; p.ambient=new Color(0.12f,0.05f,0.12f); p.groundColor=new Color(0.12f,0.04f,0.12f); break;
         }
-        string groundTex = (t == FloorTheme.Fire || t == FloorTheme.Boss) ? "floor_blood" : "floor_stone";
+        // Real ground texture from Janis's texture atlas (dark cracked
+        // ground with neon bits) instead of the plain stone sheet.
+        string groundTex = (t == FloorTheme.Fire || t == FloorTheme.Boss) ? "floor_blood" : "ground_dark";
         // Diablo-style dark stone floor: the texture is darkened (material
         // color multiplies the texture) and varied per tile, so the floor
         // does not look like one big repeated picture.

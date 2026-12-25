@@ -111,6 +111,9 @@ public static class KrakenBuilder
         // Sway animation (tentacles + head bob) on the visual child only.
         var sway = visual.AddComponent<KrakenSway>();
         sway.amplitude = 0.12f * s;
+        // Real monster art: the kraken sprite as a camera-facing billboard
+        // (boss, flying enemies and cave krakens all use this builder).
+        BillboardSprite.Add(root, "kraken_sprite", height * 1.15f, height * 0.55f);
         return root;
     }
 }

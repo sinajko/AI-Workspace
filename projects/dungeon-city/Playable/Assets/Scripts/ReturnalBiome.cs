@@ -41,6 +41,14 @@ public static class ReturnalBiome
             if (NearSpecial(p)) continue;
             GrassTuft(parent, p, rng);
         }
+        // Real grass blades with glowing tips + sun shafts over the meadow.
+        for (int i = 0; i < 40; i++)
+        {
+            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
+            if (NearSpecial(p)) continue;
+            GrassBlades(parent, p, rng);
+        }
+        SunRays(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         for (int i = 0; i < 12; i++)
         {
@@ -175,7 +183,8 @@ public static class ReturnalBiome
         Transform tr = t.transform;
         float w = 5f, d = 5f;
         Color facade = Facades[rng.Next(Facades.Length)];
-        Part(tr, PrimitiveType.Cube, "TowerBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), facade, true);
+        // Real facade texture from Janis's atlas instead of a flat colour.
+        PartTex(tr, PrimitiveType.Cube, "TowerBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), "wall_facade", true);
         // Darker ground floor + door + awning.
         Part(tr, PrimitiveType.Cube, "TowerGround", new Vector3(0, 0.6f, 0), new Vector3(w + 0.1f, 1.2f, d + 0.1f), facade * 0.6f, false);
         Part(tr, PrimitiveType.Cube, "TowerDoor", new Vector3(0.8f, 0.9f, -d * 0.5f - 0.08f), new Vector3(1f, 1.8f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
@@ -200,7 +209,9 @@ public static class ReturnalBiome
         Transform tr = b.transform;
         float w = 4.5f, d = 4f;
         Color facade = Facades[rng.Next(Facades.Length)];
-        Part(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), facade, true);
+        // Real facade texture from Janis's atlas instead of a flat colour.
+        string blockTex = rng.NextDouble() < 0.5 ? "building_facade" : "building_facade2";
+        PartTex(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), blockTex, true);
         Part(tr, PrimitiveType.Cube, "BlockGround", new Vector3(0, 0.55f, 0), new Vector3(w + 0.08f, 1.1f, d + 0.08f), facade * 0.6f, false);
         Part(tr, PrimitiveType.Cube, "BlockDoor", new Vector3(-0.8f, 0.8f, -d * 0.5f - 0.08f), new Vector3(0.9f, 1.6f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
         Windows(tr, w, d, height, rng, 2.4f);
@@ -278,6 +289,20 @@ public static class ReturnalBiome
         return go;
     }
 
+    // Same as Part, but with a real texture from Assets/Resources/DungeonCity.
+    static GameObject PartTex(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, string textureName, bool keepCollider)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        if (!keepCollider) Object.Destroy(go.GetComponent<Collider>());
+        var m = DungeonCityVisuals.CreateTexturedMaterial(textureName);
+        if (m != null) go.GetComponent<Renderer>().material = m;
+        return go;
+    }
+
     static void MeadowPatch(Transform parent, Vector3 pos)
     {
         // Flat dark-green alien grass, walkable decoration.
@@ -315,16 +340,100 @@ public static class ReturnalBiome
 
     static void Tree(Transform parent, Vector3 pos, System.Random rng)
     {
-        float h = 3f + (float)rng.NextDouble() * 1.5f;
-        // Dark trunk (solid obstacle) + glowing alien canopy.
-        Part(parent, PrimitiveType.Cylinder, "TreeTrunk", pos + new Vector3(0, h * 0.5f, 0),
-            new Vector3(0.7f, h, 0.7f), new Color(0.07f, 0.05f, 0.07f), true);
-        Part(parent, PrimitiveType.Sphere, "TreeTop1", pos + new Vector3(0, h + 0.6f, 0),
-            new Vector3(2.2f, 1.6f, 2.2f), new Color(0.02f, 0.2f, 0.24f), false);
-        Part(parent, PrimitiveType.Sphere, "TreeTop2", pos + new Vector3(0.9f, h + 0.1f, 0.4f),
-            new Vector3(1.4f, 1f, 1.4f), new Color(0.03f, 0.28f, 0.2f), false);
-        Part(parent, PrimitiveType.Sphere, "TreeGlow", pos + new Vector3(-0.6f, h + 0.9f, 0.5f),
-            new Vector3(0.5f, 0.5f, 0.5f), new Color(0.1f, 0.95f, 1f), false, true);
+        float h = 3.2f + (float)rng.NextDouble() * 1.6f;
+        // Real tree: bark trunk with branches + layered pine-like canopy,
+        // not one round blob. Glowing orbs hang in the canopy (Returnal).
+        var trunk = Part(parent, PrimitiveType.Cylinder, "TreeTrunk", pos + new Vector3(0, h * 0.5f, 0),
+            new Vector3(0.55f, h, 0.55f), new Color(0.10f, 0.07f, 0.05f), true);
+        trunk.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 6f - 3f, 0, (float)rng.NextDouble() * 6f - 3f);
+        for (int i = 0; i < 3; i++)
+        {
+            float a = (float)rng.NextDouble() * 360f;
+            var br = Part(parent, PrimitiveType.Cylinder, "TreeBranch",
+                pos + new Vector3(Mathf.Cos(a * Mathf.Deg2Rad) * 0.7f, h * (0.62f + i * 0.12f), Mathf.Sin(a * Mathf.Deg2Rad) * 0.7f),
+                new Vector3(0.22f, 1.6f, 0.22f), new Color(0.09f, 0.06f, 0.05f), false);
+            br.transform.localRotation = Quaternion.Euler(45f, a, 0);
+        }
+        // Layered canopy: three stacked, squashed foliage tiers.
+        Color leaf1 = new Color(0.02f, 0.20f, 0.22f);
+        Color leaf2 = new Color(0.03f, 0.28f, 0.18f);
+        Part(parent, PrimitiveType.Sphere, "TreeCanopy1", pos + new Vector3(0, h + 0.3f, 0),
+            new Vector3(2.8f, 1.1f, 2.8f), leaf1, false);
+        Part(parent, PrimitiveType.Sphere, "TreeCanopy2", pos + new Vector3(0.2f, h + 1.0f, -0.1f),
+            new Vector3(2.1f, 1.0f, 2.1f), leaf2, false);
+        Part(parent, PrimitiveType.Sphere, "TreeCanopy3", pos + new Vector3(-0.1f, h + 1.7f, 0.1f),
+            new Vector3(1.3f, 0.9f, 1.3f), leaf1, false);
+        // Glowing orbs in the canopy.
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        Part(parent, PrimitiveType.Sphere, "TreeGlow1", pos + new Vector3(0.9f, h + 0.8f, 0.4f),
+            new Vector3(0.35f, 0.35f, 0.35f), glow, false, true);
+        Part(parent, PrimitiveType.Sphere, "TreeGlow2", pos + new Vector3(-0.8f, h + 1.3f, -0.5f),
+            new Vector3(0.3f, 0.3f, 0.3f), glow, false, true);
+    }
+
+    static void GrassBlades(Transform parent, Vector3 pos, System.Random rng)
+    {
+        // Real grass blades with a glowing tip on some of them.
+        int blades = 4 + rng.Next(3);
+        for (int i = 0; i < blades; i++)
+        {
+            Vector3 off = new Vector3((float)rng.NextDouble() * 0.8f - 0.4f, 0, (float)rng.NextDouble() * 0.8f - 0.4f);
+            float bh = 0.45f + (float)rng.NextDouble() * 0.35f;
+            var blade = Part(parent, PrimitiveType.Cylinder, "GrassBlade",
+                pos + off + new Vector3(0, bh * 0.5f, 0),
+                new Vector3(0.05f, bh, 0.05f), new Color(0.05f, 0.32f, 0.10f), false);
+            blade.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, 0, (float)rng.NextDouble() * 20f - 10f);
+            if (rng.NextDouble() < 0.35)
+            {
+                Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+                Part(parent, PrimitiveType.Sphere, "GrassGlow",
+                    pos + off + new Vector3(0, bh + 0.05f, 0),
+                    new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
+            }
+        }
+    }
+
+    static void SunRays(Transform parent, System.Random rng)
+    {
+        // Sun shafts falling into the underground meadow (Returnal mood):
+        // thin translucent beams + floating dust motes inside them.
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 p = new Vector3(10f + (float)rng.NextDouble() * 36f, 0f, 10f + (float)rng.NextDouble() * 36f);
+            var beam = new GameObject("SunRay");
+            beam.transform.SetParent(parent, false);
+            beam.transform.localPosition = p + new Vector3(0, 6f, 0);
+            beam.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 22f);
+            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            mesh.name = "SunRayBeam";
+            Object.Destroy(mesh.GetComponent<Collider>());
+            mesh.transform.SetParent(beam.transform, false);
+            mesh.transform.localPosition = Vector3.zero;
+            mesh.transform.localScale = new Vector3(0.5f, 13f, 0.12f);
+            mesh.GetComponent<Renderer>().material = TransparentBeam(new Color(1f, 0.9f, 0.6f, 0.07f));
+            for (int m = 0; m < 3; m++)
+            {
+                Part(beam.transform, PrimitiveType.Sphere, "DustMote",
+                    new Vector3((float)rng.NextDouble() * 1.2f - 0.6f, (float)rng.NextDouble() * 10f - 5f, (float)rng.NextDouble() * 0.4f - 0.2f),
+                    new Vector3(0.09f, 0.09f, 0.09f), new Color(1f, 0.9f, 0.6f), false, true);
+            }
+        }
+    }
+
+    static Material TransparentBeam(Color c)
+    {
+        var shader = Shader.Find("Universal Render Pipeline/Unlit")
+            ?? Shader.Find("Unlit/Transparent")
+            ?? Shader.Find("Unlit/Color");
+        var m = new Material(shader);
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+        if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+        if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+        m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+        m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+        m.SetInt("_ZWrite", 0);
+        m.renderQueue = 3000;
+        return m;
     }
 
     static void House(Transform parent, Vector3 center, System.Random rng)

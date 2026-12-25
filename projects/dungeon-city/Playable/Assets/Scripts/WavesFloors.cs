@@ -61,6 +61,8 @@ public class WaveManager : MonoBehaviour
         {
             // Real humanoid brute: dark red body, glowing red visor + sword.
             enemy = HumanoidBuilder.Build("Enemy_Melee", 1.7f, new Color(0.45f, 0.08f, 0.1f), new Color(1f, 0.15f, 0.2f));
+            // Real monster art: the Mutant Brute sprite as a billboard.
+            BillboardSprite.Add(enemy, "brute_sprite", 1.9f, 1.0f);
             var cap = enemy.AddComponent<CapsuleCollider>();
             cap.isTrigger = true; cap.height = 1.7f; cap.center = new Vector3(0, 0.85f, 0); cap.radius = 0.4f;
         }
