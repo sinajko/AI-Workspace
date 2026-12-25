@@ -75,13 +75,21 @@ public class WaveManager : MonoBehaviour
         body.useGravity = false;
         body.isKinematic = true;
 
+        // Diablo-style elite: 12% chance, bigger, 3x HP, guaranteed item.
+        bool elite = Random.value < 0.12f;
+        if (elite)
+        {
+            enemy.name = "Elite_" + enemy.name;
+            enemy.transform.localScale = Vector3.one * 1.35f;
+        }
+
         Health health = enemy.AddComponent<Health>();
-        health.Initialize(60 + currentWave * 6);
+        health.Initialize((60 + currentWave * 6) * (elite ? 3 : 1));
         EnemyDropEmitter drops = enemy.AddComponent<EnemyDropEmitter>();
-        drops.xpAmount = 8 + currentWave * 2;
-        drops.minGold = 2 + currentWave;
-        drops.maxGold = 6 + currentWave * 2;
-        drops.itemDropChance = 0.14f;
+        drops.xpAmount = (8 + currentWave * 2) * (elite ? 3 : 1);
+        drops.minGold = (2 + currentWave) * (elite ? 2 : 1);
+        drops.maxGold = (6 + currentWave * 2) * (elite ? 2 : 1);
+        drops.itemDropChance = elite ? 1f : 0.14f;
         EnemyAI ai = enemy.AddComponent<EnemyAI>();
         ai.moveSpeed = flying ? 3.2f : 2.6f;
         if (hasRoom) { ai.hasRoom = true; ai.roomMin = room.min; ai.roomMax = room.max; }
