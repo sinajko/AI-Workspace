@@ -178,6 +178,11 @@ public class FloorController : MonoBehaviour
         float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
         ArenaRooms.Room[] floorRooms = ArenaRooms.Build(contentRoot, minX, minZ, maxX, maxZ);
 
+        // Returnal biome: meadow, alien trees, ruined houses, broken
+        // playground and wrecked cars. Built before the pathfinding grid
+        // rebuild, so enemies route around the solid props.
+        ReturnalBiome.Build(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
+
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
                                      generator.height * generator.tileSize * 0.5f);
