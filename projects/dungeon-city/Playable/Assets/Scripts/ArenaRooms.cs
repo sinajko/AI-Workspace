@@ -1,11 +1,11 @@
 using UnityEngine;
 
-// Walls and zones for the arena: 4 outer walls plus staggered divider
-// walls with door gaps, splitting the arena into 3 uneven areas instead
-// of 4 equal squares: a big west meadow/forest zone, a north-east city
-// zone and a south-east ruins zone. Enemies spawn and wander inside one
-// zone each (see EnemyAI), but they chase the player across the whole
-// arena once he is close enough.
+// Walls and rooms for the arena, Diablo-style: a real dungeon with 6
+// rooms (3 columns x 2 rows) connected by wide doors - two 6 m doors in
+// every shared wall, so there is always more than one way through and
+// nothing feels crossed or blocked. Enemies spawn and wander inside one
+// room each (see EnemyAI), but they only charge the player once he comes
+// close (proximity aggro). Torches mark the doors.
 public static class ArenaRooms
 {
     public struct Room
@@ -28,9 +28,6 @@ public static class ArenaRooms
 
     public static Room[] Build(Transform parent, float minX, float minZ, float maxX, float maxZ)
     {
-        float midX = (minX + maxX) * 0.5f;
-        float midZ = (minZ + maxZ) * 0.5f;
-
         // Outer walls
         Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
             new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
@@ -41,31 +38,80 @@ public static class ArenaRooms
         Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
             new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
 
-        // Staggered divider walls with door gaps, so the zones feel like
-        // areas, not 4 squares.
-        float divX = minX + (maxX - minX) * 0.42f; // vertical divider
-        float divZ = minZ + (maxZ - minZ) * 0.62f; // horizontal divider (east half only)
-        // Vertical divider at x = divX, door gap at z = 40..46.
-        Wall(parent, new Vector3(divX, WallHeight * 0.5f, (minZ + 40f) * 0.5f),
-            new Vector3(WallThick, WallHeight, 40f - minZ));
-        Wall(parent, new Vector3(divX, WallHeight * 0.5f, (46f + maxZ) * 0.5f),
-            new Vector3(WallThick, WallHeight, maxZ - 46f));
-        // Horizontal divider at z = divZ, only in the east half, door gap at x = 48..54.
-        Wall(parent, new Vector3((divX + 48f) * 0.5f, WallHeight * 0.5f, divZ),
-            new Vector3(48f - divX, WallHeight, WallThick));
-        Wall(parent, new Vector3((54f + maxX) * 0.5f, WallHeight * 0.5f, divZ),
-            new Vector3(maxX - 54f, WallHeight, WallThick));
+        // Dungeon grid: 2 vertical dividers (3 columns) + 1 horizontal
+        // divider (2 rows) = 6 rooms. Every shared wall has TWO wide doors.
+        float divX1 = minX + (maxX - minX) * 0.33f; // x = 17
+        float divX2 = minX + (maxX - minX) * 0.67f; // x = 37
+        float divZ = minZ + (maxZ - minZ) * 0.5f;   // z = 27
+
+        // Vertical divider at x = divX1, doors at z = 8..14 and z = 38..44.
+        WallWithDoorsV(parent, divX1, minZ, maxZ, 8f, 14f, 38f, 44f);
+        // Vertical divider at x = divX2, doors at z = 12..18 and z = 42..48.
+        WallWithDoorsV(parent, divX2, minZ, maxZ, 12f, 18f, 42f, 48f);
+        // Horizontal divider at z = divZ, doors at x = 4..10 and x = 44..50.
+        WallWithDoorsH(parent, divZ, minX, maxX, 4f, 10f, 44f, 50f);
+
+        // Torches beside every door.
+        foreach (Vector3 torch in new Vector3[]
+        {
+            new Vector3(divX1, 0, 8f), new Vector3(divX1, 0, 14f),
+            new Vector3(divX1, 0, 38f), new Vector3(divX1, 0, 44f),
+            new Vector3(divX2, 0, 12f), new Vector3(divX2, 0, 18f),
+            new Vector3(divX2, 0, 42f), new Vector3(divX2, 0, 48f),
+            new Vector3(4f, 0, divZ), new Vector3(10f, 0, divZ),
+            new Vector3(44f, 0, divZ), new Vector3(50f, 0, divZ),
+        })
+            Torch(parent, torch);
 
         float inset = 1.5f;
         return new Room[]
         {
-            // West: big meadow/forest zone.
-            new Room { valid = true, min = new Vector2(minX + inset, minZ + inset), max = new Vector2(divX - inset, maxZ - inset) },
-            // North-east: city zone.
-            new Room { valid = true, min = new Vector2(divX + inset, divZ + inset), max = new Vector2(maxX - inset, maxZ - inset) },
-            // South-east: ruins/playground zone.
-            new Room { valid = true, min = new Vector2(divX + inset, minZ + inset), max = new Vector2(maxX - inset, divZ - inset) },
+            // Bottom row: west, middle, east.
+            new Room { valid = true, min = new Vector2(minX + inset, minZ + inset), max = new Vector2(divX1 - inset, divZ - inset) },
+            new Room { valid = true, min = new Vector2(divX1 + inset, minZ + inset), max = new Vector2(divX2 - inset, divZ - inset) },
+            new Room { valid = true, min = new Vector2(divX2 + inset, minZ + inset), max = new Vector2(maxX - inset, divZ - inset) },
+            // Top row: west, middle, east.
+            new Room { valid = true, min = new Vector2(minX + inset, divZ + inset), max = new Vector2(divX1 - inset, maxZ - inset) },
+            new Room { valid = true, min = new Vector2(divX1 + inset, divZ + inset), max = new Vector2(divX2 - inset, maxZ - inset) },
+            new Room { valid = true, min = new Vector2(divX2 + inset, divZ + inset), max = new Vector2(maxX - inset, maxZ - inset) },
         };
+    }
+
+    // Vertical wall (along z) with two door gaps.
+    static void WallWithDoorsV(Transform parent, float x, float z0, float z1,
+        float d1a, float d1b, float d2a, float d2b)
+    {
+        Wall(parent, new Vector3(x, WallHeight * 0.5f, (z0 + d1a) * 0.5f),
+            new Vector3(WallThick, WallHeight, d1a - z0));
+        Wall(parent, new Vector3(x, WallHeight * 0.5f, (d1b + d2a) * 0.5f),
+            new Vector3(WallThick, WallHeight, d2a - d1b));
+        Wall(parent, new Vector3(x, WallHeight * 0.5f, (d2b + z1) * 0.5f),
+            new Vector3(WallThick, WallHeight, z1 - d2b));
+    }
+
+    // Horizontal wall (along x) with two door gaps.
+    static void WallWithDoorsH(Transform parent, float z, float x0, float x1,
+        float d1a, float d1b, float d2a, float d2b)
+    {
+        Wall(parent, new Vector3((x0 + d1a) * 0.5f, WallHeight * 0.5f, z),
+            new Vector3(d1a - x0, WallHeight, WallThick));
+        Wall(parent, new Vector3((d1b + d2a) * 0.5f, WallHeight * 0.5f, z),
+            new Vector3(d2a - d1b, WallHeight, WallThick));
+        Wall(parent, new Vector3((d2b + x1) * 0.5f, WallHeight * 0.5f, z),
+            new Vector3(x1 - d2b, WallHeight, WallThick));
+    }
+
+    // Glowing orange torch ember beside a door (Diablo vibe, no light cost).
+    static void Torch(Transform parent, Vector3 pos)
+    {
+        var torch = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        torch.name = "Torch";
+        Object.Destroy(torch.GetComponent<Collider>());
+        torch.transform.SetParent(parent, false);
+        torch.transform.position = pos + new Vector3(0, 2.2f, 0);
+        torch.transform.localScale = new Vector3(0.35f, 0.5f, 0.35f);
+        var mat = DungeonCityVisuals.CreateMaterial(new Color(1f, 0.55f, 0.1f), true);
+        if (mat != null) torch.GetComponent<Renderer>().material = mat;
     }
 
     static void Wall(Transform parent, Vector3 center, Vector3 size)
