@@ -63,14 +63,15 @@ public class BootstrapFull : MonoBehaviour
         var p = new GameObject("Player");
         p.tag = "Player";
         p.transform.position = new Vector3(0, 1, 0);
-        // Hero look from the key art: dark armor, red glowing accents,
-        // neon sword in hand and a red gun on the back.
+        // Hero look from the key art: dark armor with a long coat, pink
+        // glowing neon axe, cyan visor glasses and a gun on the back.
         Color heroArmor = new Color(0.13f, 0.13f, 0.15f);
-        Color heroRed = new Color(1f, 0.18f, 0.22f);
-        var body = HumanoidBuilder.Build("PlayerBody", 2.2f, heroArmor, heroRed, 2, true);
+        Color heroPink = new Color(1f, 0.22f, 0.55f);
+        Color heroVisor = new Color(0.15f, 0.85f, 1f);
+        var body = HumanoidBuilder.Build("PlayerBody", 2.2f, heroArmor, heroPink, 2, true, true, true, heroVisor);
         body.transform.SetParent(p.transform, false);
         body.transform.localPosition = new Vector3(0, -1, 0);
-        HumanoidBuilder.AddBackGun(body, heroRed);
+        HumanoidBuilder.AddBackGun(body, heroPink);
         var cc = p.AddComponent<CharacterController>();
         cc.height = 2.2f; cc.center = Vector3.zero; cc.radius = 0.45f;
         var pc = p.AddComponent<PlayerController>(); pc.moveSpeed = moveSpeed;
