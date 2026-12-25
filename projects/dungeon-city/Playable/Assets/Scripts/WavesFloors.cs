@@ -138,11 +138,16 @@ public class WaveManager : MonoBehaviour
         if (player == null) return null;
 
         GameObject enemy;
+        // Per-type stats: the fast chameleon and the heavy ghoul are
+        // real enemy types now, not just colour variants.
+        float typeSpeed = 2.6f;
+        float typeHP = 1f;
         if (flying)
         {
             // Flying enemy is a kraken: purple head, glowing pink eyes,
             // 8 tentacles. (Janis's octopus concept art.)
             enemy = KrakenBuilder.Build("Enemy_Kraken", 1.3f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
+            typeSpeed = 3.2f;
             var sc = enemy.AddComponent<SphereCollider>();
             sc.isTrigger = true;
             sc.center = new Vector3(0, 0.7f, 0);
@@ -150,30 +155,58 @@ public class WaveManager : MonoBehaviour
         }
         else
         {
-            // Real 3D brute, no picture: a humanoid figure with head,
-            // torso, arms, legs and weapon, walk animation included.
-            // Three dark colour variants (never flat red), picked at random.
-            Color[] bruteBodies = {
-                new Color(0.13f, 0.13f, 0.16f),
-                new Color(0.20f, 0.10f, 0.30f),
-                new Color(0.25f, 0.12f, 0.08f) };
-            Color[] bruteAccents = {
-                new Color(0.2f, 1f, 0.3f),
-                new Color(1f, 0.3f, 0.8f),
-                new Color(1f, 0.5f, 0.1f) };
-            int v = Random.Range(0, 3);
-            enemy = HumanoidBuilder.Build("Enemy_Melee", 1.9f, bruteBodies[v], bruteAccents[v]);
+            // Melee enemy: one of three types, picked at random.
+            // Fast chameleon, heavy ghoul, or the standard brute.
+            // Each type gets its own size, speed, health and colours.
+            // The real 3D figures from the art come later.
+            float roll = Random.value;
+            float height;
+            float radius;
+            if (roll < 0.35f)
+            {
+                // Fast chameleon: small, quick, less health.
+                height = 1.6f; radius = 0.35f;
+                typeSpeed = 3.6f; typeHP = 0.7f;
+                enemy = HumanoidBuilder.Build("Enemy_Chameleon", height,
+                    new Color(0.10f, 0.25f, 0.15f), new Color(0.2f, 1f, 0.6f));
+            }
+            else if (roll < 0.65f)
+            {
+                // Heavy ghoul: big, slow, lots of health.
+                height = 2.2f; radius = 0.5f;
+                typeSpeed = 1.9f; typeHP = 1.8f;
+                enemy = HumanoidBuilder.Build("Enemy_Ghoul", height,
+                    new Color(0.25f, 0.08f, 0.12f), new Color(1f, 0.2f, 0.6f));
+            }
+            else
+            {
+                // Standard brute, as before: a humanoid figure with
+                // head, torso, arms, legs and weapon, walk animation
+                // included. Three dark colour variants (never flat red).
+                height = 1.9f; radius = 0.4f;
+                Color[] bruteBodies = {
+                    new Color(0.13f, 0.13f, 0.16f),
+                    new Color(0.20f, 0.10f, 0.30f),
+                    new Color(0.25f, 0.12f, 0.08f) };
+                Color[] bruteAccents = {
+                    new Color(0.2f, 1f, 0.3f),
+                    new Color(1f, 0.3f, 0.8f),
+                    new Color(1f, 0.5f, 0.1f) };
+                int v = Random.Range(0, 3);
+                enemy = HumanoidBuilder.Build("Enemy_Melee", height, bruteBodies[v], bruteAccents[v]);
+            }
             GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             shadow.name = "Shadow";
             shadow.transform.SetParent(enemy.transform, false);
             shadow.transform.localPosition = new Vector3(0, 0.03f, 0);
-            shadow.transform.localScale = new Vector3(0.9f, 0.05f, 0.9f);
+            float shadowScale = 0.9f * (height / 1.9f);
+            shadow.transform.localScale = new Vector3(shadowScale, 0.05f, shadowScale);
             Object.Destroy(shadow.GetComponent<Collider>());
             Renderer shadowRenderer = shadow.GetComponent<Renderer>();
             if (shadowRenderer != null)
                 shadowRenderer.material = DungeonCityVisuals.CreateMaterial(new Color(0.02f, 0.02f, 0.03f), true);
             var cap = enemy.AddComponent<CapsuleCollider>();
-            cap.isTrigger = true; cap.height = 1.7f; cap.center = new Vector3(0, 0.85f, 0); cap.radius = 0.4f;
+            cap.isTrigger = true; cap.height = height - 0.2f; cap.center = new Vector3(0, (height - 0.2f) / 2f, 0); cap.radius = radius;
         }
         if (contentRoot != null) enemy.transform.SetParent(contentRoot, true);
         // Spawn locked into a random room instead of next to the player.
@@ -202,14 +235,14 @@ public class WaveManager : MonoBehaviour
         }
 
         Health health = enemy.AddComponent<Health>();
-        health.Initialize((60 + currentWave * 6) * (elite ? 3 : 1));
+        health.Initialize(Mathf.RoundToInt((60 + currentWave * 6) * typeHP * (elite ? 3 : 1)));
         EnemyDropEmitter drops = enemy.AddComponent<EnemyDropEmitter>();
         drops.xpAmount = (8 + currentWave * 2) * (elite ? 3 : 1);
         drops.minGold = (2 + currentWave) * (elite ? 2 : 1);
         drops.maxGold = (6 + currentWave * 2) * (elite ? 2 : 1);
         drops.itemDropChance = elite ? 1f : 0.14f;
         EnemyAI ai = enemy.AddComponent<EnemyAI>();
-        ai.moveSpeed = flying ? 3.2f : 2.6f;
+        ai.moveSpeed = typeSpeed;
         if (hasRoom) { ai.hasRoom = true; ai.roomMin = room.min; ai.roomMax = room.max; }
         BindDeath(enemy);
         return enemy;
