@@ -184,8 +184,13 @@ public class FloorController : MonoBehaviour
         // Returnal biome: meadow, alien trees, ruined houses, broken
         // playground and wrecked cars. Built before the pathfinding grid
         // rebuild, so enemies route around the solid props.
+        ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
         ReturnalBiome.Build(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
         ReturnalBiome.BuildCity(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
+
+        // Underground cave level below the arena (rock arch entrance,
+        // houses + kraken enemies down there, exit portal back up).
+        CaveLevel.Build(contentRoot, baseSeed + floorIndex * 1337);
 
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
