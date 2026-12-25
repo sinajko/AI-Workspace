@@ -22,6 +22,9 @@ public class BootstrapFull : MonoBehaviour
         if (!GetComponent<FeedbackConfig>())
             gameObject.AddComponent<FeedbackConfig>();
 
+        // Sound: procedural SFX + dark ambient music loop.
+        DungeonAudio.Ensure();
+
         // Camera FIRST: if anything in the player or floor build fails,
         // the Game view must still show the scene instead of going black.
         var camGo = BuildCamera(null);
@@ -60,9 +63,14 @@ public class BootstrapFull : MonoBehaviour
         var p = new GameObject("Player");
         p.tag = "Player";
         p.transform.position = new Vector3(0, 1, 0);
-        var body = HumanoidBuilder.Build("PlayerBody", 2.2f, new Color(0.15f, 0.55f, 0.85f), new Color(0.1f, 0.95f, 1f), 2, true);
+        // Hero look from the key art: dark armor, red glowing accents,
+        // neon sword in hand and a red gun on the back.
+        Color heroArmor = new Color(0.13f, 0.13f, 0.15f);
+        Color heroRed = new Color(1f, 0.18f, 0.22f);
+        var body = HumanoidBuilder.Build("PlayerBody", 2.2f, heroArmor, heroRed, 2, true);
         body.transform.SetParent(p.transform, false);
         body.transform.localPosition = new Vector3(0, -1, 0);
+        HumanoidBuilder.AddBackGun(body, heroRed);
         var cc = p.AddComponent<CharacterController>();
         cc.height = 2.2f; cc.center = Vector3.zero; cc.radius = 0.45f;
         var pc = p.AddComponent<PlayerController>(); pc.moveSpeed = moveSpeed;
