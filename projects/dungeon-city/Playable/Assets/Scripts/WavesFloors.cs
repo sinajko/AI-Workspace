@@ -8,6 +8,7 @@ public class WaveManager : MonoBehaviour
     public int bossEvery = 5;
     public System.Action OnCleared;
     public Transform contentRoot;
+    public ArenaRooms.Room[] rooms;
 
     public void StartWaves(int floorNumber)
     {
@@ -60,7 +61,11 @@ public class WaveManager : MonoBehaviour
             cap.isTrigger = true; cap.height = 1.7f; cap.center = new Vector3(0, 0.85f, 0); cap.radius = 0.4f;
         }
         if (contentRoot != null) enemy.transform.SetParent(contentRoot, true);
-        enemy.transform.position = GetSpawnPosition(7f);
+        // Spawn locked into a random room instead of next to the player.
+        ArenaRooms.Room room = default;
+        bool hasRoom = rooms != null && rooms.Length > 0;
+        if (hasRoom) room = rooms[Random.Range(0, rooms.Length)];
+        enemy.transform.position = hasRoom ? room.RandomPoint(2f) : GetSpawnPosition(7f);
 
         Collider collider = enemy.GetComponent<Collider>();
         Rigidbody body = enemy.AddComponent<Rigidbody>();
@@ -76,6 +81,7 @@ public class WaveManager : MonoBehaviour
         drops.itemDropChance = 0.14f;
         EnemyAI ai = enemy.AddComponent<EnemyAI>();
         ai.moveSpeed = flying ? 3.2f : 2.6f;
+        if (hasRoom) { ai.hasRoom = true; ai.roomMin = room.min; ai.roomMax = room.max; }
         BindDeath(enemy);
     }
 
@@ -165,6 +171,13 @@ public class FloorController : MonoBehaviour
         generator.layout = layout;
         generator.Build(baseSeed + floorIndex * 1337);
 
+        // Walls + 4 rooms (outer walls, divider walls with doors).
+        float minX = -generator.tileSize * 0.5f;
+        float minZ = -generator.tileSize * 0.5f;
+        float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;
+        float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
+        ArenaRooms.Room[] floorRooms = ArenaRooms.Build(contentRoot, minX, minZ, maxX, maxZ);
+
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
                                      generator.height * generator.tileSize * 0.5f);
@@ -173,7 +186,7 @@ public class FloorController : MonoBehaviour
         else if (floorIndex % 3 == 0)
             specialRooms.BuildTreasureRoom(center + new Vector3(3f, 0f, 3f));
         else if (floorIndex % 2 == 0)
-            specialRooms.BuildSpikeTrapRoom(center + new Vector3(-3f, 0f, -3f));
+            specialRooms.BuildSpikeTrapRoom(center + new Vector3(-15f, 0f, -15f));
         else
             specialRooms.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
 
@@ -191,6 +204,7 @@ public class FloorController : MonoBehaviour
         pathfinder.RebuildGrid();
 
         waves.contentRoot = contentRoot;
+        waves.rooms = floorRooms;
         waves.player = playerTransform;
         waves.OnCleared = SpawnPortal;
         if (waves.player == null)
