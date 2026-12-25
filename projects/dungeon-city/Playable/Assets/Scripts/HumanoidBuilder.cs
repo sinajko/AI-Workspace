@@ -11,16 +11,20 @@ public static class HumanoidBuilder
         float s = height / 1.8f; // scale everything from the 1.8 m reference figure
         GameObject root = new GameObject(name);
 
-        // Torso
+        // Torso (round capsule, not a box)
         GameObject torso = Part(root, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.05f * s, 0), new Vector3(0.55f * s, 0.42f * s, 0.42f * s), body);
-        // Chest plate accent
-        Part(root, PrimitiveType.Cube, "ChestPlate", new Vector3(0, 1.15f * s, 0.2f * s), new Vector3(0.42f * s, 0.3f * s, 0.08f * s), accent);
+        // Chest plate accent (rounded)
+        Part(root, PrimitiveType.Sphere, "ChestPlate", new Vector3(0, 1.15f * s, 0.18f * s), new Vector3(0.44f * s, 0.32f * s, 0.2f * s), accent);
 
-        // Head + visor eyes
+        // Head + visor eyes (round)
         Part(root, PrimitiveType.Sphere, "Head", new Vector3(0, 1.62f * s, 0), new Vector3(0.36f * s, 0.36f * s, 0.36f * s), body);
         Material glow = DungeonCityVisuals.CreateMaterial(accent, true);
-        GameObject visor = Part(root, PrimitiveType.Cube, "Visor", new Vector3(0, 1.64f * s, 0.16f * s), new Vector3(0.26f * s, 0.07f * s, 0.06f * s), accent);
+        GameObject visor = Part(root, PrimitiveType.Sphere, "Visor", new Vector3(0, 1.64f * s, 0.15f * s), new Vector3(0.28f * s, 0.09f * s, 0.12f * s), accent);
         if (glow != null) visor.GetComponent<Renderer>().material = glow;
+
+        // Round shoulder pads (Diablo/Returnal look)
+        Part(root, PrimitiveType.Sphere, "ShoulderL", new Vector3(-0.36f * s, 1.42f * s, 0), new Vector3(0.26f * s, 0.26f * s, 0.26f * s), body);
+        Part(root, PrimitiveType.Sphere, "ShoulderR", new Vector3(0.36f * s, 1.42f * s, 0), new Vector3(0.26f * s, 0.26f * s, 0.26f * s), body);
 
         // Arms (pivot at shoulder so they can swing)
         Transform armL = LimbPivot(root, "ArmL", new Vector3(-0.34f * s, 1.38f * s, 0));
@@ -42,19 +46,20 @@ public static class HumanoidBuilder
             Part(armR2.gameObject, PrimitiveType.Sphere, "HandR2", new Vector3(0, -0.58f * s, 0), new Vector3(0.16f * s, 0.16f * s, 0.16f * s), body);
         }
 
-        // Legs (pivot at hip) + feet
+        // Legs (pivot at hip) + round feet
         Transform legL = LimbPivot(root, "LegL", new Vector3(-0.15f * s, 0.82f * s, 0));
         LimbSegment(legL, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body);
-        Part(legL.gameObject, PrimitiveType.Cube, "FootL", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.1f * s, 0.34f * s), accent);
+        Part(legL.gameObject, PrimitiveType.Sphere, "FootL", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.12f * s, 0.36f * s), accent);
         Transform legR = LimbPivot(root, "LegR", new Vector3(0.15f * s, 0.82f * s, 0));
         LimbSegment(legR, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body);
-        Part(legR.gameObject, PrimitiveType.Cube, "FootR", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.1f * s, 0.34f * s), accent);
+        Part(legR.gameObject, PrimitiveType.Sphere, "FootR", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.12f * s, 0.36f * s), accent);
 
-        // Weapon in the right hand: neon sword
+        // Weapon in the right hand: neon sword with a round guard
         if (weapon)
         {
             GameObject sword = Part(armR.gameObject, PrimitiveType.Cube, "Sword", new Vector3(0, -0.62f * s, 0.25f * s), new Vector3(0.07f * s, 0.07f * s, 0.85f * s), accent);
             if (glow != null) sword.GetComponent<Renderer>().material = glow;
+            Part(armR.gameObject, PrimitiveType.Sphere, "SwordGuard", new Vector3(0, -0.6f * s, -0.12f * s), new Vector3(0.18f * s, 0.18f * s, 0.1f * s), accent);
         }
 
         // Walk + attack animation
@@ -63,6 +68,24 @@ public static class HumanoidBuilder
         walk.armL2 = armL2; walk.armR2 = armR2;
         walk.isPlayer = isPlayer;
         return root;
+    }
+
+    // Red gun on the hero's back (key art: the hero carries a sword AND a
+    // red gun). Built from primitives, parented to the figure root.
+    public static void AddBackGun(GameObject figure, Color accent)
+    {
+        float s = 1f;
+        var gun = new GameObject("BackGun");
+        gun.transform.SetParent(figure.transform, false);
+        gun.transform.localPosition = new Vector3(0, 1.25f * s, -0.3f * s);
+        gun.transform.localRotation = Quaternion.Euler(25f, 0, 0);
+        Color darkMetal = new Color(0.1f, 0.1f, 0.11f);
+        Part(gun, PrimitiveType.Cube, "GunBody", new Vector3(0, 0, 0), new Vector3(0.14f, 0.2f, 0.7f), darkMetal);
+        Part(gun, PrimitiveType.Cylinder, "GunBarrel", new Vector3(0, 0.12f, 0.42f), new Vector3(0.09f, 0.35f, 0.09f), darkMetal);
+        Material glow = DungeonCityVisuals.CreateMaterial(accent, true);
+        var tip = Part(gun, PrimitiveType.Sphere, "GunTip", new Vector3(0, 0.28f, 0.42f), new Vector3(0.12f, 0.12f, 0.12f), accent);
+        if (glow != null) tip.GetComponent<Renderer>().material = glow;
+        Part(gun, PrimitiveType.Cube, "GunGrip", new Vector3(0, -0.14f, -0.2f), new Vector3(0.1f, 0.2f, 0.12f), darkMetal);
     }
 
     private static GameObject Part(GameObject parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color)
