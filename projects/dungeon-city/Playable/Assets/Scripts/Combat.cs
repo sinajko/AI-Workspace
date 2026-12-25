@@ -42,7 +42,7 @@ public static class CombatApply
         BloodHit.Spawn(target.transform.position + Vector3.up * 1f);
         DungeonAudio.PlayHit(critical);
         FloatingText.Spawn(
-            target.transform.position + Vector3.up * 1.1f,
+            target.transform.position + Vector3.up * 2.0f,
             critical ? $"CRIT {damage}" : damage.ToString(),
             critical ? Color.yellow : Color.white);
 

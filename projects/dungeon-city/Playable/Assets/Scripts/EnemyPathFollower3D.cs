@@ -67,7 +67,10 @@ public class EnemyPathFollower3D : MonoBehaviour
         GridPathfinder3D pathfinder = GridPathfinder3D.Instance;
         if (pathfinder != null)
         {
-            directFallback = !pathfinder.FindPath(body.position, target.position, path);
+            // No route through the walls: stand still and wait for the
+            // next repath, never walk straight through a wall.
+            directFallback = false;
+            pathfinder.FindPath(body.position, target.position, path);
         }
         else
         {
@@ -80,8 +83,8 @@ public class EnemyPathFollower3D : MonoBehaviour
     {
         if (target == null) return;
 
-        // No grid / no path: walk straight at the target.
-        if (directFallback || path.Count == 0)
+        // No grid at all (not built yet): walk straight at the target.
+        if (directFallback)
         {
             Vector3 toTarget = target.position - body.position;
             toTarget.y = 0f;
@@ -93,6 +96,8 @@ public class EnemyPathFollower3D : MonoBehaviour
             }
             return;
         }
+        // No route (e.g. wall between us): wait, do not phase through walls.
+        if (path.Count == 0) return;
         if (waypointIndex >= path.Count) return;
 
         Vector3 current = body.position;

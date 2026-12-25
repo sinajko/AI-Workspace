@@ -9,8 +9,8 @@ public class FeedbackConfig : MonoBehaviour
     [Range(0.02f, 0.5f)] public float shakeDuration = 0.12f;
 
     [Header("Hitstop")]
-    [Range(0.01f, 1f)] public float hitstopScale = 0.15f;
-    [Range(0.01f, 0.3f)] public float hitstopDuration = 0.06f;
+    [Range(0.01f, 1f)] public float hitstopScale = 0.5f;
+    [Range(0.01f, 0.3f)] public float hitstopDuration = 0.03f;
 
     public static FeedbackConfig Instance { get; private set; }
 
@@ -163,8 +163,8 @@ public class FloatingText : MonoBehaviour
         TextMesh textMesh = go.AddComponent<TextMesh>();
         textMesh.text = message;
         textMesh.color = color;
-        textMesh.characterSize = 0.2f;
-        textMesh.fontSize = 64;
+        textMesh.characterSize = 0.08f;
+        textMesh.fontSize = 28;
         go.AddComponent<FTMover>();
         Object.Destroy(go, 1.2f);
     }

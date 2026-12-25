@@ -151,15 +151,19 @@ public class SimpleFollow : MonoBehaviour
     // so the fight stays in frame (the camera stays "behind" the enemy
     // the player is fighting). No enemy nearby = plain player follow.
     public float enemyTrackRange = 22f;
-    public float enemyTrackWeight = 0.4f;
-    public float enemyTrackMaxShift = 6f;
+    public float enemyTrackWeight = 0.15f;
+    public float enemyTrackMaxShift = 2.5f;
     Transform trackedEnemy;
     float nextScan;
+    Vector3 smoothFocus;
+    bool focusInit;
 
     void LateUpdate()
     {
         if (!target) return;
-        if (Time.time >= nextScan) { nextScan = Time.time + 0.25f; trackedEnemy = FindNearestEnemy(); }
+        if (Time.time >= nextScan) { nextScan = Time.time + 0.5f; trackedEnemy = FindNearestEnemy(); }
+        // Focus stays on the player; the nearest enemy only nudges it
+        // a little, so the camera never jumps between enemies.
         Vector3 focus = target.position;
         if (trackedEnemy != null)
         {
@@ -169,9 +173,12 @@ public class SimpleFollow : MonoBehaviour
             if (d > 0.5f)
                 focus += toEnemy.normalized * Mathf.Min(d * enemyTrackWeight, enemyTrackMaxShift);
         }
+        // Smooth the focus itself, so the camera glides instead of jumping.
+        if (!focusInit) { smoothFocus = focus; focusInit = true; }
+        smoothFocus = Vector3.Lerp(smoothFocus, focus, Time.deltaTime * 3f);
         // CameraDirector.Zoom pulls the camera back during boss waves.
         Vector3 off = offset * CameraDirector.Zoom;
-        transform.position = Vector3.Lerp(transform.position, focus + off, Time.deltaTime * smooth);
+        transform.position = Vector3.Lerp(transform.position, smoothFocus + off, Time.deltaTime * smooth);
         // Screen shake is a temporary offset on top, never a position snap.
         transform.position += CameraShake2.CurrentOffset;
     }
@@ -198,6 +205,17 @@ public class SimpleFollow : MonoBehaviour
             if (hp != null && hp.currentHP <= 0) continue;
             float d = Vector3.Distance(p, boss.transform.position);
             if (d < bestD) { bestD = d; best = boss.transform; }
+        }
+        // Hysteresis: keep the current enemy until another is clearly
+        // nearer, so the camera does not flicker between two enemies.
+        if (trackedEnemy != null)
+        {
+            var thp = trackedEnemy.GetComponent<Health>();
+            if (thp != null && thp.currentHP > 0)
+            {
+                float td = Vector3.Distance(p, trackedEnemy.position);
+                if (td <= enemyTrackRange && (best == null || td <= bestD + 2f)) return trackedEnemy;
+            }
         }
         return best;
     }

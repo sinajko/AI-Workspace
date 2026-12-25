@@ -36,14 +36,16 @@ public class InventoryData : MonoBehaviour
 
 public class InventoryUI : MonoBehaviour
 {
-    public KeyCode toggleKey = KeyCode.Tab; public InventoryData data; bool open; Rect win = new Rect(40,40,520,420);
+    public KeyCode toggleKey = KeyCode.Tab; public InventoryData data; bool open; Rect win = new Rect(40,40,520,420); Vector2 scroll;
     void Update(){ if (Input.GetKeyDown(toggleKey)) open = !open; }
     void OnGUI(){ if (!open || !data) return; win = GUILayout.Window(7, win, DrawWin, "Inventory"); }
     void DrawWin(int id){
         GUILayout.Label("Click item to equip; click slot to unequip."); GUILayout.Space(6);
         GUILayout.BeginHorizontal(); Slot("Weapon", ref data.equippedWeapon, ItemType.Weapon); Slot("Amulet", ref data.equippedAmulet, ItemType.Amulet); Slot("Ring", ref data.equippedRing, ItemType.Ring); GUILayout.EndHorizontal();
         GUILayout.Space(10); GUILayout.Label("Items:");
-        foreach (var it in data.items.ToArray()) if (GUILayout.Button($"{it.itemName} [{it.rarity}] ({it.type})")) Equip(it);
+        scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(240));
+        foreach (var it in data.items.ToArray()) if (it != null && GUILayout.Button($"{it.itemName} [{it.rarity}] ({it.type})")) Equip(it);
+        GUILayout.EndScrollView();
         GUI.DragWindow();
     }
     void Slot(string name, ref ItemSO slot, ItemType type){ GUILayout.BeginVertical("box", GUILayout.Width(150)); GUILayout.Label(name+":"); GUILayout.Label(slot? slot.itemName : "<empty>"); if (slot && GUILayout.Button("Unequip")) slot = null; GUILayout.EndVertical(); }
