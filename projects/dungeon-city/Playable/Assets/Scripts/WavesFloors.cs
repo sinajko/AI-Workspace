@@ -1,5 +1,20 @@
 using UnityEngine;
 
+// Enemy art from Janis's 123456.png ("MONSTER SPRITES FOR UNITY"):
+// each enemy shows one of these as a camera-facing billboard.
+// Melee (ground): brute, hellhound, mech, soldier, blob.
+// Flying: kraken, naga, wraith, spider. Boss: the big purple kraken.
+public static class EnemySprites
+{
+    static readonly string[] Melee =
+        { "brute_sprite", "enemy_hellhound", "enemy_brute2", "enemy_mech", "enemy_soldier", "enemy_blob" };
+    static readonly string[] Flying =
+        { "kraken_sprite", "enemy_kraken2", "enemy_naga", "enemy_wraith", "enemy_spider" };
+
+    public static string PickMelee() { return Melee[Random.Range(0, Melee.Length)]; }
+    public static string PickFlying() { return Flying[Random.Range(0, Flying.Length)]; }
+}
+
 public class WaveManager : MonoBehaviour
 {
     public int currentWave = 0;
@@ -61,8 +76,8 @@ public class WaveManager : MonoBehaviour
         {
             // Real humanoid brute: dark red body, glowing red visor + sword.
             enemy = HumanoidBuilder.Build("Enemy_Melee", 1.7f, new Color(0.45f, 0.08f, 0.1f), new Color(1f, 0.15f, 0.2f));
-            // Real monster art: the Mutant Brute sprite as a billboard.
-            BillboardSprite.Add(enemy, "brute_sprite", 1.9f, 1.0f);
+            // Real monster art: a random 123456.png melee sprite as billboard.
+            BillboardSprite.Add(enemy, EnemySprites.PickMelee(), 1.9f, 1.0f);
             var cap = enemy.AddComponent<CapsuleCollider>();
             cap.isTrigger = true; cap.height = 1.7f; cap.center = new Vector3(0, 0.85f, 0); cap.radius = 0.4f;
         }
@@ -103,9 +118,9 @@ public class WaveManager : MonoBehaviour
     {
         if (player == null) return;
 
-        // Boss as a giant kraken (Janis's octopus concept art): big purple
-        // head, glowing pink eyes, 8 tentacles.
-        GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
+        // Boss as a giant kraken: the big purple tentacle monster from
+        // 123456.png as billboard, primitive kraken body underneath.
+        GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), "enemy_kraken2");
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
         boss.transform.position = GetSpawnPosition(10f);
 

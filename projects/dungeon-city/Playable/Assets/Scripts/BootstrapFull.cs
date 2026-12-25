@@ -13,6 +13,8 @@ public class BootstrapFull : MonoBehaviour
     public float moveSpeed = 6.6f;
     public int startAmmo = 80;
 
+    bool worldBuilt;
+
     void Start()
     {
         // URP first: without an active pipeline all materials render pink.
@@ -22,12 +24,23 @@ public class BootstrapFull : MonoBehaviour
         if (!GetComponent<FeedbackConfig>())
             gameObject.AddComponent<FeedbackConfig>();
 
-        // Sound: procedural SFX + dark ambient music loop.
+        // Sound: procedural SFX + dark ambient music loop (plays on title).
         DungeonAudio.Ensure();
 
         // Camera FIRST: if anything in the player or floor build fails,
         // the Game view must still show the scene instead of going black.
         var camGo = BuildCamera(null);
+
+        // Title screen first (key art + START GAME); the world is only
+        // built after Start is pressed.
+        var title = gameObject.AddComponent<TitleScreen>();
+        title.OnStart = () => BuildWorld(camGo);
+    }
+
+    void BuildWorld(GameObject camGo)
+    {
+        if (worldBuilt) return;
+        worldBuilt = true;
 
         // Player
         var player = BuildPlayer();

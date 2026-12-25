@@ -20,7 +20,9 @@ public static class KrakenBuilder
         return fallback;
     }
 
-    public static GameObject Build(string name, float height, Color bodyColor, Color glowColor)
+    // spriteName: which billboard art to show (123456.png monsters).
+    // null = random flying sprite; the boss passes "enemy_kraken2".
+    public static GameObject Build(string name, float height, Color bodyColor, Color glowColor, string spriteName = null)
     {
         var root = new GameObject(name);
         // All visuals live under this child, so the sway animation never
@@ -111,9 +113,10 @@ public static class KrakenBuilder
         // Sway animation (tentacles + head bob) on the visual child only.
         var sway = visual.AddComponent<KrakenSway>();
         sway.amplitude = 0.12f * s;
-        // Real monster art: the kraken sprite as a camera-facing billboard
-        // (boss, flying enemies and cave krakens all use this builder).
-        BillboardSprite.Add(root, "kraken_sprite", height * 1.15f, height * 0.55f);
+        // Real monster art: one of the 123456.png sprites as a
+        // camera-facing billboard (boss, flying enemies and cave krakens
+        // all use this builder; null = random flying sprite).
+        BillboardSprite.Add(root, spriteName ?? EnemySprites.PickFlying(), height * 1.15f, height * 0.55f);
         return root;
     }
 }

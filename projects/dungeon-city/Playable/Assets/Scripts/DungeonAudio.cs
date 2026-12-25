@@ -183,35 +183,55 @@ public class DungeonAudio : MonoBehaviour
         return data;
     }
 
-    // 16 s seamless dark ambient loop: A-minor drone (55/110/164.8/130.8 Hz)
-    // with a slow 4-cycle tremolo, a soft pulse every 4 s and a slow
-    // 8-note pluck pattern (2 s per note, envelope ends inside its slot).
+    // 32 s seamless Returnal-style loop (Bobby Krlic / Haxan Cloak mood):
+    // low detuned C drone with dissonant minor 2nd (Db) and tritone (Gb),
+    // a slow 32 s swell, a heartbeat sub pulse every 4 s, sparse echoing
+    // plucks (one per 8 s) and a dissonant string-like swell at 16 s.
+    // Every LFO completes whole cycles in 32 s, so the loop is seamless.
     static float[] BuildMusic()
     {
-        const float dur = 16f;
+        const float dur = 32f;
         int n = Mathf.RoundToInt(dur * SampleRate);
         var data = new float[n];
-        float[] drone = { 55f, 110f, 164.81f, 130.81f };
-        float[] droneAmp = { 0.5f, 0.3f, 0.16f, 0.14f };
-        float[] pluckNotes = { 220f, 261.63f, 329.63f, 196f, 220f, 329.63f, 261.63f, 164.81f };
+        // Drone: C2 + detuned C2 (slow beating) + C3 + Db3 + Gb2.
+        float[] drone = { 65.41f, 65.41f * 1.006f, 130.81f, 138.59f, 92.5f };
+        float[] droneAmp = { 0.5f, 0.3f, 0.2f, 0.1f, 0.07f };
+        float[] pluckNotes = { 523.25f, 622.25f, 739.99f, 466.16f };
         for (int i = 0; i < n; i++)
         {
             float t = (float)i / SampleRate;
-            // 4 tremolo cycles in 16 s -> seamless.
-            float tremolo = 0.75f + 0.25f * Mathf.Sin(2f * Mathf.PI * 0.25f * t);
+            // One slow swell per loop + 4 tremolo cycles.
+            float swell = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * t / 32f - Mathf.PI * 0.5f);
+            float tremolo = 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * 0.125f * t);
             float s = 0f;
             for (int k = 0; k < drone.Length; k++)
                 s += droneAmp[k] * Mathf.Sin(2f * Mathf.PI * drone[k] * t);
-            s *= tremolo * 0.5f;
-            // Soft pulse every 4 s (4 pulses, seamless).
-            float pulsePhase = (t % 4f);
-            if (pulsePhase < 0.4f)
-                s += Mathf.Sin(2f * Mathf.PI * 55f * t) * Mathf.Exp(-pulsePhase * 9f) * 0.35f;
-            // Pluck: one note per 2 s slot.
-            int slot = (int)(t / 2f) % pluckNotes.Length;
-            float slotT = t - Mathf.Floor(t / 2f) * 2f;
-            float pluckEnv = Mathf.Exp(-slotT * 2.2f);
-            s += Mathf.Sin(2f * Mathf.PI * pluckNotes[slot] * t) * pluckEnv * 0.12f;
+            s *= swell * tremolo * 0.55f;
+            // Heartbeat: two low thumps (lub-dub) every 4 s.
+            float beatPhase = t % 4f;
+            if (beatPhase < 0.35f)
+                s += Mathf.Sin(2f * Mathf.PI * 55f * t) * Mathf.Exp(-beatPhase * 14f) * 0.5f;
+            else if (beatPhase >= 0.5f && beatPhase < 0.8f)
+                s += Mathf.Sin(2f * Mathf.PI * 55f * t) * Mathf.Exp(-(beatPhase - 0.5f) * 14f) * 0.32f;
+            // Sparse pluck: one note per 8 s slot, long decay + echo.
+            int slot = (int)(t / 8f) % pluckNotes.Length;
+            float slotT = t - Mathf.Floor(t / 8f) * 8f;
+            float pluckEnv = Mathf.Exp(-slotT * 0.9f);
+            s += Mathf.Sin(2f * Mathf.PI * pluckNotes[slot] * t) * pluckEnv * 0.11f;
+            // Echo repeat 0.45 s later, half as loud.
+            float echoT = slotT - 0.45f;
+            if (echoT > 0f)
+                s += Mathf.Sin(2f * Mathf.PI * pluckNotes[slot] * t) * Mathf.Exp(-echoT * 0.9f) * 0.05f;
+            // Dissonant swell around 16 s: C + Db + Gb cluster, 8 s long.
+            float swellPhase = (t - 12f) / 8f;
+            if (swellPhase > 0f && swellPhase < 1f)
+            {
+                float env = Mathf.Sin(Mathf.PI * swellPhase);
+                env *= env;
+                s += (Mathf.Sin(2f * Mathf.PI * 65.41f * t)
+                    + Mathf.Sin(2f * Mathf.PI * 138.59f * t) * 0.8f
+                    + Mathf.Sin(2f * Mathf.PI * 92.5f * t) * 0.6f) * env * 0.09f;
+            }
             data[i] = s;
         }
         return data;

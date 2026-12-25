@@ -19,16 +19,19 @@ public static class ReturnalBiome
         foreach (var room in rooms)
         {
             if (!room.valid) continue;
-            // Meadow patches + glowing mushrooms
+            // Meadow patches (real grass, no flat green circles) +
+            // glowing mushrooms + glowing bushes (more of them now).
             for (int i = 0; i < 5; i++)
-                MeadowPatch(parent, RandomPointInRoom(room, rng, 2.5f));
-            for (int i = 0; i < 3; i++)
+                MeadowPatch(parent, RandomPointInRoom(room, rng, 2.5f), rng);
+            for (int i = 0; i < 4; i++)
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
+            for (int i = 0; i < 4; i++)
+                GlowBush(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             // Trees, but not so many that walking gets blocked.
             for (int i = 0; i < 3; i++)
                 Tree(parent, RandomPointInRoom(room, rng, 3f), rng);
             // Alien pods + crystals (Returnal biome feel).
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 3; i++)
                 AlienPod(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             for (int i = 0; i < 2; i++)
                 Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
@@ -303,11 +306,42 @@ public static class ReturnalBiome
         return go;
     }
 
-    static void MeadowPatch(Transform parent, Vector3 pos)
+    static void MeadowPatch(Transform parent, Vector3 pos, System.Random rng)
     {
-        // Flat dark-green alien grass, walkable decoration.
-        Part(parent, PrimitiveType.Cylinder, "Meadow", pos + new Vector3(0, 0.03f, 0),
-            new Vector3(4f, 0.06f, 4f), new Color(0.04f, 0.22f, 0.07f), false);
+        // No more flat green circles: a meadow is dense real grass.
+        // Only a small dark soil patch underneath, then grass blades
+        // all over it (some with glowing tips).
+        Part(parent, PrimitiveType.Cylinder, "MeadowSoil", pos + new Vector3(0, 0.02f, 0),
+            new Vector3(2.6f, 0.04f, 2.6f), new Color(0.02f, 0.10f, 0.03f), false);
+        for (int i = 0; i < 10; i++)
+        {
+            Vector3 p = pos + new Vector3((float)rng.NextDouble() * 3.4f - 1.7f, 0f,
+                (float)rng.NextDouble() * 3.4f - 1.7f);
+            GrassBlades(parent, p, rng);
+        }
+    }
+
+    static void GlowBush(Transform parent, Vector3 pos, System.Random rng)
+    {
+        // Glowing alien bush: dark foliage blobs with glowing orbs
+        // hanging in them (Returnal flora). No collider: walkable.
+        float s = 0.8f + (float)rng.NextDouble() * 0.6f;
+        Color leaf = new Color(0.02f, 0.16f, 0.10f);
+        Part(parent, PrimitiveType.Sphere, "GlowBushLeaf", pos + new Vector3(0, 0.5f * s, 0),
+            new Vector3(1.4f * s, 0.9f * s, 1.4f * s), leaf, false);
+        Part(parent, PrimitiveType.Sphere, "GlowBushLeaf2", pos + new Vector3(0.5f * s, 0.8f * s, 0.3f * s),
+            new Vector3(0.9f * s, 0.6f * s, 0.9f * s), new Color(0.03f, 0.22f, 0.14f), false);
+        Part(parent, PrimitiveType.Sphere, "GlowBushLeaf3", pos + new Vector3(-0.5f * s, 0.75f * s, -0.3f * s),
+            new Vector3(0.8f * s, 0.55f * s, 0.8f * s), leaf, false);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        for (int i = 0; i < 3; i++)
+        {
+            Vector3 off = new Vector3((float)rng.NextDouble() * 1.2f - 0.6f,
+                0.6f * s + (float)rng.NextDouble() * 0.5f * s,
+                (float)rng.NextDouble() * 1.2f - 0.6f);
+            Part(parent, PrimitiveType.Sphere, "GlowBushOrb", pos + off,
+                new Vector3(0.22f, 0.22f, 0.22f), glow, false, true);
+        }
     }
 
     static void Mushroom(Transform parent, Vector3 pos, System.Random rng)

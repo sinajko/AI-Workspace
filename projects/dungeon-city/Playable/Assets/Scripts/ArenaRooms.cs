@@ -126,10 +126,12 @@ public static class ArenaRooms
                 new Color(1f, 0.55f, 0.15f), 9f, 1.6f);
     }
 
-    // Rock wall: dark uneven rock instead of a clean metal wall with a
-    // neon strip. Slight height variation per segment plus irregular
-    // boulders along the top edge, so the silhouette reads as a rock
-    // ridge (cave / Returnal vibe) rather than a built wall.
+    // Stone wall: real cracked stone from Janis's texture sheet
+    // (ground_dark, 11234.png GROUND panel), tiled every 3 m so the
+    // slabs read as stones instead of one stretched grey face. Slight
+    // height variation per segment plus irregular boulders along the
+    // top edge, so the silhouette reads as a rock ridge (cave /
+    // Returnal vibe) rather than a built wall.
     static void Wall(Transform parent, Vector3 center, Vector3 size)
     {
         float h = size.y * Random.Range(0.92f, 1.08f);
@@ -140,14 +142,14 @@ public static class ArenaRooms
         wall.transform.SetParent(parent, false);
         wall.transform.position = new Vector3(center.x, h * 0.5f, center.z);
         wall.transform.localScale = new Vector3(size.x, h, size.z);
-        float shade = Random.Range(0.26f, 0.36f);
-        var mat = DungeonCityVisuals.CreateMaterial(
-            new Color(shade, shade * 0.94f, shade * 0.86f), false);
+        bool alongX = size.x > size.z;
+        float length = alongX ? size.x : size.z;
+        var mat = DungeonCityVisuals.CreateTexturedMaterial("ground_dark",
+            alongX ? new Vector2(Mathf.Max(1f, length / 3f), 1f) : new Vector2(1f, Mathf.Max(1f, length / 3f)));
         if (mat != null) wall.GetComponent<Renderer>().material = mat;
 
         // Rocky top ridge: irregular boulders along the long axis.
-        bool alongX = size.x > size.z;
-        float length = alongX ? size.x : size.z;
+        // (alongX / length are already defined above for the tiling.)
         int chunks = Mathf.Max(1, Mathf.RoundToInt(length / 1.8f));
         for (int i = 0; i < chunks; i++)
         {

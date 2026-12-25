@@ -80,6 +80,13 @@ public static class DungeonCityVisuals
 
     public static Material CreateTexturedMaterial(string textureName)
     {
+        return CreateTexturedMaterial(textureName, Vector2.one);
+    }
+
+    // Same, but with UV tiling: repeat the texture (e.g. every 3 m along
+    // a long stone wall) instead of stretching one copy over the whole face.
+    public static Material CreateTexturedMaterial(string textureName, Vector2 tiling)
+    {
         Material material = CreateMaterial(Color.white);
         if (material == null) return null;
         Texture2D tex = LoadTexture(textureName);
@@ -90,6 +97,7 @@ public static class DungeonCityVisuals
         }
         if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", tex);
         if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", tex);
+        material.mainTextureScale = tiling;
         return material;
     }
 }
