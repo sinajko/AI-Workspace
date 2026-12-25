@@ -34,6 +34,7 @@ public class WeaponMeleeX : MonoBehaviour
 
     private void Swing()
     {
+        DungeonAudio.PlaySwing();
         ShowSlash();
         int damage = baseDamage
             + (inventory != null ? inventory.damageBonus : 0)
@@ -140,6 +141,7 @@ public class WeaponRangedX : MonoBehaviour
 
     private void Fire()
     {
+        DungeonAudio.PlayShot();
         if (muzzle == null) muzzle = transform;
 
         int damage = baseDamage
