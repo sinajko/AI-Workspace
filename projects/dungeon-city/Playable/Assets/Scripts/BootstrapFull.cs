@@ -48,7 +48,9 @@ public class BootstrapFull : MonoBehaviour
         // Now let the camera follow the player.
         var follow = camGo.GetComponent<SimpleFollow>() ?? camGo.AddComponent<SimpleFollow>();
         follow.target = player.transform;
-        follow.offset = new Vector3(0, 16, -16);
+        // Camera like the key art: closer and lower over the hero, so he
+        // fills the frame instead of being a small dot in a big arena.
+        follow.offset = new Vector3(0, 11, -12);
         follow.smooth = 10f;
 
         // Cinematic intro: the camera sweeps down from above at Play start.
@@ -137,7 +139,7 @@ public class BootstrapFull : MonoBehaviour
             cam = go.AddComponent<Camera>();
             go.tag = "MainCamera";
         }
-        cam.transform.position = new Vector3(0,16,-16);
+        cam.transform.position = new Vector3(0,11,-12);
         cam.transform.rotation = Quaternion.Euler(55,0,0);
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.02f, 0.02f, 0.03f);

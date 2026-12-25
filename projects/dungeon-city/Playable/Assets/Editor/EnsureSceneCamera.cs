@@ -25,7 +25,8 @@ public static class EnsureSceneCamera
         var go = new GameObject("Main Camera");
         go.tag = "MainCamera";
         var cam = go.AddComponent<Camera>();
-        go.transform.position = new Vector3(0, 16, -16);
+        // Same close framing as at Play (key-art look): low over the hero.
+        go.transform.position = new Vector3(0, 11, -12);
         go.transform.rotation = Quaternion.Euler(55, 0, 0);
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.02f, 0.02f, 0.03f);

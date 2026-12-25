@@ -65,6 +65,9 @@ public static class ReturnalBiome
         // More glow: drifting fireflies + glowing cracks on the floor.
         Fireflies(parent, rng);
         GlowRunes(parent, rng);
+        // Mossy ground like the key art: dark green patches between
+        // the grass, so the floor is not bare stone anywhere.
+        MossPatches(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         for (int i = 0; i < 12; i++)
         {
@@ -515,10 +518,25 @@ public static class ReturnalBiome
         }
     }
 
+    static void MossPatches(Transform parent, System.Random rng)
+    {
+        // Dark moss patches lying flat on the floor, between the grass.
+        for (int i = 0; i < 30; i++)
+        {
+            Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
+                2f + (float)rng.NextDouble() * 52f);
+            if (NearSpecial(p) || NearPath(p)) continue;
+            float d = 1.6f + (float)rng.NextDouble() * 1.6f;
+            Part(parent, PrimitiveType.Cylinder, "MossPatch",
+                p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),
+                new Color(0.04f, 0.14f, 0.06f), false);
+        }
+    }
+
     static void GlowRunes(Transform parent, System.Random rng)
     {
         // Glowing cracks on the floor: thin neon strips, cyan or pink.
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 20; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);

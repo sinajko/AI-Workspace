@@ -100,6 +100,23 @@ public static class DungeonCityVisuals
         return CreateTexturedMaterial(textureName, Vector2.one);
     }
 
+    // Same, but unlit: the texture shines at full brightness in the dark,
+    // for glowing floor tiles (neon veins) and other light sources.
+    public static Material CreateTexturedMaterial(string textureName, bool unlit)
+    {
+        Material material = CreateMaterial(Color.white, unlit);
+        if (material == null) return null;
+        Texture2D tex = LoadTexture(textureName);
+        if (tex == null)
+        {
+            Debug.LogWarning("Dungeon City: Textur nicht gefunden: DungeonCity/" + textureName);
+            return material;
+        }
+        if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", tex);
+        if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", tex);
+        return material;
+    }
+
     // Same, but with UV tiling: repeat the texture (e.g. every 3 m along
     // a long stone wall) instead of stretching one copy over the whole face.
     public static Material CreateTexturedMaterial(string textureName, Vector2 tiling)
