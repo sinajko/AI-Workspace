@@ -23,11 +23,23 @@ public static class EnsureURPPipeline
         if (!AssetDatabase.IsValidFolder("Assets/Settings"))
             AssetDatabase.CreateFolder("Assets", "Settings");
 
-        var rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
-        AssetDatabase.CreateAsset(rendererData, "Assets/Settings/URP-DungeonCity-Renderer.asset");
+        // Nur erstellen, wenn die Datei noch nicht existiert: CreateAsset
+        // schlägt fehl, wenn das Asset schon da ist (z.B. nach einem
+        // Re-Import) – dann blieb die Pipeline nur im Speicher und das
+        // Projekt renderte weiter pink.
+        var rendererData = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/URP-DungeonCity-Renderer.asset");
+        if (rendererData == null)
+        {
+            rendererData = ScriptableObject.CreateInstance<UniversalRendererData>();
+            AssetDatabase.CreateAsset(rendererData, "Assets/Settings/URP-DungeonCity-Renderer.asset");
+        }
 
-        var pipelineAsset = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
-        AssetDatabase.CreateAsset(pipelineAsset, "Assets/Settings/URP-DungeonCity.asset");
+        var pipelineAsset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/URP-DungeonCity.asset");
+        if (pipelineAsset == null)
+        {
+            pipelineAsset = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
+            AssetDatabase.CreateAsset(pipelineAsset, "Assets/Settings/URP-DungeonCity.asset");
+        }
         // URP 14 has no public SetRenderer API; assign the renderer via
         // the serialized m_RendererDataList field instead.
         var so = new SerializedObject(pipelineAsset);

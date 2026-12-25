@@ -96,7 +96,7 @@ public class DungeonGenerator : MonoBehaviour
             }
         }
     }
-    void BuildCorridors(){ for(int y=0;y<height;y+=2) for(int x=0;x<width;x++) PlaceTile(x,y); for(int x=0;x<width;x+=3) for(int y=0;y<height;y++) if (SeedRNG.Chance(0.4f)) PlaceTile(x,y); }
+    void BuildCorridors(){ var cells=new HashSet<Vector2Int>(); for(int y=0;y<height;y+=2) for(int x=0;x<width;x++) cells.Add(new Vector2Int(x,y)); for(int x=0;x<width;x+=3) for(int y=0;y<height;y++) if (SeedRNG.Chance(0.4f)) cells.Add(new Vector2Int(x,y)); foreach(var c in cells) PlaceTile(c.x,c.y); }
     void BuildMaze(){ bool[,] carved=new bool[width,height]; System.Action<int,int> carve=null; carve=(cx,cy)=>{ carved[cx,cy]=true; var dirs=new System.Collections.Generic.List<Vector2Int>{Vector2Int.up,Vector2Int.right,Vector2Int.down,Vector2Int.left};
         for(int i=dirs.Count-1;i>0;i--){ int j=SeedRNG.RangeInt(0,i+1); var tmp=dirs[i]; dirs[i]=dirs[j]; dirs[j]=tmp; }
         foreach(var dir in dirs){ int nx=cx+dir.x*2, ny=cy+dir.y*2; if (nx>=0&&nx<width&&ny>=0&&ny<height&&!carved[nx,ny]){ carved[cx+dir.x,cy+dir.y]=true; carve(nx,ny);} } }; carve(0,0);
@@ -113,15 +113,15 @@ public class SpecialRooms : MonoBehaviour
             item.transform.SetParent(contentRoot, true);
     }
 
-    public void BuildBossArena(Vector3 center, int pillars=8, float radius=12f){ var ground=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(ground); ground.transform.position=center; ground.transform.localScale=new Vector3(radius/5f,1,radius/5f);
+    public void BuildBossArena(Vector3 center, int pillars=8, float radius=12f){ var ground=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(ground); ground.transform.position=center + new Vector3(0f, 0.02f, 0f); ground.transform.localScale=new Vector3(radius/5f,1,radius/5f);
         var m=DungeonCityVisuals.CreateTexturedMaterial("floor_blood"); if (m != null) ground.GetComponent<Renderer>().material=m;
         DungeonLights.AddGlowLight(contentRoot, center + new Vector3(0, 4f, 0), new Color(0.7f, 0.2f, 1f), 16f, 2f);
         for(int i=0;i<pillars;i++){ float ang=i*Mathf.PI*2f/pillars; var p=GameObject.CreatePrimitive(PrimitiveType.Cylinder); AttachToContent(p); p.transform.position=center+new Vector3(Mathf.Cos(ang)*radius,1.5f,Mathf.Sin(ang)*radius);
             p.transform.localScale=new Vector3(0.8f,1.5f,0.8f); var pm=DungeonCityVisuals.CreateTexturedMaterial("wall_metal"); if (pm != null) p.GetComponent<Renderer>().material=pm; } }
-    public void BuildTreasureRoom(Vector3 c,int chests=4){ var g=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(g); g.transform.position=c; g.transform.localScale=Vector3.one*0.8f; for(int i=0;i<chests;i++){ float ang=i*Mathf.PI*2f/chests; var o=new GameObject("Chest_"+i); AttachToContent(o); o.transform.position=c+new Vector3(Mathf.Cos(ang)*2.5f,0,Mathf.Sin(ang)*2.5f); o.AddComponent<ChestModel>(); } }
+    public void BuildTreasureRoom(Vector3 c,int chests=4){ var g=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(g); g.transform.position=c + new Vector3(0f, 0.02f, 0f); g.transform.localScale=Vector3.one*0.8f; var gm=DungeonCityVisuals.CreateTexturedMaterial("floor_blood"); if (gm != null) g.GetComponent<Renderer>().material=gm; for(int i=0;i<chests;i++){ float ang=i*Mathf.PI*2f/chests; var o=new GameObject("Chest_"+i); AttachToContent(o); o.transform.position=c+new Vector3(Mathf.Cos(ang)*2.5f,0,Mathf.Sin(ang)*2.5f); o.AddComponent<ChestModel>(); } }
     public void BuildSpikeTrapRoom(Vector3 c,int count=12){ for(int i=0;i<count;i++){ Vector2 r=SeedRNG.InsideUnitCircle(3.5f); var s=GameObject.CreatePrimitive(PrimitiveType.Cylinder); AttachToContent(s); s.transform.position=c+new Vector3(r.x,0,r.y); s.transform.localScale=new Vector3(0.3f,0.2f,0.3f);
-            var m=DungeonCityVisuals.CreateMaterial(new Color(0.6f,0.1f,0.1f)); if (m != null) s.GetComponent<Renderer>().material=m; s.AddComponent<SpikeDamage>(); } }
-    public void BuildSafeRoom(Vector3 c){ var g=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(g); g.transform.position=c; g.transform.localScale=Vector3.one*0.8f; var vendor=GameObject.CreatePrimitive(PrimitiveType.Capsule); AttachToContent(vendor); vendor.name="Vendor"; vendor.transform.position=c+new Vector3(0,1,0); vendor.AddComponent<SafetyVendor>(); }
+            var m=DungeonCityVisuals.CreateMaterial(new Color(0.6f,0.1f,0.1f)); if (m != null) s.GetComponent<Renderer>().material=m; s.AddComponent<SpikeDamage>(); var sc=s.GetComponent<Collider>(); if (sc != null) sc.isTrigger=true; var rb=s.AddComponent<Rigidbody>(); rb.useGravity=false; rb.isKinematic=true; } }
+    public void BuildSafeRoom(Vector3 c){ var g=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(g); g.transform.position=c + new Vector3(0f, 0.02f, 0f); g.transform.localScale=Vector3.one*0.8f; var gm=DungeonCityVisuals.CreateTexturedMaterial("floor_blood"); if (gm != null) g.GetComponent<Renderer>().material=gm; var vendor=GameObject.CreatePrimitive(PrimitiveType.Capsule); AttachToContent(vendor); vendor.name="Vendor"; vendor.transform.position=c+new Vector3(0,1,0); var vm=DungeonCityVisuals.CreateMaterial(new Color(0.8f,0.7f,0.2f)); if (vm != null) vendor.GetComponent<Renderer>().material=vm; vendor.AddComponent<SafetyVendor>(); }
 }
 public class SpikeDamage : MonoBehaviour{ void OnTriggerEnter(Collider o){ if (o.CompareTag("Player") && o.TryGetComponent<Health>(out var hp)) hp.Take(10); } }
 public class SafetyVendor : MonoBehaviour{ void OnGUI(){ GUI.Label(new Rect(20,20,300,30), "Safe Room (Vendor placeholder)"); } }
@@ -131,8 +131,8 @@ public class ChestModel : MonoBehaviour
     public bool isOpen=false; public float interactRange=2.2f; Transform player, lid;
     void Start(){ var p=GameObject.FindGameObjectWithTag("Player"); if (p) player=p.transform; Build(); }
     void Update(){ if (!player||isOpen) return; if (Vector3.Distance(transform.position,player.position)<=interactRange && Input.GetKeyDown(KeyCode.E)) Open(); }
-    void Build(){ var baseBox=GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(baseBox.GetComponent<Collider>()); baseBox.transform.SetParent(transform,false); baseBox.transform.localScale=new Vector3(1.2f,0.6f,0.8f);
-        baseBox.transform.localPosition=new Vector3(0,0.3f,0); lid=GameObject.CreatePrimitive(PrimitiveType.Cube).transform; Object.Destroy(lid.GetComponent<Collider>()); lid.SetParent(transform,false); lid.localScale=new Vector3(1.2f,0.2f,0.8f); lid.localPosition=new Vector3(0,0.7f,-0.01f); }
+    void Build(){ var wood=DungeonCityVisuals.CreateMaterial(new Color(0.35f,0.22f,0.1f)); var baseBox=GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(baseBox.GetComponent<Collider>()); baseBox.transform.SetParent(transform,false); baseBox.transform.localScale=new Vector3(1.2f,0.6f,0.8f);
+        baseBox.transform.localPosition=new Vector3(0,0.3f,0); if (wood != null) baseBox.GetComponent<Renderer>().material=wood; lid=GameObject.CreatePrimitive(PrimitiveType.Cube).transform; Object.Destroy(lid.GetComponent<Collider>()); lid.SetParent(transform,false); lid.localScale=new Vector3(1.2f,0.2f,0.8f); lid.localPosition=new Vector3(0,0.7f,-0.01f); if (wood != null) lid.GetComponent<Renderer>().material=wood; }
     void Open(){ isOpen=true; if (lid) lid.localRotation=Quaternion.Euler(-65,0,0);
         var waves = Object.FindObjectOfType<WaveManager>(); if (waves != null) waves.OnChestOpened();
         // The golden beacon above a random chest goes away once opened.

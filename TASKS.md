@@ -1,6 +1,6 @@
 # Aufgaben – SINJAI Workspace
 
-Stand: 25.12.2026
+Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
@@ -22,6 +22,13 @@ Fertig, wenn: Der Play Mode läuft und das Ergebnis mit Fehlerliste in `STATUS.m
 
 - [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) keine grünen Pflöcke mehr (Gras flach/kurz, Schilf weg), (2) keine lilafarbenen Objekte mehr, (3) Wiesen kleiner, aber insgesamt viel mehr Grün, (4) mehr Bäume, nur an den Wänden, (5) Häuser mit Fassade (Fenster erkennbar, keine kahlen Klötze), (6) Steine auf dem Boden, (7) echtes animiertes Wasser in drei Teichen. Siehe STATUS.md "Dungeon City – Visueller Fix-Batch". Gridness-Materialien sind Standard/Built-in und in URP pink bis zum Material-Upgrade (Edit → Render Pipeline → URP → Upgrade Project Materials).
 - [ ] Danach weiterhin offen: Gegner- und Baum-Fix prüfen – (1) Gegner sichtbar und greifen an, (2) Bäume dunkelgrün statt gelb, (3) keine "referenced script is missing"-Warnungen mehr in der Console (25.12.2026, siehe STATUS.md "Dungeon City – Gegner- und Baum-Fix").
+
+## Nächster Schritt – Fehler-Suche vom 26.12.2026 im Play Mode prüfen
+
+Janis (26.12.2026, 00:08 Uhr): "Fehler korrigieren, wenn du welche findest." 20 echte Fehler gefunden und gefixt, Details in STATUS.md "Dungeon City – Fehler-Suche und -Fixes (26.12.2026)".
+
+- [ ] Nur Play (kein Level-Neubau nötig): (1) Bloom/Color-Grading sichtbar (dunkler, satter Look)? (2) Schüsse gehen nicht mehr durch Wände? (3) Blut bleibt auf dem Boden der Höhle/Level 2 statt 8 m nach oben zu schweben? (4) Welle endet erst, wenn alle Wellengegner tot sind (Portal nicht zu früh)? (5) Boss spawnt auf Janis' Etage (auch Level 2)? (6) Quest-Item (Bottich/Essen) auf Level 2 erreichbar? (7) Tod = Wiederbelebung vor Ort mit vollem Leben, 2 s unverwundbar (kein Soft-Lock mehr)? (8) Boss-Dash stoppt an Wänden? (9) Rain-Fehler "Setting the duration..." endgültig weg (Fix in 2210ec4, hier re-verifiziert)?
+- [ ] Mit Level-Neubau ("Dungeon City → Level in Szene bauen" + Strg+S, dann Play): (1) graues Viereck in der Kartenmitte weg (Safe-Room-Plane hat jetzt Textur)? (2) Stacheln machen Schaden beim Drüberlaufen? (3) keine Z-Fighting-Flecken mehr in Korridor-Floors? (4) Truhen und Vendor nicht mehr grau?
 
 ## Nicht anfangen, bis die Aufgabe fertig ist
 

@@ -81,6 +81,7 @@ public class QuestGiver : MonoBehaviour
     void OnDestroy()
     {
         WaveManager.OnEnemyKilled -= OnKill;
+        if (Instance == this) Instance = null;
     }
 
     void OnKill()
@@ -170,7 +171,9 @@ public class QuestGiver : MonoBehaviour
         Vector3 pos = waveManager != null
             ? waveManager.GetSpawnPosition(10f)
             : transform.position + new Vector3(12f, 0, 12f);
-        pos.y = 0.5f;
+        // Auf Janis' Etage, nicht auf y=0.5: Auf Level 2 (y=-10) schwebte
+        // das Item sonst 10 m über ihm und war unerreichbar (Trigger r=2).
+        pos.y = (player != null ? player.position.y : transform.position.y) + 0.5f;
         fetchItem = new GameObject("QuestItem_" + questItemNames[questIndex]);
         fetchItem.transform.position = pos;
         if (questIndex == 1)

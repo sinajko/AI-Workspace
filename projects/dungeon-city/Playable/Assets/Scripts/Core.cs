@@ -6,6 +6,7 @@ public class Health : MonoBehaviour
     public int currentHP;
     public System.Action OnDeath;
     private bool isDead;
+    private float invulnerableUntil;
 
     private void Awake()
     {
@@ -29,6 +30,7 @@ public class Health : MonoBehaviour
     public void Take(int damage)
     {
         if (isDead || damage <= 0) return;
+        if (Time.time < invulnerableUntil) return;
         currentHP -= damage;
         // Player damage must be visible: red screen flash + red number
         // above the hero. Enemy damage already shows via the blood burst.
@@ -40,6 +42,18 @@ public class Health : MonoBehaviour
         if (currentHP <= 0)
         {
             currentHP = 0;
+            if (CompareTag("Player"))
+            {
+                // Kein Game-Over-Screen vorhanden: Würde der Spieler hier
+                // zerstört, verlieren Kamera und HUD ihr Target und das
+                // Spiel hängt im Soft-Lock (nur Play-Stopp hilft). Statt-
+                // dessen: vor Ort mit vollem Leben wiederbeleben, 2 s
+                // unverwundbar. Ein richtiger Game-Over-Screen ist offen.
+                currentHP = maxHP;
+                invulnerableUntil = Time.time + 2f;
+                FloatingText.Spawn(transform.position + Vector3.up * 2.2f, "Wiederbelebt!", Color.green);
+                return;
+            }
             isDead = true;
             OnDeath?.Invoke();
             Destroy(gameObject);
@@ -111,6 +125,13 @@ public static class DungeonCityVisuals
         if (tex == null)
         {
             Debug.LogWarning("Dungeon City: Textur nicht gefunden: DungeonCity/" + textureName);
+            // Dunkler Fallback statt Weiss: Eine fehlende Textur soll wie
+            // Schatten aussehen, nicht wie ein weisser/grauer Fleck im
+            // Level. (Hier kam nie null zurück, deshalb waren alle
+            // `if (mat != null)`-Checks der Aufrufer tot.)
+            Color dark = new Color(0.05f, 0.05f, 0.06f);
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", dark);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", dark);
             return material;
         }
         if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", tex);

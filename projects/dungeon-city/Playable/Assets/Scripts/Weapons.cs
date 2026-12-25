@@ -154,6 +154,9 @@ public class WeaponRangedX : MonoBehaviour
         RaycastHit[] hits = Physics.SphereCastAll(ray, 0.2f, 100f, ~0, QueryTriggerInteraction.Collide);
         float nearestDistance = float.PositiveInfinity;
         Health nearestTarget = null;
+        // Nächste massive Wand ohne Health: Schüsse gingen bisher durch
+        // Wände, weil nur Treffer mit Health gezählt wurden.
+        float nearestBlocker = float.PositiveInfinity;
 
         foreach (RaycastHit hit in hits)
         {
@@ -164,7 +167,13 @@ public class WeaponRangedX : MonoBehaviour
             Health targetHealth = hit.collider.GetComponentInParent<Health>();
             if (targetHealth == null || targetHealth.transform == transform ||
                 targetHealth.transform.IsChildOf(transform))
+            {
+                // Solider Collider ohne Health (Wand, Truhe, Tisch) blockt
+                // den Schuss. Trigger (Portale, Pickups) blocken nicht.
+                if (targetHealth == null && !hit.collider.isTrigger && hit.distance < nearestBlocker)
+                    nearestBlocker = hit.distance;
                 continue;
+            }
 
             if (hit.distance < nearestDistance)
             {
@@ -173,7 +182,7 @@ public class WeaponRangedX : MonoBehaviour
             }
         }
 
-        if (nearestTarget != null)
+        if (nearestTarget != null && nearestDistance < nearestBlocker)
             CombatApply.Deal(nearestTarget.gameObject, damage, damageType, critChance);
     }
 }

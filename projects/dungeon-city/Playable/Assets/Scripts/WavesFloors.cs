@@ -59,7 +59,10 @@ public class WaveManager : MonoBehaviour
         if (trickleTimer >= TrickleInterval && alive < TrickleCap)
         {
             trickleTimer = 0f;
-            if (SpawnEnemy(Random.value < 0.4f) != null) alive++;
+            // Trickle-Nachschub zählt nicht zur Welle (countsTowardWave:
+            // false), sonst endet die Welle durch Nachschub-Kills, obwohl
+            // Wellengegner noch leben.
+            if (SpawnEnemy(Random.value < 0.4f, false, false) != null) alive++;
         }
         // Random chest with real loot inside (gold, heal orb, 50% item).
         chestTimer += Time.deltaTime;
@@ -166,7 +169,7 @@ public class WaveManager : MonoBehaviour
         return p;
     }
 
-    private GameObject SpawnEnemy(bool flying, bool forceElite = false)
+    private GameObject SpawnEnemy(bool flying, bool forceElite = false, bool countsTowardWave = true)
     {
         if (player == null) return null;
 
@@ -281,14 +284,14 @@ public class WaveManager : MonoBehaviour
         EnemyAI ai = enemy.AddComponent<EnemyAI>();
         ai.moveSpeed = typeSpeed;
         if (hasRoom) { ai.hasRoom = true; ai.roomMin = room.min; ai.roomMax = room.max; }
-        BindDeath(enemy);
+        BindDeath(enemy, countsTowardWave);
         return enemy;
     }
 
     // One Elite after every 15 kills: bigger, 3x HP, guaranteed item.
     void SpawnElite()
     {
-        GameObject elite = SpawnEnemy(false, true);
+        GameObject elite = SpawnEnemy(false, true, false);
         if (elite == null) return;
         alive++;
         FloatingText.Spawn(elite.transform.position + Vector3.up * 2.2f,
@@ -302,7 +305,11 @@ public class WaveManager : MonoBehaviour
         // Boss as a giant kraken: real 3D body, 3.4 m tall.
         GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
-        boss.transform.position = GetSpawnPosition(10f);
+        // Boss auf Janis' Etage spawnen (wie SpawnEnemy): sonst steht er
+        // auf Floor 1 (y=0), während Janis auf Level 2 kämpft.
+        Vector3 bossPos = GetSpawnPosition(10f);
+        bossPos.y = player.position.y;
+        boss.transform.position = bossPos;
 
         // Boss entrance: camera pulls back so the whole kraken fits in frame.
         CameraDirector.BossZoom();
@@ -326,14 +333,17 @@ public class WaveManager : MonoBehaviour
         BindDeath(boss);
     }
 
-    private void BindDeath(GameObject enemy)
+    // countsTowardWave=false für Trickle- und Elite-Nachschub: Nur die
+    // Gegner zählen, die Next() für diese Welle gespawnt hat. Sonst endet
+    // die Welle, sobald genug Nachschub gestorben ist, obwohl Wellengegner
+    // noch leben (Portal spawnt zu früh).
+    private void BindDeath(GameObject enemy, bool countsTowardWave = true)
     {
         Health health = enemy.GetComponent<Health>();
         if (health == null) return;
         health.OnDeath += () =>
         {
             alive = Mathf.Max(0, alive - 1);
-            kills++;
             OnEnemyKilled?.Invoke();
             killsSinceElite++;
             if (killsSinceElite >= KillsPerElite)
@@ -341,10 +351,14 @@ public class WaveManager : MonoBehaviour
                 killsSinceElite = 0;
                 SpawnElite();
             }
-            if (kills >= waveKillTarget)
+            if (countsTowardWave)
             {
-                cleared = true;
-                OnCleared?.Invoke();
+                kills++;
+                if (kills >= waveKillTarget)
+                {
+                    cleared = true;
+                    OnCleared?.Invoke();
+                }
             }
         };
     }

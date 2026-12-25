@@ -319,7 +319,14 @@ public class BossController : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < 0.5f)
         {
-            transform.position += direction * dashSpeed * Time.deltaTime;
+            float step = dashSpeed * Time.deltaTime;
+            // Nicht durch Wände dashen: vor jedem Schritt prüfen, ob ein
+            // massiver Collider (Wand, ohne Health) direkt voraus liegt.
+            Vector3 origin = transform.position + Vector3.up * 1f + direction * 0.8f;
+            if (Physics.Raycast(origin, direction, out RaycastHit wallHit, step + 0.6f) &&
+                wallHit.collider.GetComponentInParent<Health>() == null)
+                break;
+            transform.position += direction * step;
             elapsed += Time.deltaTime;
             yield return null;
         }

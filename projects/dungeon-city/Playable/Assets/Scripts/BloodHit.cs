@@ -22,6 +22,11 @@ public static class BloodHit
     {
         var mat = BloodMaterial();
         if (mat == null) return;
+        // Bodenhöhe aus der Trefferposition (Trefferpunkt liegt ca. 1 m
+        // über dem Boden, s. CombatApply.Deal): Hartcodiert y=0.03/0.05
+        // landeten Splat und Tropfen in der Höhle/auf Level 2 (y=-8/-10)
+        // 8-10 m über dem Boden auf der Oberflächen-Ebene.
+        float groundY = pos.y - 1f;
         // Burst: 14 droplets fly out, fall with gravity, shrink away.
         for (int i = 0; i < 14; i++)
         {
@@ -37,6 +42,7 @@ public static class BloodHit
             dir.y = Mathf.Abs(dir.y) * 0.9f + 0.3f;
             p.velocity = dir * (2f + Random.value * 3.5f);
             p.life = 0.45f + Random.value * 0.25f;
+            p.groundY = groundY + 0.05f;
         }
         // Splat left on the floor, fades after a few seconds.
         var splat = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -44,7 +50,7 @@ public static class BloodHit
         Object.Destroy(splat.GetComponent<Collider>());
         float r = 0.45f + Random.value * 0.35f;
         splat.transform.localScale = new Vector3(r, 0.02f, r);
-        splat.transform.position = new Vector3(pos.x, 0.03f, pos.z);
+        splat.transform.position = new Vector3(pos.x, groundY + 0.03f, pos.z);
         splat.transform.rotation = Quaternion.Euler(0, Random.value * 180f, 0);
         splat.GetComponent<Renderer>().material = mat;
         splat.AddComponent<BloodSplat>();
@@ -55,6 +61,7 @@ public class BloodDrop : MonoBehaviour
 {
     public Vector3 velocity;
     public float life = 0.6f;
+    public float groundY = 0.05f;
     float age;
     Vector3 startScale;
 
@@ -66,9 +73,9 @@ public class BloodDrop : MonoBehaviour
         if (age >= life) { Object.Destroy(gameObject); return; }
         velocity.y -= 12f * Time.deltaTime;
         transform.position += velocity * Time.deltaTime;
-        if (transform.position.y < 0.05f)
+        if (transform.position.y < groundY)
         {
-            transform.position = new Vector3(transform.position.x, 0.05f, transform.position.z);
+            transform.position = new Vector3(transform.position.x, groundY, transform.position.z);
             velocity *= 0.3f;
         }
         transform.localScale = startScale * (1f - age / life);
