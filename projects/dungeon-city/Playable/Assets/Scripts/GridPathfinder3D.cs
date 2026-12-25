@@ -401,6 +401,15 @@ public class GridPathfinder3D : MonoBehaviour
         return IsInside(cell) && walkable[ToIndex(cell.x, cell.y)];
     }
 
+    // Ist diese Weltposition begehbar? Für Spawn-Punkte, damit kein
+    // Gegner in einem Baumstamm, einer Truhe oder einem Tisch spawnt.
+    // Ohne Grid (noch nicht gebaut) gilt alles als begehbar.
+    public bool IsWalkableAt(Vector3 worldPos)
+    {
+        if (walkable == null || walkable.Length != width * height) return true;
+        return IsWalkable(WorldToCell(worldPos));
+    }
+
     private int ToIndex(int x, int z) { return z * width + x; }
     private Vector2Int FromIndex(int index) { return new Vector2Int(index % width, index / width); }
 

@@ -133,6 +133,39 @@ public class WaveManager : MonoBehaviour
         return player.position + new Vector3(offset.x, 0f, offset.y);
     }
 
+    // Spawn-Raum: in der Hälfte der Fälle Janis' Raum (Gegner sofort
+    // sichtbar), sonst zufällig. So steht er nie in einem leeren Level.
+    private ArenaRooms.Room PickSpawnRoom()
+    {
+        if (rooms != null && rooms.Length > 0 && player != null && Random.value < 0.5f)
+        {
+            foreach (var r in rooms)
+            {
+                if (!r.valid) continue;
+                if (player.position.x >= r.min.x && player.position.x <= r.max.x &&
+                    player.position.z >= r.min.y && player.position.z <= r.max.y)
+                    return r;
+            }
+        }
+        return rooms[Random.Range(0, rooms.Length)];
+    }
+
+    // Begehbarer Spawnpunkt im Raum: bis zu 8 Versuche, sonst der erste
+    // Punkt (der Pfadfinder sucht dann selbst eine begehbare Zelle).
+    private Vector3 WalkablePointInRoom(ArenaRooms.Room room)
+    {
+        Vector3 p = room.RandomPoint(2f);
+        GridPathfinder3D grid = GridPathfinder3D.Instance;
+        if (grid == null) return p;
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 cand = i == 0 ? p : room.RandomPoint(2f);
+            if (grid.IsWalkableAt(cand)) return cand;
+            p = cand;
+        }
+        return p;
+    }
+
     private GameObject SpawnEnemy(bool flying, bool forceElite = false)
     {
         if (player == null) return null;
@@ -209,15 +242,19 @@ public class WaveManager : MonoBehaviour
             cap.isTrigger = true; cap.height = height - 0.2f; cap.center = new Vector3(0, (height - 0.2f) / 2f, 0); cap.radius = radius;
         }
         if (contentRoot != null) enemy.transform.SetParent(contentRoot, true);
-        // Spawn locked into a random room instead of next to the player.
+        // Spawn in einem Raum – in der Hälfte der Fälle in Janis' Raum
+        // (damit er die Gegner sofort sieht), sonst zufällig. Der Punkt
+        // muss begehbar sein: Seit den Pack-Props/Bäumen stehen überall
+        // Collider (Stämme, Tische, Fässer) – ein Gegner, der in einem
+        // Stamm spawnt, findet keinen Weg raus und steht nur rum.
         ArenaRooms.Room room = default;
         bool hasRoom = rooms != null && rooms.Length > 0;
-        if (hasRoom) room = rooms[Random.Range(0, rooms.Length)];
+        if (hasRoom) room = PickSpawnRoom();
         // Spawn on the player's floor: same x/z room, but y follows the
         // player, so enemies also appear on level 2 when he is down there.
         // The x/z pathfinding grid matches level 2 exactly (identical
         // layout), so they can chase him down there too.
-        Vector3 spawnPos = hasRoom ? room.RandomPoint(2f) : GetSpawnPosition(7f);
+        Vector3 spawnPos = hasRoom ? WalkablePointInRoom(room) : GetSpawnPosition(7f);
         spawnPos.y = player.position.y;
         enemy.transform.position = spawnPos;
 
@@ -418,6 +455,8 @@ public class FloorController : MonoBehaviour
             pathCellSize);
         pathfinder.RebuildGrid();
 
+        RestoreBiomeScripts();
+
         waves.contentRoot = contentRoot;
         waves.rooms = floorRooms;
         waves.player = playerTransform;
@@ -450,6 +489,8 @@ public class FloorController : MonoBehaviour
             level.mapCellsX, level.mapCellsZ, level.cellSize);
         pathfinder.RebuildGrid();
 
+        RestoreBiomeScripts();
+
         waves.contentRoot = contentRoot;
         waves.rooms = floorRooms;
         waves.player = playerTransform;
@@ -460,6 +501,32 @@ public class FloorController : MonoBehaviour
             return;
         }
         waves.StartWaves(floorIndex);
+    }
+
+    // Selbstheilung für Glühwürmchen und Sonnenstrahlen: In der Szene
+    // stehen 70 Firefly- und 12 SunRay-Objekte mit FireflyDrift- bzw.
+    // FaceCameraY-Skripten. Nach dem Asset-Umbau meldet Unity 68×
+    // "The referenced script (Unknown) is missing" – die Referenzen
+    // sind beim Levelbau im Compile-Flux stale geworden, die Motten
+    // driften nicht mehr. Bis Janis das Level neu baut, hängen wir
+    // die Skripte hier zur Laufzeit wieder an. Harmlos, wenn sie
+    // schon da sind (dann passiert gar nichts).
+    private void RestoreBiomeScripts()
+    {
+        if (contentRoot == null) return;
+        foreach (Transform t in contentRoot.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name == "Firefly" && t.GetComponent<FireflyDrift>() == null)
+            {
+                var drift = t.gameObject.AddComponent<FireflyDrift>();
+                drift.phase = Random.Range(0f, 6.28f);
+                drift.speed = Random.Range(0.3f, 0.8f);
+            }
+            else if (t.name == "SunRay" && t.GetComponent<FaceCameraY>() == null)
+            {
+                t.gameObject.AddComponent<FaceCameraY>();
+            }
+        }
     }
 
     private void ClearFloorContent()

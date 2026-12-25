@@ -117,7 +117,11 @@ public static class DungeonAssetProps
     public static bool TryPlaceTree(Transform parent, Vector3 pos, System.Random rng)
     {
         string path = TreePrefabs[rng.Next(TreePrefabs.Length)];
-        float s = 0.85f + (float)rng.NextDouble() * 0.4f; // 0.85 – 1.25
+        // Kleiner als vorher (0,70–1,00 statt 0,85–1,25): Die 7-m-Kronen
+        // der Pack-Bäume verdecken von der Top-Down-Kamera sonst die
+        // Gegner auf dem Boden – Janis sah nach dem Asset-Umbau keine
+        // Gegner mehr, obwohl sie gespawnt sind.
+        float s = 0.7f + (float)rng.NextDouble() * 0.3f; // 0.70 – 1.00
         var tree = InstantiateProp(parent, path, pos, (float)rng.NextDouble() * 360f, s);
         if (tree == null) return false;
         tree.name = "PackTree";

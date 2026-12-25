@@ -18,9 +18,9 @@ Schritte:
 
 Fertig, wenn: Der Play Mode läuft und das Ergebnis mit Fehlerliste in `STATUS.md` steht. Erst dann abhaken. Statische Prüfung allein zählt nicht.
 
-## Nächster Schritt – Asset-Props im Play Mode prüfen
+## Nächster Schritt – Gegner- und Baum-Fix im Play Mode prüfen
 
-- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: echte Props (EMBERHOLD + Lite Dungeon Pack) und Idyllic-Bäume prüfen (`DungeonAssetProps.cs`, 25.12.2026). Gridness-Materialien sind Standard/Built-in und in URP pink bis zum Material-Upgrade (Edit → Render Pipeline → URP → Upgrade Project Materials).
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) Gegner sichtbar und greifen an, (2) Bäume dunkelgrün statt gelb, (3) keine "referenced script is missing"-Warnungen mehr in der Console (25.12.2026, siehe STATUS.md "Dungeon City – Gegner- und Baum-Fix"). Gridness-Materialien sind Standard/Built-in und in URP pink bis zum Material-Upgrade (Edit → Render Pipeline → URP → Upgrade Project Materials).
 
 ## Nicht anfangen, bis die Aufgabe fertig ist
 

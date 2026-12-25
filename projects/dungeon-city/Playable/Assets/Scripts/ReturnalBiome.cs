@@ -32,9 +32,13 @@ public static class ReturnalBiome
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             for (int i = 0; i < 8; i++)
                 GlowBush(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            // Trees, but not so many that walking gets blocked.
-            for (int i = 0; i < 3; i++)
-                Tree(parent, RandomPointInRoom(room, rng, 3f), rng);
+            // Bäume an den Wänden, nur 2 pro Raum: Die 7-m-Kronen der
+            // Pack-Bäume standen vorher mitten in der Kampffläche und
+            // haben von der Top-Down-Kamera die Gegner verdeckt – Janis
+            // sah nach dem Asset-Umbau keine Gegner mehr, obwohl sie
+            // gespawnt sind. An der Wand stören sie niemanden.
+            for (int i = 0; i < 2; i++)
+                Tree(parent, TreePointNearWall(room, rng), rng);
             // Alien pods + crystals (Returnal biome feel).
             for (int i = 0; i < 5; i++)
                 AlienPod(parent, RandomPointInRoom(room, rng, 2.5f), rng);
@@ -392,6 +396,22 @@ public static class ReturnalBiome
         var c = Part(parent, PrimitiveType.Cube, "AlienCrystal", pos + new Vector3(0, 0.6f, 0),
             new Vector3(0.4f, 1.4f, 0.4f), glow, false, true);
         c.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 20f - 10f);
+    }
+
+    // Baumpunkt an einer zufälligen Raumwand (1,2 m Abstand), damit die
+    // Krone nicht über der Kampffläche hängt und Gegner verdeckt.
+    static Vector3 TreePointNearWall(ArenaRooms.Room room, System.Random rng)
+    {
+        float m = 1.2f;
+        float w = Mathf.Max(0.01f, room.max.x - room.min.x - m * 2f);
+        float d = Mathf.Max(0.01f, room.max.y - room.min.y - m * 2f);
+        switch (rng.Next(4))
+        {
+            case 0: return new Vector3(room.min.x + m, 0f, room.min.y + m + (float)rng.NextDouble() * d);
+            case 1: return new Vector3(room.max.x - m, 0f, room.min.y + m + (float)rng.NextDouble() * d);
+            case 2: return new Vector3(room.min.x + m + (float)rng.NextDouble() * w, 0f, room.min.y + m);
+            default: return new Vector3(room.min.x + m + (float)rng.NextDouble() * w, 0f, room.max.y - m);
+        }
     }
 
     static void Tree(Transform parent, Vector3 pos, System.Random rng)

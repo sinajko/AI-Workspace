@@ -6,10 +6,12 @@ public class EnemyAI : MonoBehaviour
 {
     public float moveSpeed = 2.6f;
     // Diablo-style proximity aggro: enemies idle and wander until the
-    // player comes close (11 m), then they charge. Once aggroed they keep
-    // chasing until the player is 16 m away again, so they do not flicker.
-    public float detectRange = 11f;
-    public float loseAggroRange = 16f;
+    // player comes close, then they charge. Range bewusst gross (18 m):
+    // Nach dem Asset-Umbau standen die Gegner in fremden Räumen nur rum
+    // und kamen nie zu Janis – mit 11 m hat er sie nie gesehen und sie
+    // haben ihn nie angegriffen. Aggro bleibt bis 26 m bestehen.
+    public float detectRange = 18f;
+    public float loseAggroRange = 26f;
     public int touchDamage = 10;
     public float touchCooldown = 0.7f;
     private bool aggroed;
