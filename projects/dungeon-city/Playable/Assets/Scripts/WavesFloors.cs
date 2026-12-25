@@ -44,13 +44,25 @@ public class WaveManager : MonoBehaviour
     {
         if (player == null) return;
 
-        GameObject enemy = GameObject.CreatePrimitive(flying ? PrimitiveType.Sphere : PrimitiveType.Capsule);
-        enemy.name = flying ? "Enemy_Flying" : "Enemy_Melee";
+        GameObject enemy;
+        if (flying)
+        {
+            enemy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            enemy.name = "Enemy_Flying";
+            Collider sc = enemy.GetComponent<Collider>();
+            sc.isTrigger = true;
+        }
+        else
+        {
+            // Real humanoid brute: dark red body, glowing red visor + sword.
+            enemy = HumanoidBuilder.Build("Enemy_Melee", 1.7f, new Color(0.45f, 0.08f, 0.1f), new Color(1f, 0.15f, 0.2f));
+            var cap = enemy.AddComponent<CapsuleCollider>();
+            cap.isTrigger = true; cap.height = 1.7f; cap.center = new Vector3(0, 0.85f, 0); cap.radius = 0.4f;
+        }
         if (contentRoot != null) enemy.transform.SetParent(contentRoot, true);
         enemy.transform.position = GetSpawnPosition(7f);
 
         Collider collider = enemy.GetComponent<Collider>();
-        collider.isTrigger = true;
         Rigidbody body = enemy.AddComponent<Rigidbody>();
         body.useGravity = false;
         body.isKinematic = true;
@@ -71,14 +83,15 @@ public class WaveManager : MonoBehaviour
     {
         if (player == null) return;
 
-        GameObject boss = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        boss.name = "DungeonCity_Boss";
+        // Boss as a big 4-armed humanoid (octopus brute: purple body,
+        // glowing pink visor + sword) instead of a cube.
+        GameObject boss = HumanoidBuilder.Build("DungeonCity_Boss", 2.8f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), 4);
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
         boss.transform.position = GetSpawnPosition(10f);
-        boss.transform.localScale = new Vector3(2f, 2f, 2f);
 
+        var cap = boss.AddComponent<CapsuleCollider>();
+        cap.isTrigger = true; cap.height = 2.8f; cap.center = new Vector3(0, 1.4f, 0); cap.radius = 0.7f;
         Collider collider = boss.GetComponent<Collider>();
-        collider.isTrigger = true;
         Rigidbody body = boss.AddComponent<Rigidbody>();
         body.useGravity = false;
         body.isKinematic = true;
@@ -214,7 +227,8 @@ public class FloorController : MonoBehaviour
         Renderer renderer = portal.GetComponent<Renderer>();
         if (renderer != null)
         {
-            Material material = DungeonCityVisuals.CreateMaterial(new Color(0.3f, 0.7f, 1f, 0.8f), true);
+            Material material = DungeonCityVisuals.CreateTexturedMaterial("neon_veins");
+            if (material == null) material = DungeonCityVisuals.CreateMaterial(new Color(0.3f, 0.7f, 1f, 0.8f), true);
             if (material != null) renderer.material = material;
         }
 
