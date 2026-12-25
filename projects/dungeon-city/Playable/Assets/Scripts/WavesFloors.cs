@@ -25,11 +25,33 @@ public class WaveManager : MonoBehaviour
     public Transform contentRoot;
     public ArenaRooms.Room[] rooms;
 
+    // Endless pressure: new enemies keep trickling in, and every
+    // 15 kills an Elite spawns (Diablo-style).
+    int kills;
+    int killsSinceElite;
+    int waveKillTarget;
+    bool cleared;
+    float trickleTimer;
+    const float TrickleInterval = 5f;
+    const int TrickleCap = 12;
+    const int KillsPerElite = 15;
+
     public void StartWaves(int floorNumber)
     {
         currentWave = Mathf.Max(0, floorNumber - 1);
         alive = 0;
         Next();
+    }
+
+    void Update()
+    {
+        if (player == null || cleared) return;
+        trickleTimer += Time.deltaTime;
+        if (trickleTimer >= TrickleInterval && alive < TrickleCap)
+        {
+            trickleTimer = 0f;
+            if (SpawnEnemy(Random.value < 0.4f) != null) alive++;
+        }
     }
 
     private void Next()
@@ -39,6 +61,11 @@ public class WaveManager : MonoBehaviour
         if (bossWave) DungeonHUD.ShowBossCard();
         int count = bossWave ? 1 : 6 + currentWave * 2;
         alive = count;
+        waveKillTarget = count;
+        kills = 0;
+        killsSinceElite = 0;
+        cleared = false;
+        trickleTimer = 0f;
 
         for (int i = 0; i < count; i++)
         {
@@ -57,9 +84,9 @@ public class WaveManager : MonoBehaviour
         return player.position + new Vector3(offset.x, 0f, offset.y);
     }
 
-    private void SpawnEnemy(bool flying)
+    private GameObject SpawnEnemy(bool flying, bool forceElite = false)
     {
-        if (player == null) return;
+        if (player == null) return null;
 
         GameObject enemy;
         if (flying)
@@ -94,7 +121,7 @@ public class WaveManager : MonoBehaviour
         body.isKinematic = true;
 
         // Diablo-style elite: 12% chance, bigger, 3x HP, guaranteed item.
-        bool elite = Random.value < 0.12f;
+        bool elite = forceElite || Random.value < 0.12f;
         if (elite)
         {
             enemy.name = "Elite_" + enemy.name;
@@ -112,6 +139,17 @@ public class WaveManager : MonoBehaviour
         ai.moveSpeed = flying ? 3.2f : 2.6f;
         if (hasRoom) { ai.hasRoom = true; ai.roomMin = room.min; ai.roomMax = room.max; }
         BindDeath(enemy);
+        return enemy;
+    }
+
+    // One Elite after every 15 kills: bigger, 3x HP, guaranteed item.
+    void SpawnElite()
+    {
+        GameObject elite = SpawnEnemy(false, true);
+        if (elite == null) return;
+        alive++;
+        FloatingText.Spawn(elite.transform.position + Vector3.up * 2.2f,
+            "ELITE!", new Color(1f, 0.8f, 0.1f));
     }
 
     private void SpawnBoss()
@@ -153,7 +191,18 @@ public class WaveManager : MonoBehaviour
         health.OnDeath += () =>
         {
             alive = Mathf.Max(0, alive - 1);
-            if (alive == 0) OnCleared?.Invoke();
+            kills++;
+            killsSinceElite++;
+            if (killsSinceElite >= KillsPerElite)
+            {
+                killsSinceElite = 0;
+                SpawnElite();
+            }
+            if (kills >= waveKillTarget)
+            {
+                cleared = true;
+                OnCleared?.Invoke();
+            }
         };
     }
 }
