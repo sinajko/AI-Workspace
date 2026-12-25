@@ -27,7 +27,8 @@ public class ThemeProfile
             case FloorTheme.Tech: p.fogColor=new Color(0.01f,0.01f,0.03f); p.fogDensity=0.028f; p.ambient=new Color(0.08f,0.08f,0.14f); p.groundColor=new Color(0.05f,0.06f,0.12f); break;
             case FloorTheme.Boss: p.fogColor=new Color(0.02f,0.0f,0.02f); p.fogDensity=0.045f; p.ambient=new Color(0.12f,0.05f,0.12f); p.groundColor=new Color(0.12f,0.04f,0.12f); break;
         }
-        p.groundMat = DungeonCityVisuals.CreateMaterial(p.groundColor); return p;
+        string groundTex = (t == FloorTheme.Fire || t == FloorTheme.Boss) ? "floor_blood" : "floor_stone";
+        p.groundMat = DungeonCityVisuals.CreateTexturedMaterial(groundTex); return p;
     }
     public void Apply(){ RenderSettings.fog=true; RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=fogDensity; RenderSettings.fogColor=fogColor; RenderSettings.ambientLight=ambient; }
 }
@@ -78,10 +79,10 @@ public class SpecialRooms : MonoBehaviour
     public void BuildBossArena(Vector3 center, int pillars=8, float radius=12f){ var ground=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(ground); ground.transform.position=center; ground.transform.localScale=new Vector3(radius/5f,1,radius/5f);
         var m=DungeonCityVisuals.CreateMaterial(new Color(0.12f,0.05f,0.12f)); if (m != null) ground.GetComponent<Renderer>().material=m;
         for(int i=0;i<pillars;i++){ float ang=i*Mathf.PI*2f/pillars; var p=GameObject.CreatePrimitive(PrimitiveType.Cylinder); AttachToContent(p); p.transform.position=center+new Vector3(Mathf.Cos(ang)*radius,1.5f,Mathf.Sin(ang)*radius);
-            p.transform.localScale=new Vector3(0.8f,1.5f,0.8f); var pm=DungeonCityVisuals.CreateMaterial(new Color(0.2f,0.1f,0.2f)); if (pm != null) p.GetComponent<Renderer>().material=pm; } }
+            p.transform.localScale=new Vector3(0.8f,1.5f,0.8f); var pm=DungeonCityVisuals.CreateTexturedMaterial("wall_metal"); if (pm != null) p.GetComponent<Renderer>().material=pm; } }
     public void BuildTreasureRoom(Vector3 c,int chests=4){ var g=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(g); g.transform.position=c; g.transform.localScale=Vector3.one*0.8f; for(int i=0;i<chests;i++){ float ang=i*Mathf.PI*2f/chests; var o=new GameObject("Chest_"+i); AttachToContent(o); o.transform.position=c+new Vector3(Mathf.Cos(ang)*2.5f,0,Mathf.Sin(ang)*2.5f); o.AddComponent<ChestModel>(); } }
     public void BuildSpikeTrapRoom(Vector3 c,int count=12){ for(int i=0;i<count;i++){ Vector2 r=SeedRNG.InsideUnitCircle(3.5f); var s=GameObject.CreatePrimitive(PrimitiveType.Cylinder); AttachToContent(s); s.transform.position=c+new Vector3(r.x,0,r.y); s.transform.localScale=new Vector3(0.3f,0.2f,0.3f);
-            var m=DungeonCityVisuals.CreateMaterial(new Color(0.6f,0.1f,0.1f)); if (m != null) s.GetComponent<Renderer>().material=m; s.GetComponent<Collider>().isTrigger = true; s.AddComponent<SpikeDamage>(); } }
+            var m=DungeonCityVisuals.CreateMaterial(new Color(0.6f,0.1f,0.1f)); if (m != null) s.GetComponent<Renderer>().material=m; s.AddComponent<SpikeDamage>(); } }
     public void BuildSafeRoom(Vector3 c){ var g=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(g); g.transform.position=c; g.transform.localScale=Vector3.one*0.8f; var vendor=GameObject.CreatePrimitive(PrimitiveType.Capsule); AttachToContent(vendor); vendor.name="Vendor"; vendor.transform.position=c+new Vector3(0,1,0); vendor.AddComponent<SafetyVendor>(); }
 }
 public class SpikeDamage : MonoBehaviour{ void OnTriggerEnter(Collider o){ if (o.CompareTag("Player") && o.TryGetComponent<Health>(out var hp)) hp.Take(10); } }
