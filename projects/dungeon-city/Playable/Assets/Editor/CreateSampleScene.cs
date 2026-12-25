@@ -9,6 +9,15 @@ public static class ARPGSampleSceneCreator
     [MenuItem("ARPG/Create Sample Scene")]
     public static void CreateSampleScene()
     {
+        // NewScene only works when Play mode is stopped. Clicking this
+        // during Play used to throw InvalidOperationException, so stop Play
+        // first instead of failing.
+        if (EditorApplication.isPlaying)
+        {
+            EditorUtility.DisplayDialog("Dungeon City", "Bitte zuerst Play stoppen, dann ARPG > Create Sample Scene ausführen.", "OK");
+            Debug.LogWarning("Dungeon City: Create Sample Scene geht nur, wenn Play gestoppt ist.");
+            return;
+        }
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         scene.name = "SampleScene";
 
