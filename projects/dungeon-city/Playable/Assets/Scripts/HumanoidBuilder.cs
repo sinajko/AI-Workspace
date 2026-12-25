@@ -6,21 +6,27 @@ using UnityEngine;
 // melee enemies and the boss (4 arms, bigger).
 public static class HumanoidBuilder
 {
-    public static GameObject Build(string name, float height, Color body, Color accent, int arms = 2, bool isPlayer = false, bool weapon = true)
+    public static GameObject Build(string name, float height, Color body, Color accent, int arms = 2, bool isPlayer = false, bool weapon = true, bool axe = false, Color visorColor = default(Color))
     {
         float s = height / 1.8f; // scale everything from the 1.8 m reference figure
         GameObject root = new GameObject(name);
+        Color visorCol = visorColor == Color.clear ? accent : visorColor;
 
         // Torso (round capsule, not a box)
         GameObject torso = Part(root, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.05f * s, 0), new Vector3(0.55f * s, 0.42f * s, 0.42f * s), body);
         // Chest plate accent (rounded)
         Part(root, PrimitiveType.Sphere, "ChestPlate", new Vector3(0, 1.15f * s, 0.18f * s), new Vector3(0.44f * s, 0.32f * s, 0.2f * s), accent);
 
+        // Long coat for the hero (dark, hangs over the hips)
+        if (isPlayer)
+            Part(root, PrimitiveType.Capsule, "Coat", new Vector3(0, 0.72f * s, 0), new Vector3(0.62f * s, 0.55f * s, 0.5f * s), body);
+
         // Head + visor eyes (round)
         Part(root, PrimitiveType.Sphere, "Head", new Vector3(0, 1.62f * s, 0), new Vector3(0.36f * s, 0.36f * s, 0.36f * s), body);
         Material glow = DungeonCityVisuals.CreateMaterial(accent, true);
-        GameObject visor = Part(root, PrimitiveType.Sphere, "Visor", new Vector3(0, 1.64f * s, 0.15f * s), new Vector3(0.28f * s, 0.09f * s, 0.12f * s), accent);
-        if (glow != null) visor.GetComponent<Renderer>().material = glow;
+        Material visorGlow = DungeonCityVisuals.CreateMaterial(visorCol, true);
+        GameObject visor = Part(root, PrimitiveType.Sphere, "Visor", new Vector3(0, 1.64f * s, 0.15f * s), new Vector3(0.28f * s, 0.09f * s, 0.12f * s), visorCol);
+        if (visorGlow != null) visor.GetComponent<Renderer>().material = visorGlow;
 
         // Round shoulder pads (Diablo/Returnal look)
         Part(root, PrimitiveType.Sphere, "ShoulderL", new Vector3(-0.36f * s, 1.42f * s, 0), new Vector3(0.26f * s, 0.26f * s, 0.26f * s), body);
@@ -54,12 +60,27 @@ public static class HumanoidBuilder
         LimbSegment(legR, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body);
         Part(legR.gameObject, PrimitiveType.Sphere, "FootR", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.12f * s, 0.36f * s), accent);
 
-        // Weapon in the right hand: neon sword with a round guard
+        // Weapon in the right hand: neon sword with a round guard, or the
+        // hero's neon axe (twin glowing blades, like the key art).
         if (weapon)
         {
-            GameObject sword = Part(armR.gameObject, PrimitiveType.Cube, "Sword", new Vector3(0, -0.62f * s, 0.25f * s), new Vector3(0.07f * s, 0.07f * s, 0.85f * s), accent);
-            if (glow != null) sword.GetComponent<Renderer>().material = glow;
-            Part(armR.gameObject, PrimitiveType.Sphere, "SwordGuard", new Vector3(0, -0.6f * s, -0.12f * s), new Vector3(0.18f * s, 0.18f * s, 0.1f * s), accent);
+            if (axe)
+            {
+                Part(armR.gameObject, PrimitiveType.Cylinder, "AxeHandle", new Vector3(0, -0.62f * s, 0.1f * s), new Vector3(0.09f * s, 0.9f * s, 0.09f * s), body);
+                GameObject bladeL = Part(armR.gameObject, PrimitiveType.Sphere, "AxeBladeL", new Vector3(-0.15f * s, -0.32f * s, 0.1f * s), new Vector3(0.3f * s, 0.36f * s, 0.06f * s), accent);
+                GameObject bladeR = Part(armR.gameObject, PrimitiveType.Sphere, "AxeBladeR", new Vector3(0.15f * s, -0.32f * s, 0.1f * s), new Vector3(0.3f * s, 0.36f * s, 0.06f * s), accent);
+                if (glow != null)
+                {
+                    bladeL.GetComponent<Renderer>().material = glow;
+                    bladeR.GetComponent<Renderer>().material = glow;
+                }
+            }
+            else
+            {
+                GameObject sword = Part(armR.gameObject, PrimitiveType.Cube, "Sword", new Vector3(0, -0.62f * s, 0.25f * s), new Vector3(0.07f * s, 0.07f * s, 0.85f * s), accent);
+                if (glow != null) sword.GetComponent<Renderer>().material = glow;
+                Part(armR.gameObject, PrimitiveType.Sphere, "SwordGuard", new Vector3(0, -0.6f * s, -0.12f * s), new Vector3(0.18f * s, 0.18f * s, 0.1f * s), accent);
+            }
         }
 
         // Walk + attack animation
