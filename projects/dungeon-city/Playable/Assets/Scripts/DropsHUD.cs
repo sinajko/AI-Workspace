@@ -224,7 +224,15 @@ public class DungeonHUD : MonoBehaviour
     private Inventory inventory;
     private GUIStyle labelStyle;
     private GUIStyle titleStyle;
+    private GUIStyle centerStyle;
     private bool stylesReady;
+    private Texture2D heroPortrait;
+    private Texture2D krakenPortrait;
+    private static float bossCardUntil;
+
+    // Called by WaveManager when a boss wave starts: shows the kraken
+    // portrait card for 3 seconds.
+    public static void ShowBossCard() { bossCardUntil = Time.time + 3f; }
 
     private void Start()
     {
@@ -255,6 +263,11 @@ public class DungeonHUD : MonoBehaviour
         titleStyle = new GUIStyle(labelStyle);
         titleStyle.fontSize = 18;
         titleStyle.fontStyle = FontStyle.Bold;
+        centerStyle = new GUIStyle(titleStyle);
+        centerStyle.alignment = TextAnchor.MiddleCenter;
+        centerStyle.fontSize = 22;
+        if (heroPortrait == null) heroPortrait = Resources.Load<Texture2D>("DungeonCity/hero");
+        if (krakenPortrait == null) krakenPortrait = Resources.Load<Texture2D>("DungeonCity/kraken");
         stylesReady = true;
     }
 
@@ -271,19 +284,29 @@ public class DungeonHUD : MonoBehaviour
         GUI.Box(new Rect(x, y, width, 112f), GUIContent.none);
         GUI.color = Color.white;
 
-        GUI.Label(new Rect(x + 12f, y + 7f, width - 24f, 24f), "DUNGEON CITY", titleStyle);
-        DrawBar(new Rect(x + 12f, y + 38f, width - 24f, 14f),
+        // Hero portrait from the key art, left of the bars.
+        float tx = x + 12f;
+        float tw = width - 24f;
+        if (heroPortrait != null)
+        {
+            GUI.DrawTexture(new Rect(x + 8f, y + 8f, 96f, 96f), heroPortrait);
+            tx = x + 112f;
+            tw = width - 124f;
+        }
+
+        GUI.Label(new Rect(tx, y + 7f, tw, 24f), "DUNGEON CITY", titleStyle);
+        DrawBar(new Rect(tx, y + 38f, tw, 14f),
             health.maxHP > 0 ? (float)health.currentHP / health.maxHP : 0f,
             new Color(0.85f, 0.18f, 0.2f));
-        GUI.Label(new Rect(x + 12f, y + 51f, width - 24f, 20f),
+        GUI.Label(new Rect(tx, y + 51f, tw, 20f),
             "HP  " + health.currentHP + " / " + health.maxHP, labelStyle);
 
         if (progression != null)
         {
-            DrawBar(new Rect(x + 12f, y + 76f, width - 24f, 10f),
+            DrawBar(new Rect(tx, y + 76f, tw, 10f),
                 progression.next > 0 ? (float)progression.xp / progression.next : 0f,
                 new Color(0.15f, 0.7f, 1f));
-            GUI.Label(new Rect(x + 12f, y + 87f, width - 24f, 20f),
+            GUI.Label(new Rect(tx, y + 87f, tw, 20f),
                 "LV " + progression.level + "   XP " + progression.xp + " / " + progression.next, labelStyle);
         }
 
@@ -293,6 +316,19 @@ public class DungeonHUD : MonoBehaviour
             : "Dungeon";
         int gold = inventory != null ? inventory.gold : 0;
         GUI.Label(new Rect(x, y + 120f, width + 160f, 24f), waveText + "    Gold " + gold, titleStyle);
+
+        // Boss intro card: the kraken portrait, 3 seconds at wave start.
+        if (krakenPortrait != null && Time.time < bossCardUntil)
+        {
+            float size = Mathf.Min(380f, Screen.width * 0.5f);
+            float cx = (Screen.width - size) / 2f;
+            float cy = Screen.height * 0.16f;
+            GUI.color = new Color(0f, 0f, 0f, 0.72f);
+            GUI.Box(new Rect(cx - 10f, cy - 10f, size + 20f, size + 52f), GUIContent.none);
+            GUI.color = Color.white;
+            GUI.DrawTexture(new Rect(cx, cy, size, size), krakenPortrait);
+            GUI.Label(new Rect(cx, cy + size + 8f, size, 30f), "BOSS-WELLE", centerStyle);
+        }
     }
 
     private void DrawBar(Rect rect, float value, Color fillColor)
