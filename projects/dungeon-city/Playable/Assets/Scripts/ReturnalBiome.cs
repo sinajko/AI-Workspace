@@ -24,8 +24,8 @@ public static class ReturnalBiome
                 MeadowPatch(parent, RandomPointInRoom(room, rng, 2.5f));
             for (int i = 0; i < 3; i++)
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            // Many more trees
-            for (int i = 0; i < 5; i++)
+            // Trees, but not so many that walking gets blocked.
+            for (int i = 0; i < 3; i++)
                 Tree(parent, RandomPointInRoom(room, rng, 3f), rng);
             // Alien pods + crystals (Returnal biome feel).
             for (int i = 0; i < 2; i++)
@@ -88,15 +88,13 @@ public static class ReturnalBiome
 
         if (rooms != null)
         {
+            // Only one mid-rise per room, so the rooms stay walkable.
             foreach (var room in rooms)
             {
                 if (!room.valid) continue;
-                for (int i = 0; i < 2; i++)
-                {
-                    Vector3 p = RandomPointInRoom(room, rng, 4f);
-                    if (NearSpecial(p)) continue;
-                    MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
-                }
+                Vector3 p = RandomPointInRoom(room, rng, 4f);
+                if (NearSpecial(p)) continue;
+                MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
             }
         }
         UndergroundMood();
