@@ -18,6 +18,18 @@ public static class ARPGSampleSceneCreator
             Debug.LogWarning("Dungeon City: Create Sample Scene geht nur, wenn Play gestoppt ist.");
             return;
         }
+        // Never wipe a built level by accident: this button always starts
+        // from an empty scene and overwrites SampleScene.unity. If a level
+        // already stands in this scene, ask first.
+        if (GameObject.Find("DungeonCity_Level") != null || GameObject.Find("DungeonCity_Level2") != null)
+        {
+            bool overwrite = EditorUtility.DisplayDialog("Dungeon City",
+                "In dieser Szene steht schon ein Level (DungeonCity_Level / Level 2). " +
+                "Create Sample Scene baut eine komplett neue, leere Szene und überschreibt SampleScene.unity — " +
+                "dein gebautes Level und alle Hand-Edits gehen verloren. Wirklich neu anfangen?",
+                "Ja, neu anfangen", "Abbrechen");
+            if (!overwrite) return;
+        }
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         scene.name = "SampleScene";
 
