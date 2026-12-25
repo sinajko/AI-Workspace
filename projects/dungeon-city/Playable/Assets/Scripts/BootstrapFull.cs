@@ -15,6 +15,9 @@ public class BootstrapFull : MonoBehaviour
 
     void Start()
     {
+        // URP first: without an active pipeline all materials render pink.
+        URPNeonSetupPlus.EnsurePipelineAsset();
+
         // Feedback sliders
         if (!GetComponent<FeedbackConfig>())
             gameObject.AddComponent<FeedbackConfig>();
