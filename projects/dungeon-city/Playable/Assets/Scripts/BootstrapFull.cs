@@ -124,6 +124,10 @@ public class BootstrapFull : MonoBehaviour
         cam.transform.rotation = Quaternion.Euler(55,0,0);
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.02f, 0.02f, 0.03f);
+        // Without an AudioListener Unity plays no sound at all (the log
+        // says "There are no audio listeners in the scene").
+        if (go.GetComponent<AudioListener>() == null)
+            go.AddComponent<AudioListener>();
         CameraShake2.Ensure();
         if (t != null)
         {
