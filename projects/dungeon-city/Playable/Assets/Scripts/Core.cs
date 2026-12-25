@@ -30,6 +30,13 @@ public class Health : MonoBehaviour
     {
         if (isDead || damage <= 0) return;
         currentHP -= damage;
+        // Player damage must be visible: red screen flash + red number
+        // above the hero. Enemy damage already shows via the blood burst.
+        if (CompareTag("Player"))
+        {
+            DamageFlash.Show();
+            FloatingText.Spawn(transform.position + Vector3.up * 2.2f, "-" + damage, Color.red);
+        }
         if (currentHP <= 0)
         {
             currentHP = 0;

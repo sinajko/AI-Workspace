@@ -163,10 +163,51 @@ public class FloatingText : MonoBehaviour
         TextMesh textMesh = go.AddComponent<TextMesh>();
         textMesh.text = message;
         textMesh.color = color;
-        textMesh.characterSize = 0.08f;
-        textMesh.fontSize = 28;
+        textMesh.characterSize = 0.12f;
+        textMesh.fontSize = 40;
         go.AddComponent<FTMover>();
         Object.Destroy(go, 1.2f);
+    }
+}
+
+// Red screen flash when the player takes damage, so a hit is visible
+// at once instead of only showing up in the HP bar.
+public static class DamageFlash
+{
+    private static DamageFlashUI ui;
+
+    public static void Show()
+    {
+        if (ui == null)
+        {
+            var host = new GameObject("DungeonCity_DamageFlash");
+            Object.DontDestroyOnLoad(host);
+            ui = host.AddComponent<DamageFlashUI>();
+        }
+        ui.Flash();
+    }
+}
+
+public class DamageFlashUI : MonoBehaviour
+{
+    private float strength;
+
+    public void Flash() { strength = 1f; }
+
+    private void Update()
+    {
+        if (strength > 0f) strength = Mathf.Max(0f, strength - Time.unscaledDeltaTime * 2.5f);
+    }
+
+    private void OnGUI()
+    {
+        if (strength <= 0f) return;
+        // Full-screen red overlay, fading out; edges darker than the
+        // middle so it reads as a hit vignette, not a flat red screen.
+        Color c = new Color(0.8f, 0.05f, 0.05f, strength * 0.35f);
+        GUI.color = c;
+        GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+        GUI.color = Color.white;
     }
 }
 

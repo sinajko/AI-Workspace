@@ -36,22 +36,37 @@ public class EnemyAI : MonoBehaviour
         pathFollower = GetComponent<EnemyPathFollower3D>();
     }
 
+    private float nextPlayerSearchTime;
+
     private void Start()
     {
-        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
-        if (playerObject != null)
-            player = playerObject.transform;
-        else
-            Debug.LogWarning("Dungeon City: EnemyAI found no Player (tag 'Player'). Enemies will not chase.", this);
+        FindPlayer();
         directBody = GetComponent<Rigidbody>();
+    }
+
+    // The player is built at runtime (after START GAME), so he may not
+    // exist yet when this enemy spawns. Keep looking until he is there,
+    // otherwise the enemy never chases at all.
+    private void FindPlayer()
+    {
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null) player = playerObject.transform;
     }
 
     private void Update()
     {
         if (player == null)
         {
-            if (pathFollower != null) pathFollower.StopFollowing();
-            return;
+            if (Time.time >= nextPlayerSearchTime)
+            {
+                nextPlayerSearchTime = Time.time + 0.5f;
+                FindPlayer();
+            }
+            if (player == null)
+            {
+                if (pathFollower != null) pathFollower.StopFollowing();
+                return;
+            }
         }
 
         Vector3 delta = player.position - transform.position;
