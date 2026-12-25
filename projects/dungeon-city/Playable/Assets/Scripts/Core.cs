@@ -107,6 +107,7 @@ public class PlayerController : MonoBehaviour
 {
     public float moveSpeed = 6.6f;
     public float gravity = -20f;
+    public float jumpSpeed = 8f;
     CharacterController cc; Vector3 v;
     void Awake(){ cc = GetComponent<CharacterController>(); }
     void Update(){
@@ -115,7 +116,12 @@ public class PlayerController : MonoBehaviour
         Vector3 f = Camera.main? Vector3.Scale(Camera.main.transform.forward,new Vector3(1,0,1)).normalized : Vector3.forward;
         Vector3 r = Camera.main? Camera.main.transform.right : Vector3.right; r.y=0; r.Normalize();
         Vector3 m = (f*i.z + r*i.x) * moveSpeed;
-        if (cc.isGrounded && v.y<0) v.y=-2f; v.y += gravity * Time.deltaTime;
+        if (cc.isGrounded)
+        {
+            if (v.y < 0) v.y = -2f;
+            if (Input.GetKeyDown(KeyCode.Space)) v.y = jumpSpeed;
+        }
+        v.y += gravity * Time.deltaTime;
         cc.Move((m + new Vector3(0,v.y,0)) * Time.deltaTime);
     }
 }
