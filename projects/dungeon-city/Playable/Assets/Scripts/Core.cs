@@ -139,5 +139,11 @@ public class PlayerAim : MonoBehaviour
 public class SimpleFollow : MonoBehaviour
 {
     public Transform target; public Vector3 offset; public float smooth = 10f;
-    void LateUpdate(){ if (!target) return; transform.position = Vector3.Lerp(transform.position, target.position+offset, Time.deltaTime*smooth); }
+    void LateUpdate()
+    {
+        if (!target) return;
+        transform.position = Vector3.Lerp(transform.position, target.position + offset, Time.deltaTime * smooth);
+        // Screen shake is a temporary offset on top, never a position snap.
+        transform.position += CameraShake2.CurrentOffset;
+    }
 }
