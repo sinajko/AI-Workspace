@@ -29,6 +29,7 @@ public class EnemyDropEmitter : MonoBehaviour
 
     private void Drop()
     {
+        DungeonAudio.PlayDeath(isBoss);
         Vector3 position = transform.position + Vector3.up * 0.5f;
         if (xpAmount > 0)
             CreatePickup(position + Vector3.left * 0.35f, PickupKind.Experience, xpAmount, 0, null);
@@ -170,6 +171,7 @@ public class DungeonPickup : MonoBehaviour
     {
         if (collected || playerController == null) return;
 
+        DungeonAudio.PlayPickup(kind);
         if (kind == PickupKind.Experience)
         {
             XPProgress progression = playerController.GetComponent<XPProgress>();
