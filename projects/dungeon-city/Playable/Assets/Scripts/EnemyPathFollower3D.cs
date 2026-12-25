@@ -15,6 +15,9 @@ public class EnemyPathFollower3D : MonoBehaviour
     private int waypointIndex;
     private float nextRepathTime;
     private Vector3 lastTargetPosition;
+    // True when no grid exists (yet): steer straight at the target instead
+    // of standing still. Enemies must never just stand around.
+    private bool directFallback;
 
     private void Awake()
     {
@@ -63,12 +66,34 @@ public class EnemyPathFollower3D : MonoBehaviour
 
         GridPathfinder3D pathfinder = GridPathfinder3D.Instance;
         if (pathfinder != null)
-            pathfinder.FindPath(body.position, target.position, path);
+        {
+            directFallback = !pathfinder.FindPath(body.position, target.position, path);
+        }
+        else
+        {
+            directFallback = true;
+            path.Clear();
+        }
     }
 
     private void FixedUpdate()
     {
-        if (target == null || path.Count == 0 || waypointIndex >= path.Count) return;
+        if (target == null) return;
+
+        // No grid / no path: walk straight at the target.
+        if (directFallback || path.Count == 0)
+        {
+            Vector3 toTarget = target.position - body.position;
+            toTarget.y = 0f;
+            if (toTarget.sqrMagnitude > 0.01f)
+            {
+                Vector3 dir = toTarget.normalized;
+                body.MovePosition(Vector3.MoveTowards(body.position, target.position, moveSpeed * Time.fixedDeltaTime));
+                body.MoveRotation(Quaternion.LookRotation(dir, Vector3.up));
+            }
+            return;
+        }
+        if (waypointIndex >= path.Count) return;
 
         Vector3 current = body.position;
         Vector3 destination = path[waypointIndex];
