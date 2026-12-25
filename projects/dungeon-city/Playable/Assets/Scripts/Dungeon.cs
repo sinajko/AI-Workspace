@@ -77,7 +77,7 @@ public class SpecialRooms : MonoBehaviour
     }
 
     public void BuildBossArena(Vector3 center, int pillars=8, float radius=12f){ var ground=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(ground); ground.transform.position=center; ground.transform.localScale=new Vector3(radius/5f,1,radius/5f);
-        var m=DungeonCityVisuals.CreateMaterial(new Color(0.12f,0.05f,0.12f)); if (m != null) ground.GetComponent<Renderer>().material=m;
+        var m=DungeonCityVisuals.CreateTexturedMaterial("floor_blood"); if (m != null) ground.GetComponent<Renderer>().material=m;
         for(int i=0;i<pillars;i++){ float ang=i*Mathf.PI*2f/pillars; var p=GameObject.CreatePrimitive(PrimitiveType.Cylinder); AttachToContent(p); p.transform.position=center+new Vector3(Mathf.Cos(ang)*radius,1.5f,Mathf.Sin(ang)*radius);
             p.transform.localScale=new Vector3(0.8f,1.5f,0.8f); var pm=DungeonCityVisuals.CreateTexturedMaterial("wall_metal"); if (pm != null) p.GetComponent<Renderer>().material=pm; } }
     public void BuildTreasureRoom(Vector3 c,int chests=4){ var g=GameObject.CreatePrimitive(PrimitiveType.Plane); AttachToContent(g); g.transform.position=c; g.transform.localScale=Vector3.one*0.8f; for(int i=0;i<chests;i++){ float ang=i*Mathf.PI*2f/chests; var o=new GameObject("Chest_"+i); AttachToContent(o); o.transform.position=c+new Vector3(Mathf.Cos(ang)*2.5f,0,Mathf.Sin(ang)*2.5f); o.AddComponent<ChestModel>(); } }
