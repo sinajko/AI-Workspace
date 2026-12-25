@@ -48,10 +48,13 @@ public class WaveManager : MonoBehaviour
         GameObject enemy;
         if (flying)
         {
-            enemy = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            enemy.name = "Enemy_Flying";
-            Collider sc = enemy.GetComponent<Collider>();
+            // Flying enemy is a kraken: purple head, glowing pink eyes,
+            // 8 tentacles. (Janis's octopus concept art.)
+            enemy = KrakenBuilder.Build("Enemy_Kraken", 1.3f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
+            var sc = enemy.AddComponent<SphereCollider>();
             sc.isTrigger = true;
+            sc.center = new Vector3(0, 0.7f, 0);
+            sc.radius = 0.6f;
         }
         else
         {
@@ -89,9 +92,9 @@ public class WaveManager : MonoBehaviour
     {
         if (player == null) return;
 
-        // Boss as a big 4-armed humanoid (octopus brute: purple body,
-        // glowing pink visor + sword) instead of a cube.
-        GameObject boss = HumanoidBuilder.Build("DungeonCity_Boss", 2.8f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), 4);
+        // Boss as a giant kraken (Janis's octopus concept art): big purple
+        // head, glowing pink eyes, 8 tentacles.
+        GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
         boss.transform.position = GetSpawnPosition(10f);
 
