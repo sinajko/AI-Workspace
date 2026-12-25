@@ -8,6 +8,9 @@ using UnityEngine;
 // enemies around them. All built from primitives, no new assets.
 public static class ReturnalBiome
 {
+    // Keep this point clear of props (cave entrance).
+    public static Vector3 keepClearPoint = new Vector3(28f, 0f, 47f);
+
     public static void Build(Transform parent, ArenaRooms.Room[] rooms, int seed)
     {
         if (rooms == null || rooms.Length == 0) return;
@@ -17,18 +20,33 @@ public static class ReturnalBiome
         {
             if (!room.valid) continue;
             // Meadow patches + glowing mushrooms
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 5; i++)
                 MeadowPatch(parent, RandomPointInRoom(room, rng, 2.5f));
             for (int i = 0; i < 3; i++)
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            // Trees along the room edges
-            for (int i = 0; i < 2; i++)
+            // Many more trees
+            for (int i = 0; i < 5; i++)
                 Tree(parent, RandomPointInRoom(room, rng, 3f), rng);
             // Alien pods + crystals (Returnal biome feel).
             for (int i = 0; i < 2; i++)
                 AlienPod(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             for (int i = 0; i < 2; i++)
                 Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
+        }
+
+        // The whole floor is covered in meadow: grass tufts everywhere.
+        for (int i = 0; i < 90; i++)
+        {
+            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
+            if (NearSpecial(p)) continue;
+            GrassTuft(parent, p, rng);
+        }
+        // Scrap lying around: rusted metal pieces + barrels.
+        for (int i = 0; i < 12; i++)
+        {
+            Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 2f + (float)rng.NextDouble() * 53f);
+            if (NearSpecial(p)) continue;
+            Scrap(parent, p, rng);
         }
 
         // Ruined houses (rooms B and D)
@@ -84,15 +102,61 @@ public static class ReturnalBiome
         UndergroundMood();
     }
 
+    static void GrassTuft(Transform parent, Vector3 pos, System.Random rng)
+    {
+        float s = 0.7f + (float)rng.NextDouble() * 0.7f;
+        var tuft = Part(parent, PrimitiveType.Cylinder, "GrassTuft", pos + new Vector3(0, 0.2f * s, 0),
+            new Vector3(0.3f * s, 0.45f * s, 0.3f * s), new Color(0.08f, 0.3f, 0.08f), false);
+        tuft.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
+    }
+
+    static void Scrap(Transform parent, Vector3 pos, System.Random rng)
+    {
+        // Rusted metal sheet + a barrel.
+        Color rust = new Color(0.4f, 0.2f, 0.1f);
+        var sheet = Part(parent, PrimitiveType.Cube, "ScrapMetal", pos + new Vector3(0, 0.08f, 0),
+            new Vector3(1.2f, 0.15f, 0.8f), rust, false);
+        sheet.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, (float)rng.NextDouble() * 12f - 6f);
+        if (rng.NextDouble() < 0.6)
+            Part(parent, PrimitiveType.Cylinder, "ScrapBarrel", pos + new Vector3(0.9f, 0.4f, 0.4f),
+                new Vector3(0.6f, 0.8f, 0.6f), new Color(0.25f, 0.25f, 0.2f), false);
+    }
+
+    // Underground cave district: houses + crystals + mushrooms inside the
+    // cave level. Positions are local to the cave root (center 0,0).
+    public static void BuildCaveDistrict(Transform parent, System.Random rng)
+    {
+        for (int i = 0; i < 5; i++)
+        {
+            Vector3 p = new Vector3(-13f + (float)rng.NextDouble() * 26f, 0f, -8f + (float)rng.NextDouble() * 16f);
+            MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
+        }
+        Tower(parent, new Vector3(-13f, 0f, 8f), 8f, new Color(1f, 0.25f, 0.75f));
+        Tower(parent, new Vector3(13f, 0f, -8f), 9f, new Color(0.1f, 0.95f, 1f));
+        for (int i = 0; i < 6; i++)
+            Crystal(parent, new Vector3(-14f + (float)rng.NextDouble() * 28f, 0f, -9f + (float)rng.NextDouble() * 18f), rng);
+        for (int i = 0; i < 5; i++)
+            Mushroom(parent, new Vector3(-14f + (float)rng.NextDouble() * 28f, 0f, -9f + (float)rng.NextDouble() * 18f), rng);
+        for (int i = 0; i < 8; i++)
+        {
+            // Stalagmites: rock spikes on the cave floor.
+            Vector3 p = new Vector3(-15f + (float)rng.NextDouble() * 30f, 0f, -10f + (float)rng.NextDouble() * 20f);
+            float s = 0.8f + (float)rng.NextDouble() * 1.2f;
+            Part(parent, PrimitiveType.Cylinder, "Stalagmite", p + new Vector3(0, 0.7f * s, 0),
+                new Vector3(0.7f * s, 1.4f * s, 0.7f * s), new Color(0.2f, 0.2f, 0.22f), false);
+        }
+    }
+
     static bool NearSpecial(Vector3 p)
     {
         Vector3[] keepOut =
         {
             new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 3f),
-            new Vector3(15f, 0f, 15f), new Vector3(33f, 0f, 33f), new Vector3(30f, 0f, 34f)
+            new Vector3(15f, 0f, 15f), new Vector3(33f, 0f, 33f), new Vector3(30f, 0f, 34f),
+            keepClearPoint
         };
         foreach (var k in keepOut)
-            if (Vector3.Distance(p, k) < 5f) return true;
+            if (Vector3.Distance(p, k) < 6f) return true;
         return false;
     }
 
