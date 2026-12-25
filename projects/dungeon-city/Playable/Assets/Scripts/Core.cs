@@ -69,6 +69,29 @@ public static class DungeonCityVisuals
         if (material.HasProperty("_Color")) material.SetColor("_Color", color);
         return material;
     }
+
+    // Textures from the user's own texture sheet live in
+    // Assets/Resources/DungeonCity/ (floor_stone, wall_metal, neon_veins,
+    // floor_blood). If a texture is missing, this falls back to plain colour.
+    public static Texture2D LoadTexture(string textureName)
+    {
+        return Resources.Load<Texture2D>("DungeonCity/" + textureName);
+    }
+
+    public static Material CreateTexturedMaterial(string textureName)
+    {
+        Material material = CreateMaterial(Color.white);
+        if (material == null) return null;
+        Texture2D tex = LoadTexture(textureName);
+        if (tex == null)
+        {
+            Debug.LogWarning("Dungeon City: Textur nicht gefunden: DungeonCity/" + textureName);
+            return material;
+        }
+        if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", tex);
+        if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", tex);
+        return material;
+    }
 }
 
 public enum WeaponType { Sword, Gun }
