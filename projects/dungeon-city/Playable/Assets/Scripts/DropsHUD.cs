@@ -37,6 +37,10 @@ public class EnemyDropEmitter : MonoBehaviour
         if (gold > 0)
             CreatePickup(position + Vector3.right * 0.35f, PickupKind.Gold, 0, gold, null);
 
+        // Diablo-style red healing orb.
+        if (Random.value <= 0.25f)
+            CreatePickup(position + Vector3.back * 0.45f, PickupKind.Heal, 0, 0, null);
+
         if (Random.value <= itemDropChance)
         {
             ItemSO item = CreateRandomItem();
@@ -73,7 +77,8 @@ public class EnemyDropEmitter : MonoBehaviour
         pickup.transform.position = position;
         // Keep drops inside the current floor hierarchy so floor changes clean them up.
         if (transform.parent != null) pickup.transform.SetParent(transform.parent, true);
-        pickup.transform.localScale = Vector3.one * (kind == PickupKind.Item ? 0.42f : 0.28f);
+        // Bigger and easier to see than before (was 0.28, too easy to miss).
+        pickup.transform.localScale = Vector3.one * (kind == PickupKind.Item ? 0.6f : 0.5f);
 
         Collider collider = pickup.GetComponent<Collider>();
         collider.isTrigger = true;
@@ -83,9 +88,11 @@ public class EnemyDropEmitter : MonoBehaviour
         body.isKinematic = true;
 
         Renderer renderer = pickup.GetComponent<Renderer>();
-        Color color = kind == PickupKind.Experience ? new Color(0.25f, 0.9f, 1f) :
-                      kind == PickupKind.Gold ? new Color(1f, 0.75f, 0.15f) :
-                      InventoryData.RarityColor(item.rarity);
+        Color color;
+        if (kind == PickupKind.Experience) color = new Color(0.25f, 0.9f, 1f);
+        else if (kind == PickupKind.Gold) color = new Color(1f, 0.75f, 0.15f);
+        else if (kind == PickupKind.Heal) color = new Color(1f, 0.15f, 0.15f);
+        else color = item != null ? InventoryData.RarityColor(item.rarity) : Color.magenta;
         Material material = DungeonCityVisuals.CreateMaterial(color, true);
         if (renderer != null && material != null)
             renderer.material = material;
@@ -98,7 +105,7 @@ public class EnemyDropEmitter : MonoBehaviour
     }
 }
 
-public enum PickupKind { Experience, Gold, Item }
+public enum PickupKind { Experience, Gold, Item, Heal }
 
 public class DungeonPickup : MonoBehaviour
 {
@@ -108,6 +115,43 @@ public class DungeonPickup : MonoBehaviour
     public ItemSO item;
 
     private bool collected;
+    private Transform player;
+    private float baseY;
+    private float bobPhase;
+
+    private void Start()
+    {
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null) player = playerObject.transform;
+        baseY = transform.position.y;
+        bobPhase = Random.Range(0f, 6f);
+    }
+
+    private void Update()
+    {
+        if (collected) return;
+        // Gentle bob so drops are easy to spot.
+        transform.position = new Vector3(transform.position.x,
+            baseY + Mathf.Sin(Time.time * 3f + bobPhase) * 0.12f,
+            transform.position.z);
+
+        if (player == null)
+        {
+            GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+            if (playerObject != null) player = playerObject.transform;
+            else return;
+        }
+
+        // Diablo-style magnet: drops fly to the player when he comes close,
+        // so loot can never be missed by walking past it.
+        Vector3 delta = player.position - transform.position;
+        delta.y = 0f;
+        float dist = delta.magnitude;
+        if (dist < 3.5f && dist > 0.01f)
+            transform.position += delta.normalized * (5f - dist) * Time.deltaTime;
+        if (dist < 1.1f)
+            Collect(player.GetComponent<PlayerController>());
+    }
 
     private void OnDestroy()
     {
@@ -118,33 +162,48 @@ public class DungeonPickup : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (collected) return;
+        PlayerController playerController = other.GetComponentInParent<PlayerController>();
+        if (playerController != null) Collect(playerController);
+    }
 
-        PlayerController player = other.GetComponentInParent<PlayerController>();
-        if (player == null) return;
+    private void Collect(PlayerController playerController)
+    {
+        if (collected || playerController == null) return;
 
-        collected = true;
         if (kind == PickupKind.Experience)
         {
-            XPProgress progression = player.GetComponent<XPProgress>();
+            XPProgress progression = playerController.GetComponent<XPProgress>();
             if (progression != null) progression.AddXP(xpAmount);
+            FloatingText.Spawn(transform.position + Vector3.up * 0.5f, "+" + xpAmount + " XP", new Color(0.25f, 0.9f, 1f));
         }
         else if (kind == PickupKind.Gold)
         {
-            Inventory inventory = player.GetComponent<Inventory>();
+            Inventory inventory = playerController.GetComponent<Inventory>();
             if (inventory != null) inventory.gold += goldAmount;
+            FloatingText.Spawn(transform.position + Vector3.up * 0.5f, "+" + goldAmount + " Gold", new Color(1f, 0.75f, 0.15f));
+        }
+        else if (kind == PickupKind.Heal)
+        {
+            Health health = playerController.GetComponent<Health>();
+            if (health != null) health.Heal(25);
+            FloatingText.Spawn(transform.position + Vector3.up * 0.5f, "+25 HP", new Color(1f, 0.3f, 0.3f));
         }
         else if (kind == PickupKind.Item && item != null)
         {
-            InventoryData inventory = player.GetComponent<InventoryData>();
-            if (inventory != null) inventory.Add(item);
+            InventoryData inventory = playerController.GetComponent<InventoryData>();
+            if (inventory != null)
+            {
+                inventory.Add(item);
+                FloatingText.Spawn(transform.position + Vector3.up * 0.5f, item.itemName, InventoryData.RarityColor(item.rarity));
+            }
             else
             {
-                Debug.LogWarning("Dungeon City: Player besitzt keine InventoryData-Komponente.", player);
-                collected = false;
+                Debug.LogWarning("Dungeon City: Player besitzt keine InventoryData-Komponente.", playerController);
                 return;
             }
         }
 
+        collected = true;
         Destroy(gameObject);
     }
 }
