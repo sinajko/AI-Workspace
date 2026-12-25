@@ -35,7 +35,8 @@ public class WeaponMeleeX : MonoBehaviour
     private void Swing()
     {
         DungeonAudio.PlaySwing();
-        ShowSlash();
+        // No more thin cyan slash line: the hit effect is now the blood
+        // burst (BloodHit.Spawn in CombatApply.Deal).
         int damage = baseDamage
             + (inventory != null ? inventory.damageBonus : 0)
             + (gear != null ? gear.DamageBonusTotal() : 0);
