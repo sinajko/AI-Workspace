@@ -17,7 +17,7 @@ public static class SeedRNG
 [System.Serializable]
 public class ThemeProfile
 {
-    public FloorTheme theme; public Color fogColor; public float fogDensity; public Color ambient; public Color groundColor; public Material groundMat;
+    public FloorTheme theme; public Color fogColor; public float fogDensity; public Color ambient; public Color groundColor; public Material groundMat; public Material groundMatDark; public Material groundMatBlood;
     public static ThemeProfile Make(FloorTheme t){
         var p=new ThemeProfile(); p.theme=t;
         switch(t){
@@ -28,7 +28,16 @@ public class ThemeProfile
             case FloorTheme.Boss: p.fogColor=new Color(0.02f,0.0f,0.02f); p.fogDensity=0.045f; p.ambient=new Color(0.12f,0.05f,0.12f); p.groundColor=new Color(0.12f,0.04f,0.12f); break;
         }
         string groundTex = (t == FloorTheme.Fire || t == FloorTheme.Boss) ? "floor_blood" : "floor_stone";
-        p.groundMat = DungeonCityVisuals.CreateTexturedMaterial(groundTex); return p;
+        // Diablo-style dark stone floor: the texture is darkened (material
+        // color multiplies the texture) and varied per tile, so the floor
+        // does not look like one big repeated picture.
+        p.groundMat = DungeonCityVisuals.CreateTexturedMaterial(groundTex);
+        if (p.groundMat != null) p.groundMat.color = new Color(0.55f, 0.55f, 0.55f);
+        p.groundMatDark = DungeonCityVisuals.CreateTexturedMaterial(groundTex);
+        if (p.groundMatDark != null) p.groundMatDark.color = new Color(0.32f, 0.32f, 0.32f);
+        p.groundMatBlood = DungeonCityVisuals.CreateTexturedMaterial("floor_blood");
+        if (p.groundMatBlood != null) p.groundMatBlood.color = new Color(0.5f, 0.5f, 0.5f);
+        return p;
     }
     public void Apply(){ RenderSettings.fog=true; RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=fogDensity; RenderSettings.fogColor=fogColor; RenderSettings.ambientLight=ambient; }
 }
@@ -44,7 +53,23 @@ public class DungeonGenerator : MonoBehaviour
         root.SetParent(contentRoot ? contentRoot : transform, false);
         SeedRNG.SetSeed(seedOffset);
         switch(layout){ case LayoutMode.Open: BuildOpen(); break; case LayoutMode.Corridors: BuildCorridors(); break; case LayoutMode.Maze: BuildMaze(); break; } return root; }
-    void PlaceTile(int x,int y){ var t=GameObject.CreatePrimitive(PrimitiveType.Plane); t.transform.SetParent(root); t.transform.position=new Vector3(x*tileSize,0,y*tileSize); t.transform.localScale=Vector3.one*0.6f; if (theme!=null) t.GetComponent<Renderer>().material=theme.groundMat; }
+    void PlaceTile(int x,int y)
+    {
+        var t = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        t.transform.SetParent(root);
+        t.transform.position = new Vector3(x * tileSize, 0, y * tileSize);
+        t.transform.localScale = Vector3.one * 0.6f;
+        if (theme != null)
+        {
+            // Per-tile variation: dark / normal / rare blood tile, random
+            // rotation, so the floor reads as old stone slabs, not one texture.
+            float roll = SeedRNG.Value();
+            Material mat = roll < 0.35f ? theme.groundMatDark :
+                          roll < 0.93f ? theme.groundMat : theme.groundMatBlood;
+            if (mat != null) t.GetComponent<Renderer>().material = mat;
+            t.transform.rotation = Quaternion.Euler(0, SeedRNG.RangeInt(0, 4) * 90f, 0);
+        }
+    }
     void BuildOpen()
     {
         // Solid floor: no omitted tiles any more (the old 12% holes showed
