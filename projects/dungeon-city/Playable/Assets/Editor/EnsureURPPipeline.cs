@@ -28,7 +28,13 @@ public static class EnsureURPPipeline
 
         var pipelineAsset = ScriptableObject.CreateInstance<UniversalRenderPipelineAsset>();
         AssetDatabase.CreateAsset(pipelineAsset, "Assets/Settings/URP-DungeonCity.asset");
-        pipelineAsset.SetRenderer(0, rendererData);
+        // URP 14 has no public SetRenderer API; assign the renderer via
+        // the serialized m_RendererDataList field instead.
+        var so = new SerializedObject(pipelineAsset);
+        var list = so.FindProperty("m_RendererDataList");
+        list.arraySize = 1;
+        list.GetArrayElementAtIndex(0).objectReferenceValue = rendererData;
+        so.ApplyModifiedProperties();
 
         GraphicsSettings.renderPipelineAsset = pipelineAsset;
         QualitySettings.renderPipeline = pipelineAsset;
