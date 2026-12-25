@@ -503,13 +503,14 @@ public class FloorController : MonoBehaviour
         waves.StartWaves(floorIndex);
     }
 
-    // Selbstheilung für Glühwürmchen und Sonnenstrahlen: In der Szene
-    // stehen 70 Firefly- und 12 SunRay-Objekte mit FireflyDrift- bzw.
-    // FaceCameraY-Skripten. Nach dem Asset-Umbau meldet Unity 68×
-    // "The referenced script (Unknown) is missing" – die Referenzen
-    // sind beim Levelbau im Compile-Flux stale geworden, die Motten
-    // driften nicht mehr. Bis Janis das Level neu baut, hängen wir
-    // die Skripte hier zur Laufzeit wieder an. Harmlos, wenn sie
+    // Selbstheilung für Glühwürmchen, Sonnenstrahlen und Wasser: In der
+    // Szene stehen 70 Firefly- und 12 SunRay-Objekte mit FireflyDrift-
+    // bzw. FaceCameraY-Skripten, dazu 3 PondWater-Scheiben (WaterSurface)
+    // und 24 PondSparkle-Glitzerpunkte (WaterSparkle). Nach dem Asset-
+    // Umbau meldet Unity 68× "The referenced script (Unknown) is missing"
+    // – die Referenzen sind beim Levelbau im Compile-Flux stale geworden,
+    // die Motten driften nicht mehr. Bis Janis das Level neu baut, hängen
+    // wir die Skripte hier zur Laufzeit wieder an. Harmlos, wenn sie
     // schon da sind (dann passiert gar nichts).
     private void RestoreBiomeScripts()
     {
@@ -525,6 +526,38 @@ public class FloorController : MonoBehaviour
             else if (t.name == "SunRay" && t.GetComponent<FaceCameraY>() == null)
             {
                 t.gameObject.AddComponent<FaceCameraY>();
+            }
+            else if (t.name == "PondWater" && t.GetComponent<WaterSurface>() == null)
+            {
+                t.gameObject.AddComponent<WaterSurface>();
+            }
+            else if (t.name == "PondSparkle" && t.GetComponent<WaterSparkle>() == null)
+            {
+                // Nächsten Teich suchen, damit der Glitzerpunkt wieder
+                // um die richtige Mitte kreist.
+                Transform nearest = null;
+                float best = float.MaxValue;
+                foreach (Transform w in contentRoot.GetComponentsInChildren<Transform>(true))
+                {
+                    if (w.name != "PondWater") continue;
+                    float d = Vector3.Distance(
+                        new Vector3(w.localPosition.x, 0f, w.localPosition.z),
+                        new Vector3(t.localPosition.x, 0f, t.localPosition.z));
+                    if (d < best) { best = d; nearest = w; }
+                }
+                var sparkle = t.gameObject.AddComponent<WaterSparkle>();
+                if (nearest != null)
+                {
+                    sparkle.center = nearest.localPosition;
+                    sparkle.radius = Mathf.Max(0.3f, Vector3.Distance(
+                        new Vector3(nearest.localPosition.x, 0f, nearest.localPosition.z),
+                        new Vector3(t.localPosition.x, 0f, t.localPosition.z)));
+                    sparkle.angle = Mathf.Atan2(
+                        t.localPosition.z - nearest.localPosition.z,
+                        t.localPosition.x - nearest.localPosition.x);
+                }
+                sparkle.height = t.localPosition.y;
+                sparkle.speed = Random.Range(0.1f, 0.25f);
             }
         }
     }

@@ -18,9 +18,10 @@ Schritte:
 
 Fertig, wenn: Der Play Mode läuft und das Ergebnis mit Fehlerliste in `STATUS.md` steht. Erst dann abhaken. Statische Prüfung allein zählt nicht.
 
-## Nächster Schritt – Gegner- und Baum-Fix im Play Mode prüfen
+## Nächster Schritt – Visuellen Fix-Batch im Play Mode prüfen
 
-- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) Gegner sichtbar und greifen an, (2) Bäume dunkelgrün statt gelb, (3) keine "referenced script is missing"-Warnungen mehr in der Console (25.12.2026, siehe STATUS.md "Dungeon City – Gegner- und Baum-Fix"). Gridness-Materialien sind Standard/Built-in und in URP pink bis zum Material-Upgrade (Edit → Render Pipeline → URP → Upgrade Project Materials).
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) keine grünen Pflöcke mehr (Gras flach/kurz, Schilf weg), (2) keine lilafarbenen Objekte mehr, (3) Wiesen kleiner, aber insgesamt viel mehr Grün, (4) mehr Bäume, nur an den Wänden, (5) Häuser mit Fassade (Fenster erkennbar, keine kahlen Klötze), (6) Steine auf dem Boden, (7) echtes animiertes Wasser in drei Teichen. Siehe STATUS.md "Dungeon City – Visueller Fix-Batch". Gridness-Materialien sind Standard/Built-in und in URP pink bis zum Material-Upgrade (Edit → Render Pipeline → URP → Upgrade Project Materials).
+- [ ] Danach weiterhin offen: Gegner- und Baum-Fix prüfen – (1) Gegner sichtbar und greifen an, (2) Bäume dunkelgrün statt gelb, (3) keine "referenced script is missing"-Warnungen mehr in der Console (25.12.2026, siehe STATUS.md "Dungeon City – Gegner- und Baum-Fix").
 
 ## Nicht anfangen, bis die Aufgabe fertig ist
 

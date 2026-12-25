@@ -32,12 +32,13 @@ public static class ReturnalBiome
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             for (int i = 0; i < 8; i++)
                 GlowBush(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            // Bäume an den Wänden, nur 2 pro Raum: Die 7-m-Kronen der
-            // Pack-Bäume standen vorher mitten in der Kampffläche und
-            // haben von der Top-Down-Kamera die Gegner verdeckt – Janis
-            // sah nach dem Asset-Umbau keine Gegner mehr, obwohl sie
-            // gespawnt sind. An der Wand stören sie niemanden.
-            for (int i = 0; i < 2; i++)
+            // Bäume NUR an den Wänden, jetzt 6 pro Raum (vorher 2):
+            // Die 7-m-Kronen der Pack-Bäume standen vorher mitten in
+            // der Kampffläche und haben von der Top-Down-Kamera die
+            // Gegner verdeckt – Janis sah nach dem Asset-Umbau keine
+            // Gegner mehr, obwohl sie gespawnt sind. An der Wand
+            // stören sie niemanden, auch nicht in grösserer Zahl.
+            for (int i = 0; i < 6; i++)
                 Tree(parent, TreePointNearWall(room, rng), rng);
             // Alien pods + crystals (Returnal biome feel).
             for (int i = 0; i < 5; i++)
@@ -46,16 +47,18 @@ public static class ReturnalBiome
                 Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
         }
 
-        // The whole floor is covered in meadow: grass tufts everywhere,
-        // much more than before — the stone floor barely shows any more.
-        for (int i = 0; i < 600; i++)
+        // The whole floor is covered in meadow: low, flat grass tufts
+        // everywhere, much more than before — the stone floor barely
+        // shows any more, and nothing sticks up like a green peg.
+        for (int i = 0; i < 1000; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
             if (NearSpecial(p) || NearPond(p)) continue;
             GrassTuft(parent, p, rng);
         }
-        // Real grass blades with glowing tips + sun shafts over the meadow.
-        for (int i = 0; i < 300; i++)
+        // Short, flat grass blades with glowing tips + sun shafts over
+        // the meadow: a dense green carpet, no tall stakes any more.
+        for (int i = 0; i < 500; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
             if (NearSpecial(p) || NearPond(p)) continue;
@@ -68,7 +71,11 @@ public static class ReturnalBiome
         // Mossy ground like the key art: dark green patches between
         // the grass, so the floor is not bare stone anywhere.
         MossPatches(parent, rng);
-        // Shallow ponds to wade through.
+        // Stones on the ground: grey rocks and pebbles, mostly at the
+        // edges and between the meadows. No colliders, so nothing is
+        // blocked – spawns and walk paths stay free.
+        Stones(parent, rooms, rng);
+        // Real animated water to wade through (three ponds now).
         Water(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         for (int i = 0; i < 12; i++)
@@ -100,7 +107,7 @@ public static class ReturnalBiome
     public static void BuildCity(Transform parent, ArenaRooms.Room[] rooms, int seed)
     {
         var rng = new System.Random(seed + 777);
-        Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(1f, 0.25f, 0.75f), new Color(1f, 0.6f, 0.1f), new Color(0.6f, 1f, 0.3f) };
+        Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.6f, 0.1f), new Color(0.6f, 1f, 0.3f) };
         // Full skyline ring around the edges: smaller high-rises (8-11 m)
         // on the north, east and west sides.
         for (int i = 0; i < 6; i++)
@@ -131,9 +138,12 @@ public static class ReturnalBiome
 
     static void GrassTuft(Transform parent, Vector3 pos, System.Random rng)
     {
+        // Flacher Grasbüschel statt grüner Pflock: breit und niedrig
+        // (früher bis 1,4 m hoch, 0,7 m dick – von oben sah das aus
+        // wie ein Pfahl). Jetzt ein flacher grüner Fleck auf dem Boden.
         float s = 0.7f + (float)rng.NextDouble() * 0.7f;
-        var tuft = Part(parent, PrimitiveType.Cylinder, "GrassTuft", pos + new Vector3(0, 0.2f * s, 0),
-            new Vector3(0.7f * s, 1.0f * s, 0.7f * s), new Color(0.08f, 0.3f, 0.08f), false);
+        var tuft = Part(parent, PrimitiveType.Cylinder, "GrassTuft", pos + new Vector3(0, 0.08f * s, 0),
+            new Vector3(1.3f * s, 0.3f * s, 1.3f * s), new Color(0.06f, 0.38f, 0.09f), false);
         tuft.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
     }
 
@@ -158,7 +168,7 @@ public static class ReturnalBiome
             Vector3 p = new Vector3(-13f + (float)rng.NextDouble() * 26f, 0f, -8f + (float)rng.NextDouble() * 16f);
             MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
         }
-        Tower(parent, new Vector3(-13f, 0f, 8f), 8f, new Color(1f, 0.25f, 0.75f));
+        Tower(parent, new Vector3(-13f, 0f, 8f), 8f, new Color(0.3f, 1f, 0.45f));
         Tower(parent, new Vector3(13f, 0f, -8f), 9f, new Color(0.1f, 0.95f, 1f));
         for (int i = 0; i < 6; i++)
             Crystal(parent, new Vector3(-14f + (float)rng.NextDouble() * 28f, 0f, -9f + (float)rng.NextDouble() * 18f), rng);
@@ -205,15 +215,20 @@ public static class ReturnalBiome
         float w = 5f, d = 5f;
         Color facade = Facades[rng.Next(Facades.Length)];
         // Real facade texture from Janis's atlas instead of a flat colour.
-        PartTex(tr, PrimitiveType.Cube, "TowerBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), "wall_facade", true);
-        // Darker ground floor + door + awning.
-        Part(tr, PrimitiveType.Cube, "TowerGround", new Vector3(0, 0.6f, 0), new Vector3(w + 0.1f, 1.2f, d + 0.1f), facade * 0.6f, false);
+        // Mit Tiling (2×3): Ohne Tiling wird eine einzige Fassaden-Kopie
+        // über 8–11 m Wand gestreckt und das Haus sieht aus wie ein
+        // kahler Klotz. Fehlt die Textur, bleibt die Fassadenfarbe.
+        PartTexOrColor(tr, PrimitiveType.Cube, "TowerBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), "wall_facade", new Vector2(2f, 3f), facade, true);
+        // Darker ground floor + door + awning. Erdgeschoss mit
+        // Metallwand-Textur statt Flachfarbe.
+        PartTexOrColor(tr, PrimitiveType.Cube, "TowerGround", new Vector3(0, 0.6f, 0), new Vector3(w + 0.1f, 1.2f, d + 0.1f), "wall_metal", new Vector2(2f, 1f), facade * 0.6f, false);
         Part(tr, PrimitiveType.Cube, "TowerDoor", new Vector3(0.8f, 0.9f, -d * 0.5f - 0.08f), new Vector3(1f, 1.8f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
         Part(tr, PrimitiveType.Cube, "TowerAwning", new Vector3(0.8f, 2f, -d * 0.5f - 0.4f), new Vector3(1.8f, 0.12f, 0.9f), new Color(0.5f, 0.1f, 0.1f), false);
         // Individual windows per floor, south + east faces, some lit.
         Windows(tr, w, d, height, rng, 2.8f);
         // Setback top floor + roof clutter: AC unit, water tank, antenna.
-        Part(tr, PrimitiveType.Cube, "TowerTopFloor", new Vector3(0, height + 1f, 0), new Vector3(w * 0.7f, 2f, d * 0.7f), facade * 0.85f, false);
+        // Obergeschoss ebenfalls mit Fassade statt Flachfarbe.
+        PartTexOrColor(tr, PrimitiveType.Cube, "TowerTopFloor", new Vector3(0, height + 1f, 0), new Vector3(w * 0.7f, 2f, d * 0.7f), "wall_facade", new Vector2(2f, 1f), facade * 0.85f, false);
         Part(tr, PrimitiveType.Cube, "TowerAC", new Vector3(-1.4f, height + 0.4f, 1f), new Vector3(1f, 0.7f, 0.8f), new Color(0.45f, 0.45f, 0.42f), false);
         Part(tr, PrimitiveType.Cylinder, "TowerTank", new Vector3(1.3f, height + 0.8f, -1f), new Vector3(1f, 1.6f, 1f), new Color(0.3f, 0.28f, 0.25f), false);
         Part(tr, PrimitiveType.Cylinder, "TowerAntenna", new Vector3(0.5f, height + 1.8f, 1.2f), new Vector3(0.12f, 2.2f, 0.12f), new Color(0.1f, 0.1f, 0.12f), false);
@@ -231,13 +246,15 @@ public static class ReturnalBiome
         float w = 4.5f, d = 4f;
         Color facade = Facades[rng.Next(Facades.Length)];
         // Real facade texture from Janis's atlas instead of a flat colour.
+        // Mit Tiling (2×2), sonst wird eine Fassaden-Kopie über die
+        // ganze Wand gestreckt und das Haus sieht kahl aus.
         string blockTex = rng.NextDouble() < 0.5 ? "building_facade" : "building_facade2";
-        PartTex(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), blockTex, true);
-        Part(tr, PrimitiveType.Cube, "BlockGround", new Vector3(0, 0.55f, 0), new Vector3(w + 0.08f, 1.1f, d + 0.08f), facade * 0.6f, false);
+        PartTexOrColor(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), blockTex, new Vector2(2f, 2f), facade, true);
+        PartTexOrColor(tr, PrimitiveType.Cube, "BlockGround", new Vector3(0, 0.55f, 0), new Vector3(w + 0.08f, 1.1f, d + 0.08f), "wall_metal", new Vector2(2f, 1f), facade * 0.6f, false);
         Part(tr, PrimitiveType.Cube, "BlockDoor", new Vector3(-0.8f, 0.8f, -d * 0.5f - 0.08f), new Vector3(0.9f, 1.6f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
         Windows(tr, w, d, height, rng, 2.4f);
         Part(tr, PrimitiveType.Cube, "BlockAC", new Vector3(1.2f, height + 0.3f, 0.8f), new Vector3(0.9f, 0.6f, 0.7f), new Color(0.45f, 0.45f, 0.42f), false);
-        Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(1f, 0.25f, 0.75f), new Color(1f, 0.6f, 0.1f) };
+        Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.6f, 0.1f) };
         Color neon = neons[rng.Next(neons.Length)];
         Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(1.2f, height * 0.5f, -d * 0.5f - 0.12f), new Vector3(0.8f, 1.8f, 0.12f), neon, false, true);
     }
@@ -321,28 +338,48 @@ public static class ReturnalBiome
     // Same as Part, but with a real texture from Assets/Resources/DungeonCity.
     static GameObject PartTex(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, string textureName, bool keepCollider)
     {
+        return PartTex(parent, type, name, pos, scale, textureName, keepCollider, Vector2.one);
+    }
+
+    // Wie PartTex, aber mit UV-Tiling: Die Fassade wiederholt sich
+    // (z.B. 2×3), statt einmal über eine 8–11 m hohe Wand gestreckt
+    // zu werden – sonst sieht das Haus aus wie ein kahler Klotz mit
+    // einem riesigen verschwommenen Bild drauf.
+    static GameObject PartTex(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, string textureName, bool keepCollider, Vector2 tiling)
+    {
         var go = GameObject.CreatePrimitive(type);
         go.name = name;
         go.transform.SetParent(parent, false);
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
         if (!keepCollider) DungeonCityVisuals.DestroyObject(go.GetComponent<Collider>());
-        var m = DungeonCityVisuals.CreateTexturedMaterial(textureName);
+        var m = DungeonCityVisuals.CreateTexturedMaterial(textureName, tiling);
         if (m != null) go.GetComponent<Renderer>().material = m;
         return go;
     }
 
+    // Wie PartTex, aber mit Farb-Fallback: Fehlt die Textur, nimmt
+    // es die bisherige dunkle Farbe statt des weissen Materials, das
+    // CreateTexturedMaterial bei fehlender Textur liefert (weisser
+    // Klotz). Kein Fehler, kein Log-Spam über die Warnung hinaus.
+    static GameObject PartTexOrColor(Transform parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, string textureName, Vector2 tiling, Color fallback, bool keepCollider)
+    {
+        if (DungeonCityVisuals.LoadTexture(textureName) == null)
+            return Part(parent, type, name, pos, scale, fallback, keepCollider);
+        return PartTex(parent, type, name, pos, scale, textureName, keepCollider, tiling);
+    }
+
     static void MeadowPatch(Transform parent, Vector3 pos, System.Random rng)
     {
-        // No more flat green circles: a meadow is dense real grass.
-        // Only a small dark soil patch underneath, then grass blades
-        // all over it (some with glowing tips).
+        // Kleine Wiese statt riesigem Fleck: nur noch 1,4 m Boden
+        // (vorher 2,6 m) mit kurzem, dichtem Gras darauf – dafür gibt
+        // es insgesamt viel mehr Grün über Tufts, Halme und Moos.
         Part(parent, PrimitiveType.Cylinder, "MeadowSoil", pos + new Vector3(0, 0.02f, 0),
-            new Vector3(2.6f, 0.04f, 2.6f), new Color(0.02f, 0.10f, 0.03f), false);
-        for (int i = 0; i < 10; i++)
+            new Vector3(1.4f, 0.04f, 1.4f), new Color(0.02f, 0.12f, 0.03f), false);
+        for (int i = 0; i < 8; i++)
         {
-            Vector3 p = pos + new Vector3((float)rng.NextDouble() * 3.4f - 1.7f, 0f,
-                (float)rng.NextDouble() * 3.4f - 1.7f);
+            Vector3 p = pos + new Vector3((float)rng.NextDouble() * 1.8f - 0.9f, 0f,
+                (float)rng.NextDouble() * 1.8f - 0.9f);
             GrassBlades(parent, p, rng);
         }
     }
@@ -359,7 +396,7 @@ public static class ReturnalBiome
             new Vector3(0.9f * s, 0.6f * s, 0.9f * s), new Color(0.03f, 0.22f, 0.14f), false);
         Part(parent, PrimitiveType.Sphere, "GlowBushLeaf3", pos + new Vector3(-0.5f * s, 0.75f * s, -0.3f * s),
             new Vector3(0.8f * s, 0.55f * s, 0.8f * s), leaf, false);
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
         for (int i = 0; i < 5; i++)
         {
             Vector3 off = new Vector3((float)rng.NextDouble() * 1.2f - 0.6f,
@@ -375,7 +412,7 @@ public static class ReturnalBiome
         float s = 0.7f + (float)rng.NextDouble() * 0.7f;
         Part(parent, PrimitiveType.Cylinder, "MushroomStem", pos + new Vector3(0, 0.25f * s, 0),
             new Vector3(0.18f * s, 0.5f * s, 0.18f * s), new Color(0.75f, 0.8f, 0.85f), false);
-        Color glowColor = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        Color glowColor = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
         Part(parent, PrimitiveType.Sphere, "MushroomCap", pos + new Vector3(0, 0.55f * s, 0),
             new Vector3(0.55f * s, 0.3f * s, 0.55f * s), glowColor, false, true);
     }
@@ -383,7 +420,7 @@ public static class ReturnalBiome
     static void AlienPod(Transform parent, Vector3 pos, System.Random rng)
     {
         // Glowing alien egg, half-buried in the ground.
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
         float s = 0.6f + (float)rng.NextDouble() * 0.5f;
         Part(parent, PrimitiveType.Sphere, "AlienPod", pos + new Vector3(0, 0.35f * s, 0),
             new Vector3(0.8f * s, 1f * s, 0.8f * s), glow, false, true);
@@ -392,7 +429,8 @@ public static class ReturnalBiome
     static void Crystal(Transform parent, Vector3 pos, System.Random rng)
     {
         // Jagged glowing crystal shard sticking out of the ground.
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.2f, 0.9f, 0.9f) : new Color(0.7f, 0.3f, 1f);
+        // Cyan oder grün – der lilafarbene Kristall ist raus.
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.2f, 0.9f, 0.9f) : new Color(0.25f, 0.95f, 0.45f);
         var c = Part(parent, PrimitiveType.Cube, "AlienCrystal", pos + new Vector3(0, 0.6f, 0),
             new Vector3(0.4f, 1.4f, 0.4f), glow, false, true);
         c.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 20f - 10f);
@@ -446,7 +484,7 @@ public static class ReturnalBiome
         Part(parent, PrimitiveType.Sphere, "FirTip", pos + new Vector3(0, h * 0.35f + 3.9f, 0),
             new Vector3(0.5f, 0.8f, 0.5f), dark, false);
         // A glowing orb in the branches (Returnal).
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
         Part(parent, PrimitiveType.Sphere, "FirGlow", pos + new Vector3(0.8f, h * 0.5f, 0.4f),
             new Vector3(0.35f, 0.35f, 0.35f), glow, false, true);
     }
@@ -486,7 +524,7 @@ public static class ReturnalBiome
                 new Vector3(0.06f, vh, 0.06f), new Color(0.05f, 0.3f, 0.1f), false);
         }
         // Glowing orbs in the canopy.
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
         Part(parent, PrimitiveType.Sphere, "JungleGlow1", pos + new Vector3(1.2f, h + 0.8f, 0.5f),
             new Vector3(0.35f, 0.35f, 0.35f), glow, false, true);
         Part(parent, PrimitiveType.Sphere, "JungleGlow2", pos + new Vector3(-1.1f, h + 1.2f, -0.6f),
@@ -495,21 +533,23 @@ public static class ReturnalBiome
 
     static void GrassBlades(Transform parent, Vector3 pos, System.Random rng)
     {
-        // Real grass blades with a glowing tip on some of them.
-        // More blades per cluster and taller, so the meadow is dense.
-        int blades = 7 + rng.Next(3);
+        // Kurze, flache Grashalme mit einer leuchtenden Spitze auf
+        // manchen: 0,15–0,4 m hoch statt 1,0–1,6 m – die alten hohen,
+        // dünnen Halme sahen von der Top-Down-Kamera aus wie grüne
+        // Pflöcke. Dafür mehr Halme pro Büschel: dichter Teppich.
+        int blades = 10 + rng.Next(3);
         for (int i = 0; i < blades; i++)
         {
             Vector3 off = new Vector3((float)rng.NextDouble() * 0.8f - 0.4f, 0, (float)rng.NextDouble() * 0.8f - 0.4f);
-            float bh = 1.0f + (float)rng.NextDouble() * 0.6f;
+            float bh = 0.15f + (float)rng.NextDouble() * 0.25f;
             var blade = Part(parent, PrimitiveType.Cylinder, "GrassBlade",
                 pos + off + new Vector3(0, bh * 0.5f, 0),
-                new Vector3(0.05f, bh, 0.05f), new Color(0.05f, 0.32f, 0.10f), false);
+                new Vector3(0.07f, bh, 0.07f), new Color(0.05f, 0.38f, 0.10f), false);
             blade.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, 0, (float)rng.NextDouble() * 20f - 10f);
             if (rng.NextDouble() < 0.35)
             {
-                // No turquoise any more: pink or warm amber only.
-                Color glow = rng.NextDouble() < 0.5f ? new Color(1f, 0.25f, 0.75f) : new Color(1f, 0.7f, 0.3f);
+                // Grün oder warmes Bernstein – kein Pink/Lila mehr.
+                Color glow = rng.NextDouble() < 0.5f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.7f, 0.3f);
                 Part(parent, PrimitiveType.Sphere, "GrassGlow",
                     pos + off + new Vector3(0, bh + 0.05f, 0),
                     new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
@@ -517,13 +557,16 @@ public static class ReturnalBiome
         }
     }
 
-    // Ponds: shallow water in two rooms. No collider, so the player
-    // wades straight through. Grass and meadow soil keep off them.
+    // Ponds: real animated water in three rooms, bigger than before.
+    // No collider, so the player wades straight through. Grass and
+    // meadow soil keep off them (NearPond). Das Schilf am Rand ist
+    // raus: 1,2–1,8 m hohe, 0,06 m dünne grüne Stangen sahen von oben
+    // aus wie Pflöcke – genau wie die alten Grashalme.
     static readonly Vector3[] PondCenters =
     {
-        new Vector3(44f, 0f, 44f), new Vector3(12f, 0f, 40f)
+        new Vector3(44f, 0f, 44f), new Vector3(12f, 0f, 40f), new Vector3(27f, 0f, 12f)
     };
-    static readonly float[] PondRadii = { 5f, 3.5f };
+    static readonly float[] PondRadii = { 6f, 4.5f, 4f };
 
     static bool NearPond(Vector3 p)
     {
@@ -538,32 +581,133 @@ public static class ReturnalBiome
         {
             Vector3 c = PondCenters[i];
             float r = PondRadii[i];
-            // Deep blue disc + lighter inner disc + sparkle dots.
+            // Dunkle Tiefe: etwas grösser als die Wasseroberfläche, so
+            // dass ein dunkler Rand als Ufer/Tiefe sichtbar bleibt.
             Part(parent, PrimitiveType.Cylinder, "Pond",
-                c + new Vector3(0, 0.04f, 0), new Vector3(r * 2f, 0.06f, r * 2f),
-                new Color(0.03f, 0.18f, 0.32f), false, true);
-            Part(parent, PrimitiveType.Cylinder, "PondLight",
-                c + new Vector3(0, 0.05f, 0), new Vector3(r * 1.4f, 0.06f, r * 1.4f),
-                new Color(0.08f, 0.35f, 0.55f), false, true);
-            for (int s = 0; s < 6; s++)
+                c + new Vector3(0, 0.04f, 0), new Vector3(r * 2.3f, 0.06f, r * 2.3f),
+                new Color(0.02f, 0.10f, 0.20f), false);
+            // Echte Wasseroberfläche: prozedurale Riffel-Textur auf
+            // einer dünnen Scheibe. WaterSurface scrollt die Textur,
+            // lässt die Scheibe pulsieren und schwanken – das Wasser
+            // lebt, statt eine flache Scheibe zu sein. URP-tauglich,
+            // keine neuen Assets, kein Collider.
+            var water = Part(parent, PrimitiveType.Cylinder, "PondWater",
+                c + new Vector3(0, 0.09f, 0), new Vector3(r * 2f, 0.04f, r * 2f),
+                Color.white, false);
+            var waterMat = WaterMaterial();
+            if (waterMat != null) water.GetComponent<Renderer>().material = waterMat;
+            water.AddComponent<WaterSurface>();
+            // Glitzerpunkte, die langsam um die Teichmitte kreisen
+            // (wandernde Lichtreflexionen).
+            for (int s = 0; s < 8; s++)
             {
-                Vector3 sp = c + new Vector3(((float)rng.NextDouble() - 0.5f) * r * 1.4f, 0,
-                    ((float)rng.NextDouble() - 0.5f) * r * 1.4f);
-                Part(parent, PrimitiveType.Cylinder, "PondSparkle",
-                    sp + new Vector3(0, 0.06f, 0), new Vector3(0.3f, 0.02f, 0.3f),
+                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+                float rr = r * (0.3f + (float)rng.NextDouble() * 0.6f);
+                var sp = Part(parent, PrimitiveType.Cylinder, "PondSparkle",
+                    c + new Vector3(Mathf.Cos(a) * rr, 0.1f, Mathf.Sin(a) * rr),
+                    new Vector3(0.3f, 0.02f, 0.3f),
                     new Color(0.4f, 0.7f, 0.9f), false, true);
-            }
-            // Reeds around the edge.
-            for (int rd = 0; rd < 8; rd++)
-            {
-                float a = (float)rd / 8f * Mathf.PI * 2f + (float)rng.NextDouble() * 0.5f;
-                Vector3 rp = c + new Vector3(Mathf.Cos(a) * (r + 0.3f), 0, Mathf.Sin(a) * (r + 0.3f));
-                float rh = 1.2f + (float)rng.NextDouble() * 0.6f;
-                Part(parent, PrimitiveType.Cylinder, "Reed",
-                    rp + new Vector3(0, rh * 0.5f, 0), new Vector3(0.06f, rh, 0.06f),
-                    new Color(0.06f, 0.35f, 0.12f), false);
+                var drift = sp.AddComponent<WaterSparkle>();
+                drift.center = c;
+                drift.radius = rr;
+                drift.angle = a;
+                drift.speed = 0.1f + (float)rng.NextDouble() * 0.15f;
+                drift.height = 0.1f;
             }
         }
+    }
+
+    // Prozedurale Wasser-Textur (Ringe + Flecken, einmal erzeugt, dann
+    // wiederverwendet): tiefes Blau mit helleren Riffel-Ringen, so dass
+    // das Scrollen im WaterSurface sichtbar ist.
+    static Texture2D waterTexture;
+    static Texture2D WaterTexture()
+    {
+        if (waterTexture != null) return waterTexture;
+        int s = 256;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+        var trng = new System.Random(777);
+        float[] blobAng = new float[5];
+        float[] blobRad = new float[5];
+        for (int i = 0; i < 5; i++)
+        {
+            blobAng[i] = (float)trng.NextDouble() * Mathf.PI * 2f;
+            blobRad[i] = 0.25f + (float)trng.NextDouble() * 0.55f;
+        }
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float dx = x / (float)(s - 1) * 2f - 1f;
+                float dy = y / (float)(s - 1) * 2f - 1f;
+                float r = Mathf.Sqrt(dx * dx + dy * dy);
+                if (r > 1f) r = 1f;
+                float rings = 0.5f + 0.5f * Mathf.Sin(r * 26f);
+                float ang = Mathf.Atan2(dy, dx);
+                float blobs = 0f;
+                for (int i = 0; i < 5; i++)
+                {
+                    float da = Mathf.Abs(Mathf.DeltaAngle(ang * Mathf.Rad2Deg, blobAng[i] * Mathf.Rad2Deg)) / 180f;
+                    blobs += Mathf.Max(0f, 1f - da * 4f) * Mathf.Max(0f, 1f - Mathf.Abs(r - blobRad[i]) * 6f);
+                }
+                float b = 0.35f + 0.4f * rings + 0.3f * Mathf.Min(1f, blobs);
+                float edge = 0.55f + 0.45f * (1f - Mathf.SmoothStep(0.8f, 1f, r));
+                tex.SetPixel(x, y, new Color(
+                    (0.10f + 0.10f * b) * edge,
+                    (0.35f + 0.30f * b) * edge,
+                    (0.65f + 0.25f * b) * edge));
+            }
+        tex.Apply();
+        waterTexture = tex;
+        return tex;
+    }
+
+    // URP-Lit-Material mit der Wasser-Textur. Fehlt etwas (kein
+    // Shader), gibt es null zurück – dann bleibt die weisse Scheibe
+    // aus Part() stehen, aber das Spiel läuft weiter.
+    static Material WaterMaterial()
+    {
+        var mat = DungeonCityVisuals.CreateMaterial(Color.white);
+        if (mat == null) return null;
+        var tex = WaterTexture();
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+        return mat;
+    }
+
+    // Steine auf dem Boden: graue Felsen/Kiesel, vor allem an den
+    // Rändern (wie die Bäume) und verstreut zwischen den Wiesen.
+    // Kein Collider – sie blockieren weder Spieler noch Gegner noch
+    // Spawns. Spawn- und Sonderstellen bleiben frei.
+    static void Stones(Transform parent, ArenaRooms.Room[] rooms, System.Random rng)
+    {
+        foreach (var room in rooms)
+        {
+            if (!room.valid) continue;
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 p = TreePointNearWall(room, rng);
+                if (NearPond(p)) continue;
+                Stone(parent, p, rng);
+            }
+        }
+        for (int i = 0; i < 50; i++)
+        {
+            Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f, 2f + (float)rng.NextDouble() * 52f);
+            if (NearSpecial(p) || NearPond(p)) continue;
+            Stone(parent, p, rng);
+        }
+    }
+
+    static void Stone(Transform parent, Vector3 pos, System.Random rng)
+    {
+        float s = 0.3f + (float)rng.NextDouble() * 0.9f;
+        float g = 0.22f + (float)rng.NextDouble() * 0.2f;
+        var stone = Part(parent, PrimitiveType.Sphere, "GroundStone",
+            pos + new Vector3(0, 0.12f * s, 0),
+            new Vector3(s, s * 0.55f, s * (0.8f + (float)rng.NextDouble() * 0.4f)),
+            new Color(g, g * 0.95f, g * 0.9f), false);
+        stone.transform.localRotation = Quaternion.Euler(
+            (float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 20f - 10f);
     }
 
     static void Fireflies(Transform parent, System.Random rng)
@@ -575,8 +719,8 @@ public static class ReturnalBiome
                 1f + (float)rng.NextDouble() * 2.5f,
                 1f + (float)rng.NextDouble() * 54f);
             double roll = rng.NextDouble();
-            // No turquoise any more: pink or warm amber only.
-            Color glow = roll < 0.5 ? new Color(1f, 0.25f, 0.75f)
+            // Grün oder warmes Bernstein – kein Pink/Lila mehr.
+            Color glow = roll < 0.5 ? new Color(0.3f, 1f, 0.45f)
                 : new Color(1f, 0.85f, 0.4f);
             var mote = Part(parent, PrimitiveType.Sphere, "Firefly",
                 p, new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
@@ -589,15 +733,17 @@ public static class ReturnalBiome
     static void MossPatches(Transform parent, System.Random rng)
     {
         // Dark moss patches lying flat on the floor, between the grass.
-        for (int i = 0; i < 30; i++)
+        // Doppelt so viele und satter grün, damit der Boden überall
+        // grün wirkt und keine kahlen Stellen bleiben.
+        for (int i = 0; i < 60; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
             if (NearSpecial(p) || NearPond(p)) continue;
-            float d = 1.6f + (float)rng.NextDouble() * 1.6f;
+            float d = 1.6f + (float)rng.NextDouble() * 2f;
             Part(parent, PrimitiveType.Cylinder, "MossPatch",
                 p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),
-                new Color(0.04f, 0.14f, 0.06f), false);
+                new Color(0.05f, 0.22f, 0.08f), false);
         }
     }
 
@@ -609,8 +755,8 @@ public static class ReturnalBiome
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
             if (NearSpecial(p) || NearPond(p)) continue;
-            // No turquoise any more: pink or warm amber only.
-            Color glow = rng.NextDouble() < 0.5f ? new Color(1f, 0.25f, 0.75f) : new Color(1f, 0.7f, 0.3f);
+            // Grün oder warmes Bernstein – kein Pink/Lila mehr.
+            Color glow = rng.NextDouble() < 0.5f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.7f, 0.3f);
             float len = 2f + (float)rng.NextDouble() * 1.5f;
             var rune = Part(parent, PrimitiveType.Cube, "GlowRune",
                 p + new Vector3(0, 0.04f, 0), new Vector3(len, 0.05f, 0.16f), glow, false, true);
@@ -681,18 +827,23 @@ public static class ReturnalBiome
         Transform t = house.transform;
 
         // 4 walls (7 x 5 m) with a 2 m door gap on the front side.
+        // Die Wände hatten gar keine Textur – nur flaches Dunkelgrau,
+        // also kahle Klötze. Jetzt Janis' Gebäude-Fassade drauf
+        // (mit Tiling, sonst wird sie über 7 m gestreckt). Fehlt die
+        // Textur, bleibt das bisherige Dunkelgrau, kein weisser Klotz.
         float w = 7f, d = 5f, h = 2.6f, th = 0.4f;
-        Part(t, PrimitiveType.Cube, "HouseWallBack", new Vector3(0, h * 0.5f, -d * 0.5f), new Vector3(w, h, th), new Color(0.16f, 0.14f, 0.16f), true);
-        Part(t, PrimitiveType.Cube, "HouseWallLeft", new Vector3(-w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), new Color(0.16f, 0.14f, 0.16f), true);
-        Part(t, PrimitiveType.Cube, "HouseWallRight", new Vector3(w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), new Color(0.16f, 0.14f, 0.16f), true);
-        Part(t, PrimitiveType.Cube, "HouseWallFrontL", new Vector3(-2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), new Color(0.16f, 0.14f, 0.16f), true);
-        Part(t, PrimitiveType.Cube, "HouseWallFrontR", new Vector3(2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), new Color(0.16f, 0.14f, 0.16f), true);
+        Color houseGrey = new Color(0.16f, 0.14f, 0.16f);
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallBack", new Vector3(0, h * 0.5f, -d * 0.5f), new Vector3(w, h, th), "building_facade", new Vector2(2f, 1f), houseGrey, true);
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallLeft", new Vector3(-w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), "building_facade", new Vector2(2f, 1f), houseGrey, true);
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallRight", new Vector3(w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), "building_facade", new Vector2(2f, 1f), houseGrey, true);
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontL", new Vector3(-2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), "building_facade", new Vector2(1f, 1f), houseGrey, true);
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontR", new Vector3(2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), "building_facade", new Vector2(1f, 1f), houseGrey, true);
         // Tilted broken roof slab.
         var roof = Part(t, PrimitiveType.Cube, "HouseRoof", new Vector3(0.4f, h + 0.25f, 0), new Vector3(w + 0.6f, 0.25f, d + 0.6f), new Color(0.1f, 0.09f, 0.12f), true);
         roof.transform.localRotation = Quaternion.Euler(0, 0, 10f);
         // Glowing window slits.
         Part(t, PrimitiveType.Cube, "HouseWindow", new Vector3(-1.2f, 1.6f, -d * 0.5f - 0.05f), new Vector3(1f, 0.5f, 0.1f), new Color(0.1f, 0.95f, 1f), false, true);
-        Part(t, PrimitiveType.Cube, "HouseWindow2", new Vector3(1.4f, 1.6f, -d * 0.5f - 0.05f), new Vector3(1f, 0.5f, 0.1f), new Color(1f, 0.25f, 0.75f), false, true);
+        Part(t, PrimitiveType.Cube, "HouseWindow2", new Vector3(1.4f, 1.6f, -d * 0.5f - 0.05f), new Vector3(1f, 0.5f, 0.1f), new Color(0.3f, 1f, 0.45f), false, true);
     }
 
     static void Playground(Transform parent, Vector3 center, System.Random rng)
@@ -710,7 +861,7 @@ public static class ReturnalBiome
         var bar = Part(t, PrimitiveType.Cylinder, "SwingBar", new Vector3(0, 2.5f, 0), new Vector3(0.22f, 4.4f, 0.22f), rust, false);
         bar.transform.localRotation = Quaternion.Euler(0, 0, 90f);
         Part(t, PrimitiveType.Cube, "SwingSeat1", new Vector3(-1f, 1f, 0), new Vector3(0.7f, 0.08f, 0.4f), new Color(0.1f, 0.95f, 1f), false, true);
-        Part(t, PrimitiveType.Cube, "SwingSeat2", new Vector3(1f, 0.7f, 0.3f), new Vector3(0.7f, 0.08f, 0.4f), new Color(1f, 0.25f, 0.75f), false, true);
+        Part(t, PrimitiveType.Cube, "SwingSeat2", new Vector3(1f, 0.7f, 0.3f), new Vector3(0.7f, 0.08f, 0.4f), new Color(0.3f, 1f, 0.45f), false, true);
 
         // Broken slide: slanted slab + small ladder.
         var slide = Part(t, PrimitiveType.Cube, "Slide", new Vector3(4.5f, 1.1f, 1.5f), new Vector3(0.9f, 0.15f, 3.4f), new Color(0.5f, 0.2f, 0.08f), true);
@@ -729,7 +880,7 @@ public static class ReturnalBiome
         // Body + cabin + 4 wheels. The body keeps its collider (obstacle).
         Part(t, PrimitiveType.Cube, "CarBody", new Vector3(0, 0.55f, 0), new Vector3(4.2f, 0.9f, 1.9f), bodyColor, true);
         Part(t, PrimitiveType.Cube, "CarCabin", new Vector3(-0.3f, 1.3f, 0), new Vector3(2.2f, 0.75f, 1.7f), new Color(0.05f, 0.06f, 0.08f), false);
-        Part(t, PrimitiveType.Cube, "CarLight", new Vector3(2.12f, 0.7f, 0), new Vector3(0.08f, 0.25f, 1.4f), new Color(1f, 0.25f, 0.75f), false, true);
+        Part(t, PrimitiveType.Cube, "CarLight", new Vector3(2.12f, 0.7f, 0), new Vector3(0.08f, 0.25f, 1.4f), new Color(0.9f, 0.15f, 0.1f), false, true);
         for (int i = 0; i < 4; i++)
         {
             float x = i < 2 ? -1.4f : 1.4f;
@@ -770,5 +921,60 @@ public class FireflyDrift : MonoBehaviour
             Mathf.Sin(t * 0.7f) * 0.6f,
             Mathf.Sin(t * 1.1f) * 0.35f,
             Mathf.Cos(t * 0.9f) * 0.6f);
+    }
+}
+
+// Animierte Wasseroberfläche (Teich): Die Riffel-Textur scrollt
+// langsam über die Scheibe, die Scheibe pulsiert und schwankt
+// leicht – das Wasser lebt, statt eine flache Scheibe zu sein.
+// Läuft über den Renderer, also kein Sprite (Sprites aus
+// Sprite.Create gehen beim Speichern der Szene verloren).
+// Wie FireflyDrift/FaceCameraY hängt FloorController das Skript
+// zur Laufzeit wieder an, falls die Referenz stale wird.
+public class WaterSurface : MonoBehaviour
+{
+    public float scrollX = 0.02f;
+    public float scrollY = 0.013f;
+    public float pulse = 0.02f;
+    public float pulseSpeed = 0.5f;
+    public float bob = 0.012f;
+    Material mat;
+    Vector3 baseScale;
+    float baseY;
+    float t;
+    void Start()
+    {
+        var r = GetComponent<Renderer>();
+        if (r != null) mat = r.material;
+        baseScale = transform.localScale;
+        baseY = transform.localPosition.y;
+    }
+    void Update()
+    {
+        t += Time.deltaTime;
+        if (mat != null)
+            mat.mainTextureOffset += new Vector2(scrollX, scrollY) * Time.deltaTime;
+        float s = 1f + Mathf.Sin(t * pulseSpeed * 6.28f) * pulse;
+        transform.localScale = baseScale * s;
+        transform.localPosition = new Vector3(transform.localPosition.x,
+            baseY + Mathf.Sin(t * pulseSpeed * 6.28f + 1f) * bob,
+            transform.localPosition.z);
+    }
+}
+
+// Glitzerpunkt auf dem Wasser: kreist langsam um die Teichmitte,
+// wie eine wandernde Lichtreflexion. center/radius/height sind
+// lokale Koordinaten im Level-Root (wie bei Water() gesetzt).
+public class WaterSparkle : MonoBehaviour
+{
+    public Vector3 center;
+    public float radius = 1f;
+    public float angle;
+    public float speed = 0.15f;
+    public float height = 0.1f;
+    void Update()
+    {
+        angle += speed * Time.deltaTime;
+        transform.localPosition = center + new Vector3(Mathf.Cos(angle) * radius, height, Mathf.Sin(angle) * radius);
     }
 }

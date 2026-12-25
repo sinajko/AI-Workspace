@@ -33,17 +33,22 @@ public class ThemeProfile
         // Diablo-style dark stone floor: the texture is darkened (material
         // color multiplies the texture) and varied per tile, so the floor
         // does not look like one big repeated picture.
+        // Boden grüner tönen – aber nur, wenn der Boden die dunkle
+        // Stein-Textur trägt. Bei Fire/Boss (floor_blood) bleibt das
+        // Blut rot, sonst würde es grün werden. Auf Floor 1 (Fire)
+        // kommt das Grün von Gras und Moos, nicht vom Boden.
+        bool greenGround = groundTex == "ground_dark";
         p.groundMat = DungeonCityVisuals.CreateTexturedMaterial(groundTex);
-        if (p.groundMat != null) p.groundMat.color = new Color(0.55f, 0.55f, 0.55f);
+        if (p.groundMat != null) p.groundMat.color = greenGround ? new Color(0.45f, 0.62f, 0.45f) : new Color(0.55f, 0.55f, 0.55f);
         p.groundMatDark = DungeonCityVisuals.CreateTexturedMaterial(groundTex);
-        if (p.groundMatDark != null) p.groundMatDark.color = new Color(0.32f, 0.32f, 0.32f);
+        if (p.groundMatDark != null) p.groundMatDark.color = greenGround ? new Color(0.26f, 0.40f, 0.26f) : new Color(0.32f, 0.32f, 0.32f);
         p.groundMatBlood = DungeonCityVisuals.CreateTexturedMaterial("floor_blood");
         if (p.groundMatBlood != null) p.groundMatBlood.color = new Color(0.5f, 0.5f, 0.5f);
         // No glowing neon tiles any more (Janis: the turquoise has to go).
         // The floor is covered in grass instead, so the stone texture
         // barely shows. A few lighter stone tiles break the monotony.
         p.groundMatStone = DungeonCityVisuals.CreateTexturedMaterial("floor_stone");
-        if (p.groundMatStone != null) p.groundMatStone.color = new Color(0.6f, 0.6f, 0.6f);
+        if (p.groundMatStone != null) p.groundMatStone.color = greenGround ? new Color(0.50f, 0.66f, 0.50f) : new Color(0.6f, 0.6f, 0.6f);
         return p;
     }
     public void Apply(){ RenderSettings.fog=true; RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=fogDensity; RenderSettings.fogColor=fogColor; RenderSettings.ambientLight=ambient; }

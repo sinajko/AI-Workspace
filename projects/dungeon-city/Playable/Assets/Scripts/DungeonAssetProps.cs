@@ -59,8 +59,9 @@ public static class DungeonAssetProps
     public const string ShelfPrefab       = LiteDungeonRoot + "Prefabs/Shelf_Framed.prefab";
     public const string FlagPrefab        = LiteDungeonRoot + "Prefabs/Flag.004.prefab";
 
-    // Idyllic-Bäume (grün passend zur dunklen Wiese, lila als seltener
-    // Alien-Akzent). Alle mit LODs und Stamm-Collider, ca. 7 m hoch.
+    // Idyllic-Bäume, nur grün: Der lilafarbene Broadleaf-Baum
+    // (seltener Alien-Akzent) ist raus – Janis will kein Lila mehr.
+    // Alle mit LODs und Stamm-Collider, ca. 7 m hoch.
     public static readonly string[] TreePrefabs =
     {
         IdyllicRoot + "BroadleafTree_01_Green.prefab",
@@ -69,7 +70,6 @@ public static class DungeonAssetProps
         IdyllicRoot + "BroadleafTree_04_Green.prefab",
         IdyllicRoot + "BroadleafTree_05_Green.prefab",
         IdyllicRoot + "WillowTree_01_Green.prefab",
-        IdyllicRoot + "BroadleafTree_01_Purple.prefab",
     };
 
     // Höhe, auf der der Gridness-Truhen-Deckel über dem Unterteil
