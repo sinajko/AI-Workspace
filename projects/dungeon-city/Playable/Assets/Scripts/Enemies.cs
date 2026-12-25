@@ -30,6 +30,7 @@ public class EnemyAI : MonoBehaviour
     private float nextTouchDamageTime;
     private Transform wanderPoint;
     private float nextWanderTime;
+    private float nextGrowlTime;
 
     private void Awake()
     {
@@ -72,6 +73,13 @@ public class EnemyAI : MonoBehaviour
         Vector3 delta = player.position - transform.position;
         delta.y = 0f;
         float distSq = delta.sqrMagnitude;
+
+        // Enemies growl every few seconds when the player is near.
+        if (Time.time >= nextGrowlTime)
+        {
+            nextGrowlTime = Time.time + Random.Range(3f, 7f);
+            if (distSq < 18f * 18f) DungeonAudio.PlayGrowl();
+        }
 
         // Aggro only when the player comes close; stay aggroed until he
         // gets far away again. Not aggroed: wander in the room, ignore him.

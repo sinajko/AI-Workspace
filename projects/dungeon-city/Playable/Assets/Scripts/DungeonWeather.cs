@@ -103,7 +103,49 @@ public class DungeonWeather : MonoBehaviour
     void Strike()
     {
         flash = 1f;
+        SpawnBolt();
         DungeonAudio.PlayThunder();
+    }
+
+    // A visible lightning bolt that strikes the ground 6-15 m from the
+    // player: jagged segments from the sky + a scorch mark where it hit.
+    void SpawnBolt()
+    {
+        if (player == null) return;
+        Vector2 off = Random.insideUnitCircle.normalized * Random.Range(6f, 15f);
+        Vector3 ground = player.position + new Vector3(off.x, 0f, off.y);
+        Vector3 top = ground + Vector3.up * 18f;
+        var bolt = new GameObject("LightningBolt");
+        Vector3 prev = top;
+        int segments = 7;
+        for (int i = 1; i <= segments; i++)
+        {
+            float f = (float)i / segments;
+            Vector3 p = Vector3.Lerp(top, ground, f);
+            if (i < segments)
+            {
+                p.x += Random.Range(-1.2f, 1.2f);
+                p.z += Random.Range(-1.2f, 1.2f);
+            }
+            Vector3 mid = (prev + p) * 0.5f;
+            float len = Vector3.Distance(prev, p);
+            var seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            seg.transform.SetParent(bolt.transform, false);
+            seg.transform.position = mid;
+            seg.transform.localScale = new Vector3(0.1f, len, 0.1f);
+            seg.transform.rotation = Quaternion.FromToRotation(Vector3.up, (p - prev).normalized);
+            seg.GetComponent<Renderer>().material = DungeonCityVisuals.CreateMaterial(new Color(0.85f, 0.95f, 1f), true);
+            Object.Destroy(seg.GetComponent<Collider>());
+            prev = p;
+        }
+        Object.Destroy(bolt, 0.22f);
+        var scorch = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        scorch.name = "LightningScorch";
+        scorch.transform.position = ground + Vector3.up * 0.03f;
+        scorch.transform.localScale = new Vector3(1.6f, 0.04f, 1.6f);
+        scorch.GetComponent<Renderer>().material = DungeonCityVisuals.CreateMaterial(new Color(0.01f, 0.01f, 0.01f));
+        Object.Destroy(scorch.GetComponent<Collider>());
+        Object.Destroy(scorch, 6f);
     }
 
     void OnGUI()

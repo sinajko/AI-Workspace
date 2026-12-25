@@ -44,6 +44,11 @@ public class DungeonAudio : MonoBehaviour
     public static void PlayLevelUp() { PlayClip(GetOrBuild("levelup", () => Arpeggio(new float[] { 523f, 659f, 784f, 1046f }, 0.13f))); }
     public static void PlayPortal() { PlayClip(GetOrBuild("portal", () => Shimmer())); }
     public static void PlayThunder() { PlayClip(GetOrBuild("thunder", () => Thunder())); }
+    public static void PlayGrowl()
+    {
+        int v = Random.Range(0, 3);
+        PlayClip(GetOrBuild("growl" + v, () => Growl(v)));
+    }
 
     public static void PlayPickup(PickupKind kind)
     {
@@ -210,49 +215,84 @@ public class DungeonAudio : MonoBehaviour
     // Every LFO completes whole cycles in 32 s, so the loop is seamless.
     static float[] BuildMusic()
     {
-        const float dur = 32f;
+        // Dark and nasty: 48 s loop. Deep A1 drone + tritone Eb2 + sub
+        // bass, cold wind, a slow heavy heartbeat, sparse dark bells
+        // (minor 2nd + tritone) and a dissonant cluster swell.
+        const float dur = 48f;
         int n = Mathf.RoundToInt(dur * SampleRate);
         var data = new float[n];
-        // Drone: C2 + detuned C2 (slow beating) + C3 + Db3 + Gb2.
-        float[] drone = { 65.41f, 65.41f * 1.006f, 130.81f, 138.59f, 92.5f };
-        float[] droneAmp = { 0.5f, 0.3f, 0.2f, 0.1f, 0.07f };
-        float[] pluckNotes = { 523.25f, 622.25f, 739.99f, 466.16f };
+        float[] drone = { 55f, 55f * 1.007f, 77.78f, 82.41f, 27.5f };
+        float[] droneAmp = { 0.55f, 0.32f, 0.24f, 0.12f, 0.4f };
+        float[] bellNotes = { 440f, 466.16f, 622.25f, 415.3f };
+        System.Random rng = new System.Random(777);
+        float wind = 0f;
         for (int i = 0; i < n; i++)
         {
             float t = (float)i / SampleRate;
-            // One slow swell per loop + 4 tremolo cycles.
-            float swell = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * t / 32f - Mathf.PI * 0.5f);
-            float tremolo = 0.8f + 0.2f * Mathf.Sin(2f * Mathf.PI * 0.125f * t);
+            // One slow swell per loop + slow tremolo.
+            float swell = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * t / 48f - Mathf.PI * 0.5f);
+            float tremolo = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 0.09f * t);
             float s = 0f;
             for (int k = 0; k < drone.Length; k++)
                 s += droneAmp[k] * Mathf.Sin(2f * Mathf.PI * drone[k] * t);
             s *= swell * tremolo * 0.55f;
-            // Heartbeat: two low thumps (lub-dub) every 4 s.
-            float beatPhase = t % 4f;
-            if (beatPhase < 0.35f)
-                s += Mathf.Sin(2f * Mathf.PI * 55f * t) * Mathf.Exp(-beatPhase * 14f) * 0.5f;
-            else if (beatPhase >= 0.5f && beatPhase < 0.8f)
-                s += Mathf.Sin(2f * Mathf.PI * 55f * t) * Mathf.Exp(-(beatPhase - 0.5f) * 14f) * 0.32f;
-            // Sparse pluck: one note per 8 s slot, long decay + echo.
-            int slot = (int)(t / 8f) % pluckNotes.Length;
-            float slotT = t - Mathf.Floor(t / 8f) * 8f;
-            float pluckEnv = Mathf.Exp(-slotT * 0.9f);
-            s += Mathf.Sin(2f * Mathf.PI * pluckNotes[slot] * t) * pluckEnv * 0.11f;
-            // Echo repeat 0.45 s later, half as loud.
-            float echoT = slotT - 0.45f;
+            // Cold wind: smoothed noise, very quiet.
+            wind += (((float)rng.NextDouble() * 2f - 1f) - wind) * 0.02f;
+            s += wind * 0.05f * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * t / 17f));
+            // Heartbeat: two deep thumps every 5 s.
+            float beatPhase = t % 5f;
+            if (beatPhase < 0.4f)
+                s += Mathf.Sin(2f * Mathf.PI * 48f * t) * Mathf.Exp(-beatPhase * 12f) * 0.55f;
+            else if (beatPhase >= 0.6f && beatPhase < 0.95f)
+                s += Mathf.Sin(2f * Mathf.PI * 48f * t) * Mathf.Exp(-(beatPhase - 0.6f) * 12f) * 0.35f;
+            // Dark bell: one note per 12 s slot, long decay + echo.
+            int slot = (int)(t / 12f) % bellNotes.Length;
+            float slotT = t - Mathf.Floor(t / 12f) * 12f;
+            float bellEnv = Mathf.Exp(-slotT * 0.7f);
+            s += Mathf.Sin(2f * Mathf.PI * bellNotes[slot] * t) * bellEnv * 0.1f;
+            float echoT = slotT - 0.6f;
             if (echoT > 0f)
-                s += Mathf.Sin(2f * Mathf.PI * pluckNotes[slot] * t) * Mathf.Exp(-echoT * 0.9f) * 0.05f;
-            // Dissonant swell around 16 s: C + Db + Gb cluster, 8 s long.
-            float swellPhase = (t - 12f) / 8f;
+                s += Mathf.Sin(2f * Mathf.PI * bellNotes[slot] * t) * Mathf.Exp(-echoT * 0.7f) * 0.045f;
+            // Dissonant cluster swell around 24 s: A1 + Bb1 + Eb2, 12 s long.
+            float swellPhase = (t - 18f) / 12f;
             if (swellPhase > 0f && swellPhase < 1f)
             {
                 float env = Mathf.Sin(Mathf.PI * swellPhase);
                 env *= env;
-                s += (Mathf.Sin(2f * Mathf.PI * 65.41f * t)
-                    + Mathf.Sin(2f * Mathf.PI * 138.59f * t) * 0.8f
-                    + Mathf.Sin(2f * Mathf.PI * 92.5f * t) * 0.6f) * env * 0.09f;
+                s += (Mathf.Sin(2f * Mathf.PI * 55f * t)
+                    + Mathf.Sin(2f * Mathf.PI * 58.27f * t) * 0.9f
+                    + Mathf.Sin(2f * Mathf.PI * 77.78f * t) * 0.7f) * env * 0.12f;
             }
+            // High eerie shimmer, barely audible, fading in and out.
+            float shimmerEnv = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * t / 24f);
+            s += (Mathf.Sin(2f * Mathf.PI * 1760f * t) + Mathf.Sin(2f * Mathf.PI * 1864f * t))
+                * shimmerEnv * 0.012f;
             data[i] = s;
+        }
+        return data;
+    }
+
+    // Enemy growl: low falling saw-ish rumble with tremolo + noise.
+    // 3 variants so it does not sound the same every time.
+    static float[] Growl(int variant)
+    {
+        float baseFreq = 60f + variant * 15f;
+        int n = Mathf.RoundToInt(0.9f * SampleRate);
+        float[] data = new float[n];
+        System.Random rng = new System.Random(900 + variant);
+        float noise = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / SampleRate;
+            float f = baseFreq * (1f - 0.35f * t / 0.9f);
+            float trem = 0.6f + 0.4f * Mathf.Sin(2f * Mathf.PI * 9f * t);
+            float env = Mathf.Exp(-t * 2.2f) * (t < 0.08f ? t / 0.08f : 1f);
+            noise += (((float)rng.NextDouble() * 2f - 1f) - noise) * 0.15f;
+            float s = Mathf.Sin(2f * Mathf.PI * f * t) * 0.6f
+                + Mathf.Sin(2f * Mathf.PI * f * 1.5f * t) * 0.35f
+                + Mathf.Sin(2f * Mathf.PI * f * 2f * t) * 0.2f
+                + noise * 0.5f;
+            data[i] = s * trem * env * 0.7f;
         }
         return data;
     }

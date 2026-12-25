@@ -396,34 +396,75 @@ public static class ReturnalBiome
 
     static void Tree(Transform parent, Vector3 pos, System.Random rng)
     {
-        float h = 3.2f + (float)rng.NextDouble() * 1.6f;
-        // Real tree: bark trunk with branches + layered pine-like canopy,
-        // not one round blob. Glowing orbs hang in the canopy (Returnal).
-        var trunk = Part(parent, PrimitiveType.Cylinder, "TreeTrunk", pos + new Vector3(0, h * 0.5f, 0),
-            new Vector3(0.55f, h, 0.55f), new Color(0.10f, 0.07f, 0.05f), true);
-        trunk.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 6f - 3f, 0, (float)rng.NextDouble() * 6f - 3f);
-        for (int i = 0; i < 3; i++)
+        // 60% fir (Tanne), 40% jungle tree - real trees, not blobs.
+        if (rng.NextDouble() < 0.6) FirTree(parent, pos, rng);
+        else JungleTree(parent, pos, rng);
+    }
+
+    static void FirTree(Transform parent, Vector3 pos, System.Random rng)
+    {
+        float h = 4.5f + (float)rng.NextDouble() * 2f;
+        // Thin bark trunk.
+        Part(parent, PrimitiveType.Cylinder, "FirTrunk", pos + new Vector3(0, h * 0.25f, 0),
+            new Vector3(0.3f, h * 0.5f, 0.3f), new Color(0.12f, 0.08f, 0.05f), true);
+        // Pine silhouette: 4 tiers, wide at the bottom, sharp at the top.
+        Color dark = new Color(0.01f, 0.16f, 0.05f);
+        Color mid = new Color(0.02f, 0.22f, 0.07f);
+        float[] tierW = { 3.2f, 2.5f, 1.8f, 1.1f };
+        float[] tierH = { 1.2f, 1.1f, 1.0f, 0.9f };
+        for (int i = 0; i < 4; i++)
+        {
+            float y = h * 0.35f + i * 0.9f;
+            Part(parent, PrimitiveType.Sphere, "FirTier" + i, pos + new Vector3(0, y, 0),
+                new Vector3(tierW[i], tierH[i], tierW[i]), i % 2 == 0 ? dark : mid, false);
+        }
+        Part(parent, PrimitiveType.Sphere, "FirTip", pos + new Vector3(0, h * 0.35f + 3.9f, 0),
+            new Vector3(0.5f, 0.8f, 0.5f), dark, false);
+        // A glowing orb in the branches (Returnal).
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        Part(parent, PrimitiveType.Sphere, "FirGlow", pos + new Vector3(0.8f, h * 0.5f, 0.4f),
+            new Vector3(0.35f, 0.35f, 0.35f), glow, false, true);
+    }
+
+    static void JungleTree(Transform parent, Vector3 pos, System.Random rng)
+    {
+        float h = 6f + (float)rng.NextDouble() * 2f;
+        // Tall trunk, slightly leaning, with 2 side branches at the top.
+        var trunk = Part(parent, PrimitiveType.Cylinder, "JungleTrunk", pos + new Vector3(0, h * 0.5f, 0),
+            new Vector3(0.5f, h, 0.5f), new Color(0.14f, 0.09f, 0.05f), true);
+        trunk.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 4f - 2f, 0, (float)rng.NextDouble() * 4f - 2f);
+        for (int i = 0; i < 2; i++)
         {
             float a = (float)rng.NextDouble() * 360f;
-            var br = Part(parent, PrimitiveType.Cylinder, "TreeBranch",
-                pos + new Vector3(Mathf.Cos(a * Mathf.Deg2Rad) * 0.7f, h * (0.62f + i * 0.12f), Mathf.Sin(a * Mathf.Deg2Rad) * 0.7f),
-                new Vector3(0.22f, 1.6f, 0.22f), new Color(0.09f, 0.06f, 0.05f), false);
-            br.transform.localRotation = Quaternion.Euler(45f, a, 0);
+            var br = Part(parent, PrimitiveType.Cylinder, "JungleBranch",
+                pos + new Vector3(Mathf.Cos(a * Mathf.Deg2Rad) * 1.2f, h * 0.85f, Mathf.Sin(a * Mathf.Deg2Rad) * 1.2f),
+                new Vector3(0.25f, 2.2f, 0.25f), new Color(0.12f, 0.08f, 0.05f), false);
+            br.transform.localRotation = Quaternion.Euler(40f, a, 0);
         }
-        // Layered canopy: three stacked, squashed foliage tiers.
-        Color leaf1 = new Color(0.02f, 0.20f, 0.22f);
-        Color leaf2 = new Color(0.03f, 0.28f, 0.18f);
-        Part(parent, PrimitiveType.Sphere, "TreeCanopy1", pos + new Vector3(0, h + 0.3f, 0),
-            new Vector3(2.8f, 1.1f, 2.8f), leaf1, false);
-        Part(parent, PrimitiveType.Sphere, "TreeCanopy2", pos + new Vector3(0.2f, h + 1.0f, -0.1f),
-            new Vector3(2.1f, 1.0f, 2.1f), leaf2, false);
-        Part(parent, PrimitiveType.Sphere, "TreeCanopy3", pos + new Vector3(-0.1f, h + 1.7f, 0.1f),
-            new Vector3(1.3f, 0.9f, 1.3f), leaf1, false);
+        // Big jungle canopy: large dark-green blobs.
+        Color leaf = new Color(0.02f, 0.25f, 0.08f);
+        Color leaf2 = new Color(0.03f, 0.32f, 0.1f);
+        Part(parent, PrimitiveType.Sphere, "JungleCanopy1", pos + new Vector3(0, h + 0.5f, 0),
+            new Vector3(4.2f, 1.6f, 4.2f), leaf, false);
+        Part(parent, PrimitiveType.Sphere, "JungleCanopy2", pos + new Vector3(1.4f, h + 1.2f, 0.6f),
+            new Vector3(2.8f, 1.3f, 2.8f), leaf2, false);
+        Part(parent, PrimitiveType.Sphere, "JungleCanopy3", pos + new Vector3(-1.3f, h + 1.1f, -0.7f),
+            new Vector3(2.6f, 1.2f, 2.6f), leaf2, false);
+        // Vines hanging from the canopy edge.
+        for (int i = 0; i < 5; i++)
+        {
+            float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+            float r = 1.6f + (float)rng.NextDouble() * 0.6f;
+            float vh = 1.5f + (float)rng.NextDouble() * 1.2f;
+            Part(parent, PrimitiveType.Cylinder, "JungleVine",
+                pos + new Vector3(Mathf.Cos(a) * r, h + 0.4f - vh * 0.5f, Mathf.Sin(a) * r),
+                new Vector3(0.06f, vh, 0.06f), new Color(0.05f, 0.3f, 0.1f), false);
+        }
         // Glowing orbs in the canopy.
         Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
-        Part(parent, PrimitiveType.Sphere, "TreeGlow1", pos + new Vector3(0.9f, h + 0.8f, 0.4f),
+        Part(parent, PrimitiveType.Sphere, "JungleGlow1", pos + new Vector3(1.2f, h + 0.8f, 0.5f),
             new Vector3(0.35f, 0.35f, 0.35f), glow, false, true);
-        Part(parent, PrimitiveType.Sphere, "TreeGlow2", pos + new Vector3(-0.8f, h + 1.3f, -0.5f),
+        Part(parent, PrimitiveType.Sphere, "JungleGlow2", pos + new Vector3(-1.1f, h + 1.2f, -0.6f),
             new Vector3(0.3f, 0.3f, 0.3f), glow, false, true);
     }
 
