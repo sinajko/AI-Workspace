@@ -60,11 +60,11 @@ public class BootstrapFull : MonoBehaviour
         var p = new GameObject("Player");
         p.tag = "Player";
         p.transform.position = new Vector3(0, 1, 0);
-        var body = HumanoidBuilder.Build("PlayerBody", 1.8f, new Color(0.15f, 0.55f, 0.85f), new Color(0.1f, 0.95f, 1f), 2, true);
+        var body = HumanoidBuilder.Build("PlayerBody", 2.2f, new Color(0.15f, 0.55f, 0.85f), new Color(0.1f, 0.95f, 1f), 2, true);
         body.transform.SetParent(p.transform, false);
         body.transform.localPosition = new Vector3(0, -1, 0);
         var cc = p.AddComponent<CharacterController>();
-        cc.height = 1.8f; cc.center = Vector3.zero; cc.radius = 0.4f;
+        cc.height = 2.2f; cc.center = Vector3.zero; cc.radius = 0.45f;
         var pc = p.AddComponent<PlayerController>(); pc.moveSpeed = moveSpeed;
         p.AddComponent<PlayerAim>();
 
@@ -81,7 +81,7 @@ public class BootstrapFull : MonoBehaviour
 
         // Weapons
         var melee = p.AddComponent<WeaponMeleeX>();
-        var muzzle = new GameObject("Muzzle"); muzzle.transform.SetParent(p.transform); muzzle.transform.localPosition = new Vector3(0,0.9f,0.7f);
+        var muzzle = new GameObject("Muzzle"); muzzle.transform.SetParent(p.transform); muzzle.transform.localPosition = new Vector3(0,1.15f,0.8f);
         var ranged = p.AddComponent<WeaponRangedX>(); ranged.muzzle = muzzle.transform;
 
         // Skills & XP
