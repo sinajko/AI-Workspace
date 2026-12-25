@@ -33,20 +33,21 @@ public static class DungeonLights
 public class LightFlicker : MonoBehaviour
 {
     public float baseIntensity = 1.6f;
-    private Light light;
+    // Named pointLight (not "light") so it does not hide Component.light.
+    private Light pointLight;
     private float seed;
 
     void Start()
     {
-        light = GetComponent<Light>();
+        pointLight = GetComponent<Light>();
         seed = Random.Range(0f, 100f);
     }
 
     void Update()
     {
-        if (light == null) return;
+        if (pointLight == null) return;
         float t = Time.time * 7f + seed;
         float flicker = Mathf.Sin(t) * 0.12f + Mathf.Sin(t * 2.7f) * 0.08f + Random.Range(-0.05f, 0.05f);
-        light.intensity = baseIntensity * (1f + flicker);
+        pointLight.intensity = baseIntensity * (1f + flicker);
     }
 }
