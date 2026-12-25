@@ -249,14 +249,18 @@ public static class ReturnalBiome
     {
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.05f);
-        RenderSettings.fogDensity = 0.022f;
-        RenderSettings.ambientLight = new Color(0.12f, 0.12f, 0.18f);
+        RenderSettings.fogDensity = 0.018f;
+        RenderSettings.ambientLight = new Color(0.16f, 0.16f, 0.22f);
+        // Much more light from above: the sun shines down bright now,
+        // plus one big warm spotlight over the middle of the arena.
         var sun = GameObject.Find("Sun");
         if (sun != null)
         {
             var light = sun.GetComponent<Light>();
-            if (light != null) light.intensity = 0.35f;
+            if (light != null) light.intensity = 0.9f;
         }
+        DungeonLights.AddSpotLight(new Vector3(28f, 16f, 28f),
+            new Color(1f, 0.95f, 0.8f), 42f, 5f, 80f);
     }
 
     static Vector3 RoomCenter(ArenaRooms.Room room)
@@ -427,47 +431,58 @@ public static class ReturnalBiome
         }
     }
 
+    // Soft vertical gradient texture (bright centre fading to
+    // transparent edges, fading out top and bottom), generated once.
+    // A SpriteRenderer draws it with real transparency, which the
+    // runtime-built URP Unlit material never did in this project
+    // (same bug as the black enemy billboards before the SpriteRenderer
+    // fix), so the sun shafts are sprites now, not transparent cubes.
+    static Texture2D sunRayTexture;
+    static Texture2D SunRayTexture()
+    {
+        if (sunRayTexture != null) return sunRayTexture;
+        int w = 64, h = 256;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float across = 1f - Mathf.Abs(x / (float)(w - 1) * 2f - 1f);
+                float along = Mathf.Sin(y / (float)(h - 1) * Mathf.PI);
+                float a = across * across * along * 0.85f;
+                tex.SetPixel(x, y, new Color(1f, 0.9f, 0.6f, a));
+            }
+        tex.Apply();
+        sunRayTexture = tex;
+        return tex;
+    }
+
     static void SunRays(Transform parent, System.Random rng)
     {
         // Sun shafts falling into the underground meadow (Returnal mood):
-        // thin translucent beams + floating dust motes inside them.
-        for (int i = 0; i < 4; i++)
+        // wide soft light beams + floating dust motes inside them.
+        // 8 shafts now, brighter than before.
+        var tex = SunRayTexture();
+        for (int i = 0; i < 8; i++)
         {
-            Vector3 p = new Vector3(10f + (float)rng.NextDouble() * 36f, 0f, 10f + (float)rng.NextDouble() * 36f);
+            Vector3 p = new Vector3(6f + (float)rng.NextDouble() * 44f, 0f, 6f + (float)rng.NextDouble() * 44f);
             var beam = new GameObject("SunRay");
             beam.transform.SetParent(parent, false);
-            beam.transform.localPosition = p + new Vector3(0, 6f, 0);
+            beam.transform.localPosition = p + new Vector3(0, 7f, 0);
             beam.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 22f);
-            var mesh = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            mesh.name = "SunRayBeam";
-            DungeonCityVisuals.DestroyObject(mesh.GetComponent<Collider>());
-            mesh.transform.SetParent(beam.transform, false);
-            mesh.transform.localPosition = Vector3.zero;
-            mesh.transform.localScale = new Vector3(0.5f, 13f, 0.12f);
-            mesh.GetComponent<Renderer>().material = TransparentBeam(new Color(1f, 0.9f, 0.6f, 0.07f));
-            for (int m = 0; m < 3; m++)
+            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
+                new Vector2(0.5f, 0.5f), tex.height / 14f);
+            var sr = beam.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.color = new Color(1f, 0.9f, 0.6f, 0.55f);
+            sr.sortingOrder = 5;
+            beam.AddComponent<FaceCameraY>();
+            for (int m = 0; m < 5; m++)
             {
                 Part(beam.transform, PrimitiveType.Sphere, "DustMote",
-                    new Vector3((float)rng.NextDouble() * 1.2f - 0.6f, (float)rng.NextDouble() * 10f - 5f, (float)rng.NextDouble() * 0.4f - 0.2f),
+                    new Vector3((float)rng.NextDouble() * 1.6f - 0.8f, (float)rng.NextDouble() * 12f - 6f, (float)rng.NextDouble() * 0.4f - 0.2f),
                     new Vector3(0.09f, 0.09f, 0.09f), new Color(1f, 0.9f, 0.6f), false, true);
             }
         }
-    }
-
-    static Material TransparentBeam(Color c)
-    {
-        var shader = Shader.Find("Universal Render Pipeline/Unlit")
-            ?? Shader.Find("Unlit/Transparent")
-            ?? Shader.Find("Unlit/Color");
-        var m = new Material(shader);
-        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
-        if (m.HasProperty("_Color")) m.SetColor("_Color", c);
-        if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
-        m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
-        m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
-        m.SetInt("_ZWrite", 0);
-        m.renderQueue = 3000;
-        return m;
     }
 
     static void House(Transform parent, Vector3 center, System.Random rng)
@@ -535,5 +550,20 @@ public static class ReturnalBiome
             var wheel = Part(t, PrimitiveType.Cylinder, "CarWheel", new Vector3(x, 0.4f, z), new Vector3(0.8f, 0.3f, 0.8f), new Color(0.03f, 0.03f, 0.03f), false);
             wheel.transform.localRotation = Quaternion.Euler(90f, 0, 0);
         }
+    }
+}
+
+// Keeps a flat effect (sun shaft) facing the camera, yaw only, so it
+// reads as a light volume from every angle.
+public class FaceCameraY : MonoBehaviour
+{
+    void LateUpdate()
+    {
+        if (Camera.main == null) return;
+        Vector3 toCam = Camera.main.transform.position - transform.position;
+        toCam.y = 0f;
+        if (toCam.sqrMagnitude < 0.001f) return;
+        transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up)
+            * Quaternion.Euler(0f, 0f, 22f);
     }
 }

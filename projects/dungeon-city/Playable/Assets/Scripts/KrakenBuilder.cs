@@ -72,9 +72,10 @@ public static class KrakenBuilder
             eye.GetComponent<Renderer>().material = Mat(glowColor, true);
         }
 
-        // 12 long tapered tentacles: thick upper segment + thinner lower
-        // one, angled further out and reaching past the head, so the
-        // kraken reads as a big octopus and not as one grey bar.
+        // 12 long tapered tentacles that sprawl far out across the floor,
+        // well past the billboard sprite, so they read as a big octopus
+        // from the top-down camera and not as short stubs under the head.
+        // (Unity cylinders are 2 units tall, so scale.y is the half-height.)
         for (int i = 0; i < 12; i++)
         {
             float angle = i * 30f;
@@ -86,27 +87,27 @@ public static class KrakenBuilder
             tent.name = "KrakenTentacle";
             Object.Destroy(tent.GetComponent<Collider>());
             tent.transform.SetParent(visual.transform, false);
-            tent.transform.localPosition = new Vector3(dirX * r, height * 0.42f, dirZ * r);
-            tent.transform.localScale = new Vector3(0.18f * s, height * 0.52f, 0.18f * s);
-            tent.transform.localRotation = Quaternion.Euler(dirZ * 24f, 0, -dirX * 24f);
+            tent.transform.localPosition = new Vector3(dirX * r * 1.2f, height * 0.40f, dirZ * r * 1.2f);
+            tent.transform.localScale = new Vector3(0.24f * s, height * 0.55f, 0.24f * s);
+            tent.transform.localRotation = Quaternion.Euler(dirZ * 30f, 0, -dirX * 30f);
             tent.GetComponent<Renderer>().material = Mat(vivid, false);
 
             var lower = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             lower.name = "KrakenTentacleLow";
             Object.Destroy(lower.GetComponent<Collider>());
             lower.transform.SetParent(visual.transform, false);
-            lower.transform.localPosition = new Vector3(dirX * r * 1.5f, height * 0.12f, dirZ * r * 1.5f);
-            lower.transform.localScale = new Vector3(0.11f * s, height * 0.42f, 0.11f * s);
-            lower.transform.localRotation = Quaternion.Euler(dirZ * 38f, 0, -dirX * 38f);
+            lower.transform.localPosition = new Vector3(dirX * r * 2.0f, height * 0.10f, dirZ * r * 2.0f);
+            lower.transform.localScale = new Vector3(0.15f * s, height * 0.45f, 0.15f * s);
+            lower.transform.localRotation = Quaternion.Euler(dirZ * 48f, 0, -dirX * 48f);
             lower.GetComponent<Renderer>().material = Mat(vivid, false);
 
-            // Glowing tip.
+            // Glowing tip, far out on the floor.
             var tip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             tip.name = "KrakenTip";
             Object.Destroy(tip.GetComponent<Collider>());
             tip.transform.SetParent(visual.transform, false);
-            tip.transform.localPosition = new Vector3(dirX * r * 1.85f, height * 0.02f, dirZ * r * 1.85f);
-            tip.transform.localScale = new Vector3(0.22f * s, 0.22f * s, 0.22f * s);
+            tip.transform.localPosition = new Vector3(dirX * r * 2.7f, height * 0.02f, dirZ * r * 2.7f);
+            tip.transform.localScale = new Vector3(0.26f * s, 0.26f * s, 0.26f * s);
             tip.GetComponent<Renderer>().material = Mat(glowColor, true);
         }
 

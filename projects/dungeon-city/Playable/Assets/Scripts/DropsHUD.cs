@@ -32,24 +32,26 @@ public class EnemyDropEmitter : MonoBehaviour
         DungeonAudio.PlayDeath(isBoss);
         Vector3 position = transform.position + Vector3.up * 0.5f;
         if (xpAmount > 0)
-            CreatePickup(position + Vector3.left * 0.35f, PickupKind.Experience, xpAmount, 0, null);
+            SpawnPickup(position + Vector3.left * 0.35f, PickupKind.Experience, xpAmount, 0, null, transform.parent);
 
         int gold = Random.Range(minGold, Mathf.Max(minGold, maxGold) + 1);
         if (gold > 0)
-            CreatePickup(position + Vector3.right * 0.35f, PickupKind.Gold, 0, gold, null);
+            SpawnPickup(position + Vector3.right * 0.35f, PickupKind.Gold, 0, gold, null, transform.parent);
 
-        // Diablo-style red healing orb.
-        if (Random.value <= 0.25f)
-            CreatePickup(position + Vector3.back * 0.45f, PickupKind.Heal, 0, 0, null);
+        // Diablo-style red healing orb: 40% chance, and always from
+        // elites and bosses, so health drops are actually there when
+        // Janis needs them instead of almost never showing up.
+        if (isBoss || itemDropChance >= 1f || Random.value <= 0.40f)
+            SpawnPickup(position + Vector3.back * 0.45f, PickupKind.Heal, 0, 0, null, transform.parent);
 
         if (Random.value <= itemDropChance)
         {
-            ItemSO item = CreateRandomItem();
-            CreatePickup(position + Vector3.forward * 0.45f, PickupKind.Item, 0, 0, item);
+            ItemSO item = CreateRandomItem(isBoss);
+            SpawnPickup(position + Vector3.forward * 0.45f, PickupKind.Item, 0, 0, item, transform.parent);
         }
     }
 
-    private ItemSO CreateRandomItem()
+    public static ItemSO CreateRandomItem(bool boss = false)
     {
         ItemSO item = ScriptableObject.CreateInstance<ItemSO>();
         int roll = Random.Range(0, 100);
@@ -60,7 +62,7 @@ public class EnemyDropEmitter : MonoBehaviour
 
         item.type = (ItemType)Random.Range(0, 3);
         string[] names = { "Waffe", "Amulett", "Ring" };
-        item.itemName = (isBoss ? "Boss-" : "") + names[(int)item.type] + " " + item.rarity;
+        item.itemName = (boss ? "Boss-" : "") + names[(int)item.type] + " " + item.rarity;
         item.description = "Gefundene Ausrüstung aus Dungeon City.";
         int rarityPower = (int)item.rarity + 1;
         item.damageBonus = item.type == ItemType.Weapon ? rarityPower * Random.Range(1, 3) : Random.Range(0, rarityPower + 1);
@@ -70,16 +72,20 @@ public class EnemyDropEmitter : MonoBehaviour
         return item;
     }
 
-    private void CreatePickup(Vector3 position, PickupKind kind, int xp, int gold, ItemSO item)
+    // Static so chests can drop the same real loot (gold, heal orbs,
+    // items) instead of only decorative coins.
+    public static void SpawnPickup(Vector3 position, PickupKind kind, int xp, int gold, ItemSO item, Transform parent = null)
     {
         GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         pickup.name = kind == PickupKind.Experience ? "XP_Drop" :
-                      kind == PickupKind.Gold ? "Gold_Drop" : "Equipment_Drop";
+                      kind == PickupKind.Gold ? "Gold_Drop" :
+                      kind == PickupKind.Heal ? "Heal_Orb" : "Equipment_Drop";
         pickup.transform.position = position;
         // Keep drops inside the current floor hierarchy so floor changes clean them up.
-        if (transform.parent != null) pickup.transform.SetParent(transform.parent, true);
+        if (parent != null) pickup.transform.SetParent(parent, true);
         // Bigger and easier to see than before (was 0.28, too easy to miss).
-        pickup.transform.localScale = Vector3.one * (kind == PickupKind.Item ? 0.6f : 0.5f);
+        // The heal orb is the biggest (0.7) so it stands out at a glance.
+        pickup.transform.localScale = Vector3.one * (kind == PickupKind.Item ? 0.6f : kind == PickupKind.Heal ? 0.7f : 0.5f);
 
         Collider collider = pickup.GetComponent<Collider>();
         collider.isTrigger = true;

@@ -12,6 +12,10 @@ public class BillboardSprite : MonoBehaviour
     public float height = 2f;
     string textureName;
     bool built;
+    float baseY;
+    float bobPhase;
+    Vector3 lastPos;
+    float lean;
 
     public static void Add(GameObject root, string texName, float spriteHeight, float yOffset)
     {
@@ -21,6 +25,9 @@ public class BillboardSprite : MonoBehaviour
         var b = go.AddComponent<BillboardSprite>();
         b.textureName = texName;
         b.height = spriteHeight;
+        b.baseY = yOffset;
+        b.bobPhase = Random.Range(0f, 6.28f);
+        b.lastPos = root.transform.position;
         b.BuildSprite();
     }
 
@@ -49,6 +56,16 @@ public class BillboardSprite : MonoBehaviour
         Vector3 toCam = Camera.main.transform.position - transform.position;
         toCam.y = 0f;
         if (toCam.sqrMagnitude < 0.001f) return;
-        transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up);
+        // Face the camera, plus a gentle bob and a lean into the movement
+        // direction, so the sprite does not just slide stiffly across the
+        // floor like a cardboard cutout.
+        Vector3 rootPos = transform.parent != null ? transform.parent.position : transform.position;
+        float speed = (rootPos - lastPos).magnitude / Mathf.Max(Time.deltaTime, 0.001f);
+        lastPos = rootPos;
+        lean = Mathf.Lerp(lean, Mathf.Clamp(speed * 1.5f, 0f, 10f), Time.deltaTime * 6f);
+        float bob = Mathf.Sin(Time.time * 2.2f + bobPhase) * 0.06f;
+        transform.localPosition = new Vector3(0, baseY + bob, 0);
+        transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up)
+            * Quaternion.Euler(lean, 0f, 0f);
     }
 }

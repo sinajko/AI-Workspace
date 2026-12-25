@@ -36,6 +36,13 @@ public class WaveManager : MonoBehaviour
     const int TrickleCap = 12;
     const int KillsPerElite = 15;
 
+    // Random treasure chests: one spawns every 40 s at a random spot,
+    // at most 3 at once, each with a golden beacon so Janis can find it.
+    float chestTimer;
+    const float ChestInterval = 40f;
+    const int ChestCap = 3;
+    int chestsAlive;
+
     public void StartWaves(int floorNumber)
     {
         currentWave = Mathf.Max(0, floorNumber - 1);
@@ -52,7 +59,45 @@ public class WaveManager : MonoBehaviour
             trickleTimer = 0f;
             if (SpawnEnemy(Random.value < 0.4f) != null) alive++;
         }
+        // Random chest with real loot inside (gold, heal orb, 50% item).
+        chestTimer += Time.deltaTime;
+        if (chestTimer >= ChestInterval && chestsAlive < ChestCap)
+        {
+            chestTimer = 0f;
+            SpawnChest();
+        }
     }
+
+    void SpawnChest()
+    {
+        Vector3 pos;
+        if (rooms != null && rooms.Length > 0)
+        {
+            var room = rooms[Random.Range(0, rooms.Length)];
+            pos = room.RandomPoint(2f);
+        }
+        else pos = GetSpawnPosition(8f);
+        if (Vector3.Distance(pos, player.position) < 8f) return;
+        var chest = new GameObject("RandomChest");
+        if (contentRoot != null) chest.transform.SetParent(contentRoot, true);
+        chest.transform.position = pos;
+        chest.AddComponent<ChestModel>();
+        // Golden beacon pillar above the chest, so it is easy to spot.
+        var beam = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        beam.name = "ChestBeacon";
+        Object.Destroy(beam.GetComponent<Collider>());
+        beam.transform.SetParent(chest.transform, false);
+        beam.transform.localPosition = new Vector3(0, 6f, 0);
+        beam.transform.localScale = new Vector3(0.3f, 6f, 0.3f);
+        var mat = DungeonCityVisuals.CreateMaterial(new Color(1f, 0.8f, 0.1f), true);
+        if (mat != null) beam.GetComponent<Renderer>().material = mat;
+        chestsAlive++;
+        FloatingText.Spawn(pos + Vector3.up * 2.5f, "TRUHE!", new Color(1f, 0.8f, 0.1f));
+    }
+
+    // Called by ChestModel when a random chest is opened, so a new one
+    // can spawn later (cap is 3 alive at once).
+    public void OnChestOpened() { chestsAlive = Mathf.Max(0, chestsAlive - 1); }
 
     private void Next()
     {
@@ -66,6 +111,7 @@ public class WaveManager : MonoBehaviour
         killsSinceElite = 0;
         cleared = false;
         trickleTimer = 0f;
+        chestsAlive = 0;
 
         for (int i = 0; i < count; i++)
         {

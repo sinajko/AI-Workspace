@@ -27,6 +27,22 @@ public static class DungeonLights
         flicker.baseIntensity = intensity;
         return light;
     }
+
+    // Warm light shining down from above (skylight / ceiling lamp).
+    public static Light AddSpotLight(Vector3 pos, Color color, float range, float intensity, float angle)
+    {
+        var go = new GameObject("OverheadLight");
+        go.transform.position = pos;
+        go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        var light = go.AddComponent<Light>();
+        light.type = LightType.Spot;
+        light.color = color;
+        light.range = range;
+        light.intensity = intensity;
+        light.spotAngle = angle;
+        light.shadows = LightShadows.None;
+        return light;
+    }
 }
 
 // Uneven candle/torch flicker: slow breathing plus fast random jitter.

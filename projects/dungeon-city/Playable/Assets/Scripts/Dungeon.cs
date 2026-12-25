@@ -121,5 +121,18 @@ public class ChestModel : MonoBehaviour
     void Update(){ if (!player||isOpen) return; if (Vector3.Distance(transform.position,player.position)<=interactRange && Input.GetKeyDown(KeyCode.E)) Open(); }
     void Build(){ var baseBox=GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(baseBox.GetComponent<Collider>()); baseBox.transform.SetParent(transform,false); baseBox.transform.localScale=new Vector3(1.2f,0.6f,0.8f);
         baseBox.transform.localPosition=new Vector3(0,0.3f,0); lid=GameObject.CreatePrimitive(PrimitiveType.Cube).transform; Object.Destroy(lid.GetComponent<Collider>()); lid.SetParent(transform,false); lid.localScale=new Vector3(1.2f,0.2f,0.8f); lid.localPosition=new Vector3(0,0.7f,-0.01f); }
-    void Open(){ isOpen=true; if (lid) lid.localRotation=Quaternion.Euler(-65,0,0); for(int i=0;i<Random.Range(2,5);i++){ var coin=GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(coin.GetComponent<Collider>()); coin.transform.SetParent(transform, true); coin.transform.position=transform.position+new Vector3(Random.Range(-0.6f,0.6f),0.6f,Random.Range(-0.6f,0.6f)); coin.transform.localScale=new Vector3(0.25f,0.1f,0.25f);} }
+    void Open(){ isOpen=true; if (lid) lid.localRotation=Quaternion.Euler(-65,0,0);
+        var waves = Object.FindObjectOfType<WaveManager>(); if (waves != null) waves.OnChestOpened();
+        // The golden beacon above a random chest goes away once opened.
+        var beacon = transform.Find("ChestBeacon"); if (beacon != null) Object.Destroy(beacon.gameObject);
+        // Real loot, not just decorative coins: gold, a heal orb, and
+        // a 50% chance of an item. Drops use the same magnet pickups as
+        // enemy drops, so they fly to the player.
+        Vector3 p = transform.position + Vector3.up * 0.6f;
+        EnemyDropEmitter.SpawnPickup(p + Vector3.left * 0.5f, PickupKind.Gold, 0, Random.Range(10, 31), null, transform.parent);
+        EnemyDropEmitter.SpawnPickup(p + Vector3.right * 0.5f, PickupKind.Heal, 0, 0, null, transform.parent);
+        if (Random.value <= 0.5f)
+            EnemyDropEmitter.SpawnPickup(p + Vector3.forward * 0.5f, PickupKind.Item, 0, 0, EnemyDropEmitter.CreateRandomItem(false), transform.parent);
+        FloatingText.Spawn(p + Vector3.up * 0.8f, "TRUHE!", new Color(1f, 0.8f, 0.1f));
+        for(int i=0;i<Random.Range(2,5);i++){ var coin=GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(coin.GetComponent<Collider>()); coin.transform.SetParent(transform, true); coin.transform.position=transform.position+new Vector3(Random.Range(-0.6f,0.6f),0.6f,Random.Range(-0.6f,0.6f)); coin.transform.localScale=new Vector3(0.25f,0.1f,0.25f);} }
 }
