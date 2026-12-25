@@ -27,25 +27,35 @@ public class FeedbackConfig : MonoBehaviour
 
 public class CameraShake2 : MonoBehaviour
 {
+    // The shake is an offset that SimpleFollow adds on top of the followed
+    // position. It never writes the camera transform itself: the old
+    // version stored the camera position at the first hit and snapped the
+    // camera back to that stale spot when the shake ended, so every hit
+    // yanked the camera back to the bottom-left corner.
+    public static Vector3 CurrentOffset { get; private set; }
+
     private static CameraShake2 instance;
-    private Vector3 originalLocalPosition;
     private float amplitude;
     private float remainingTime;
 
     private void Awake()
     {
         instance = this;
-        originalLocalPosition = transform.localPosition;
     }
 
     private void Update()
     {
-        if (remainingTime <= 0f) return;
+        if (remainingTime <= 0f)
+        {
+            CurrentOffset = Vector3.zero;
+            return;
+        }
 
         remainingTime -= Time.unscaledDeltaTime;
-        transform.localPosition = originalLocalPosition + Random.insideUnitSphere * amplitude;
-        if (remainingTime <= 0f)
-            transform.localPosition = originalLocalPosition;
+        Vector3 offset = Random.insideUnitSphere * amplitude;
+        offset.y = 0f;
+        CurrentOffset = offset;
+        if (remainingTime <= 0f) CurrentOffset = Vector3.zero;
     }
 
     public static void Ensure()
