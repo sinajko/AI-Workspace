@@ -16,23 +16,14 @@ public static class ReturnalBiome
         if (rooms == null || rooms.Length == 0) return;
         var rng = new System.Random(seed);
 
-        // Trampled dirt paths first: everything grassy keeps off them,
-        // so the paths read as worn tracks through the meadow.
-        pathSamples = new System.Collections.Generic.List<Vector3>();
-        DirtPaths(parent, rooms, rng);
-
         foreach (var room in rooms)
         {
             if (!room.valid) continue;
             // Meadow patches (real grass, no flat green circles) +
             // glowing mushrooms + glowing bushes — much more of everything,
-            // so the whole arena glows and is full of grass.
-            for (int i = 0; i < 7; i++)
-            {
-                Vector3 p = RandomPointInRoom(room, rng, 2.5f);
-                if (NearPath(p)) continue;
-                MeadowPatch(parent, p, rng);
-            }
+            // so the whole arena is full of grass.
+            for (int i = 0; i < 10; i++)
+                MeadowPatch(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             for (int i = 0; i < 8; i++)
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             for (int i = 0; i < 8; i++)
@@ -47,18 +38,19 @@ public static class ReturnalBiome
                 Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
         }
 
-        // The whole floor is covered in meadow: grass tufts everywhere.
-        for (int i = 0; i < 200; i++)
+        // The whole floor is covered in meadow: grass tufts everywhere,
+        // much more than before — the stone floor barely shows any more.
+        for (int i = 0; i < 400; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearPath(p)) continue;
+            if (NearSpecial(p)) continue;
             GrassTuft(parent, p, rng);
         }
         // Real grass blades with glowing tips + sun shafts over the meadow.
-        for (int i = 0; i < 100; i++)
+        for (int i = 0; i < 200; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearPath(p)) continue;
+            if (NearSpecial(p)) continue;
             GrassBlades(parent, p, rng);
         }
         SunRays(parent, rng);
@@ -131,7 +123,7 @@ public static class ReturnalBiome
     {
         float s = 0.7f + (float)rng.NextDouble() * 0.7f;
         var tuft = Part(parent, PrimitiveType.Cylinder, "GrassTuft", pos + new Vector3(0, 0.2f * s, 0),
-            new Vector3(0.3f * s, 0.45f * s, 0.3f * s), new Color(0.08f, 0.3f, 0.08f), false);
+            new Vector3(0.45f * s, 0.65f * s, 0.45f * s), new Color(0.08f, 0.3f, 0.08f), false);
         tuft.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
     }
 
@@ -432,69 +424,24 @@ public static class ReturnalBiome
     static void GrassBlades(Transform parent, Vector3 pos, System.Random rng)
     {
         // Real grass blades with a glowing tip on some of them.
-        int blades = 4 + rng.Next(3);
+        // More blades per cluster and taller, so the meadow is dense.
+        int blades = 6 + rng.Next(3);
         for (int i = 0; i < blades; i++)
         {
             Vector3 off = new Vector3((float)rng.NextDouble() * 0.8f - 0.4f, 0, (float)rng.NextDouble() * 0.8f - 0.4f);
-            float bh = 0.6f + (float)rng.NextDouble() * 0.4f;
+            float bh = 0.8f + (float)rng.NextDouble() * 0.5f;
             var blade = Part(parent, PrimitiveType.Cylinder, "GrassBlade",
                 pos + off + new Vector3(0, bh * 0.5f, 0),
                 new Vector3(0.05f, bh, 0.05f), new Color(0.05f, 0.32f, 0.10f), false);
             blade.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, 0, (float)rng.NextDouble() * 20f - 10f);
             if (rng.NextDouble() < 0.35)
             {
-                Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+                // No turquoise any more: pink or warm amber only.
+                Color glow = rng.NextDouble() < 0.5f ? new Color(1f, 0.25f, 0.75f) : new Color(1f, 0.7f, 0.3f);
                 Part(parent, PrimitiveType.Sphere, "GrassGlow",
                     pos + off + new Vector3(0, bh + 0.05f, 0),
                     new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
             }
-        }
-    }
-
-    // Trampled dirt paths: sample points along each path, so grass
-    // placement can keep off them (NearPath).
-    static System.Collections.Generic.List<Vector3> pathSamples;
-
-    static bool NearPath(Vector3 p)
-    {
-        if (pathSamples == null) return false;
-        foreach (var s in pathSamples)
-            if (Mathf.Abs(s.x - p.x) < 1.3f && Mathf.Abs(s.z - p.z) < 1.3f) return true;
-        return false;
-    }
-
-    static void DirtPaths(Transform parent, ArenaRooms.Room[] rooms, System.Random rng)
-    {
-        // Worn tracks through the meadow: from every room centre to the
-        // arena centre, and from the centre to the level-2 arch.
-        // Flat brown discs, slightly overlapping, no grass on top.
-        Vector3 center = new Vector3(28f, 0f, 28f);
-        foreach (var room in rooms)
-        {
-            if (!room.valid) continue;
-            DirtPath(parent, RoomCenter(room), center, rng);
-        }
-        DirtPath(parent, center, CaveLevel.Entrance, rng);
-    }
-
-    static void DirtPath(Transform parent, Vector3 from, Vector3 to, System.Random rng)
-    {
-        float dist = Vector3.Distance(from, to);
-        int steps = Mathf.Max(2, Mathf.RoundToInt(dist / 1.6f));
-        Color dirt = new Color(0.32f, 0.22f, 0.12f);
-        Color dirtDark = new Color(0.24f, 0.16f, 0.09f);
-        for (int i = 0; i <= steps; i++)
-        {
-            float t = (float)i / steps;
-            Vector3 p = Vector3.Lerp(from, to, t);
-            p.x += (float)rng.NextDouble() * 0.6f - 0.3f;
-            p.z += (float)rng.NextDouble() * 0.6f - 0.3f;
-            p.y = 0f;
-            float d = 1.8f + (float)rng.NextDouble() * 0.8f;
-            Part(parent, PrimitiveType.Cylinder, "DirtPath",
-                p + new Vector3(0, 0.03f, 0), new Vector3(d, 0.05f, d),
-                rng.NextDouble() < 0.5 ? dirt : dirtDark, false);
-            pathSamples.Add(p);
         }
     }
 
@@ -507,8 +454,8 @@ public static class ReturnalBiome
                 1f + (float)rng.NextDouble() * 2.5f,
                 1f + (float)rng.NextDouble() * 54f);
             double roll = rng.NextDouble();
-            Color glow = roll < 0.4 ? new Color(0.1f, 0.95f, 1f)
-                : roll < 0.7 ? new Color(1f, 0.25f, 0.75f)
+            // No turquoise any more: pink or warm amber only.
+            Color glow = roll < 0.5 ? new Color(1f, 0.25f, 0.75f)
                 : new Color(1f, 0.85f, 0.4f);
             var mote = Part(parent, PrimitiveType.Sphere, "Firefly",
                 p, new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
@@ -525,7 +472,7 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearPath(p)) continue;
+            if (NearSpecial(p)) continue;
             float d = 1.6f + (float)rng.NextDouble() * 1.6f;
             Part(parent, PrimitiveType.Cylinder, "MossPatch",
                 p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),
@@ -540,8 +487,9 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearPath(p)) continue;
-            Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+            if (NearSpecial(p)) continue;
+            // No turquoise any more: pink or warm amber only.
+            Color glow = rng.NextDouble() < 0.5f ? new Color(1f, 0.25f, 0.75f) : new Color(1f, 0.7f, 0.3f);
             float len = 2f + (float)rng.NextDouble() * 1.5f;
             var rune = Part(parent, PrimitiveType.Cube, "GlowRune",
                 p + new Vector3(0, 0.04f, 0), new Vector3(len, 0.05f, 0.16f), glow, false, true);

@@ -17,7 +17,7 @@ public static class SeedRNG
 [System.Serializable]
 public class ThemeProfile
 {
-    public FloorTheme theme; public Color fogColor; public float fogDensity; public Color ambient; public Color groundColor; public Material groundMat; public Material groundMatDark; public Material groundMatBlood; public Material groundMatGlow; public Material groundMatStone;
+    public FloorTheme theme; public Color fogColor; public float fogDensity; public Color ambient; public Color groundColor; public Material groundMat; public Material groundMatDark; public Material groundMatBlood; public Material groundMatStone;
     public static ThemeProfile Make(FloorTheme t){
         var p=new ThemeProfile(); p.theme=t;
         switch(t){
@@ -39,10 +39,9 @@ public class ThemeProfile
         if (p.groundMatDark != null) p.groundMatDark.color = new Color(0.32f, 0.32f, 0.32f);
         p.groundMatBlood = DungeonCityVisuals.CreateTexturedMaterial("floor_blood");
         if (p.groundMatBlood != null) p.groundMatBlood.color = new Color(0.5f, 0.5f, 0.5f);
-        // Floor like the key art: some tiles glow with neon veins (unlit,
-        // so they shine in the dark) and some are lighter detailed stone,
-        // so the ground is not one flat dark sheet any more.
-        p.groundMatGlow = DungeonCityVisuals.CreateTexturedMaterial("neon_veins", true);
+        // No glowing neon tiles any more (Janis: the turquoise has to go).
+        // The floor is covered in grass instead, so the stone texture
+        // barely shows. A few lighter stone tiles break the monotony.
         p.groundMatStone = DungeonCityVisuals.CreateTexturedMaterial("floor_stone");
         if (p.groundMatStone != null) p.groundMatStone.color = new Color(0.6f, 0.6f, 0.6f);
         return p;
@@ -69,14 +68,12 @@ public class DungeonGenerator : MonoBehaviour
         t.transform.localScale = Vector3.one * 0.6f;
         if (theme != null)
         {
-            // Per-tile variation: dark / normal / blood / glowing neon
-            // veins / lighter stone, random rotation, so the floor reads
-            // like the key art: old stone slabs with glowing cracks.
+            // Per-tile variation: dark / normal / blood / lighter stone,
+            // random rotation. No turquoise glow tiles any more.
             float roll = SeedRNG.Value();
-            Material mat = roll < 0.30f ? theme.groundMatDark :
-                          roll < 0.85f ? theme.groundMat :
-                          roll < 0.92f ? theme.groundMatBlood :
-                          roll < 0.97f ? (theme.groundMatGlow ?? theme.groundMat) :
+            Material mat = roll < 0.35f ? theme.groundMatDark :
+                          roll < 0.90f ? theme.groundMat :
+                          roll < 0.97f ? theme.groundMatBlood :
                                          (theme.groundMatStone ?? theme.groundMat);
             if (mat != null) t.GetComponent<Renderer>().material = mat;
             t.transform.rotation = Quaternion.Euler(0, SeedRNG.RangeInt(0, 4) * 90f, 0);
