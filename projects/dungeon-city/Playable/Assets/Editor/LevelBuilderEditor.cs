@@ -26,7 +26,7 @@ public static class LevelBuilderEditor
         if (old != null) Undo.DestroyObjectImmediate(old);
 
         var root = new GameObject(RootName);
-        Undo.RegisterCreatedObject(root, "Dungeon City Level bauen");
+        Undo.RegisterCreatedObjectUndo(root, "Dungeon City Level bauen");
         var levelData = root.AddComponent<LevelData>();
 
         ThemeProfile themeProfile = ThemeProfile.Make(theme);
