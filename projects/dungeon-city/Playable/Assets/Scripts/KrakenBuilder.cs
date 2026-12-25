@@ -22,7 +22,10 @@ public static class KrakenBuilder
 
     // spriteName: which billboard art to show (123456.png monsters).
     // null = random flying sprite; the boss passes "enemy_kraken2".
-    public static GameObject Build(string name, float height, Color bodyColor, Color glowColor, string spriteName = null)
+    // Real 3D kraken only: no billboard picture on top. Janis said the
+    // enemies are "nur Bilder" — the sprite hid the real body, and the
+    // sprawling tentacles looked like sticks. The body is the enemy now.
+    public static GameObject Build(string name, float height, Color bodyColor, Color glowColor)
     {
         var root = new GameObject(name);
         // All visuals live under this child, so the sway animation never
@@ -72,13 +75,13 @@ public static class KrakenBuilder
             eye.GetComponent<Renderer>().material = Mat(glowColor, true);
         }
 
-        // 12 long tapered tentacles that sprawl far out across the floor,
-        // well past the billboard sprite, so they read as a big octopus
-        // from the top-down camera and not as short stubs under the head.
+        // 8 thick tentacles hanging down under the head like a real
+        // octopus skirt — close to the body, tips on the floor, not
+        // sprawling spokes across the arena.
         // (Unity cylinders are 2 units tall, so scale.y is the half-height.)
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < 8; i++)
         {
-            float angle = i * 30f;
+            float angle = i * 45f;
             float rad = angle * Mathf.Deg2Rad;
             float dirX = Mathf.Sin(rad), dirZ = Mathf.Cos(rad);
             float r = 0.38f * s;
@@ -87,37 +90,33 @@ public static class KrakenBuilder
             tent.name = "KrakenTentacle";
             Object.Destroy(tent.GetComponent<Collider>());
             tent.transform.SetParent(visual.transform, false);
-            tent.transform.localPosition = new Vector3(dirX * r * 1.2f, height * 0.40f, dirZ * r * 1.2f);
-            tent.transform.localScale = new Vector3(0.24f * s, height * 0.55f, 0.24f * s);
-            tent.transform.localRotation = Quaternion.Euler(dirZ * 30f, 0, -dirX * 30f);
+            tent.transform.localPosition = new Vector3(dirX * r * 0.8f, height * 0.45f, dirZ * r * 0.8f);
+            tent.transform.localScale = new Vector3(0.28f * s, height * 0.5f, 0.28f * s);
+            tent.transform.localRotation = Quaternion.Euler(dirZ * 15f, 0, -dirX * 15f);
             tent.GetComponent<Renderer>().material = Mat(vivid, false);
 
             var lower = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             lower.name = "KrakenTentacleLow";
             Object.Destroy(lower.GetComponent<Collider>());
             lower.transform.SetParent(visual.transform, false);
-            lower.transform.localPosition = new Vector3(dirX * r * 2.0f, height * 0.10f, dirZ * r * 2.0f);
-            lower.transform.localScale = new Vector3(0.15f * s, height * 0.45f, 0.15f * s);
-            lower.transform.localRotation = Quaternion.Euler(dirZ * 48f, 0, -dirX * 48f);
+            lower.transform.localPosition = new Vector3(dirX * r * 1.1f, height * 0.12f, dirZ * r * 1.1f);
+            lower.transform.localScale = new Vector3(0.18f * s, height * 0.42f, 0.18f * s);
+            lower.transform.localRotation = Quaternion.Euler(dirZ * 30f, 0, -dirX * 30f);
             lower.GetComponent<Renderer>().material = Mat(vivid, false);
 
-            // Glowing tip, far out on the floor.
+            // Glowing tip on the floor, just outside the head.
             var tip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             tip.name = "KrakenTip";
             Object.Destroy(tip.GetComponent<Collider>());
             tip.transform.SetParent(visual.transform, false);
-            tip.transform.localPosition = new Vector3(dirX * r * 2.7f, height * 0.02f, dirZ * r * 2.7f);
-            tip.transform.localScale = new Vector3(0.26f * s, 0.26f * s, 0.26f * s);
+            tip.transform.localPosition = new Vector3(dirX * r * 1.35f, height * 0.03f, dirZ * r * 1.35f);
+            tip.transform.localScale = new Vector3(0.24f * s, 0.24f * s, 0.24f * s);
             tip.GetComponent<Renderer>().material = Mat(glowColor, true);
         }
 
         // Sway animation (tentacles + head bob) on the visual child only.
         var sway = visual.AddComponent<KrakenSway>();
         sway.amplitude = 0.12f * s;
-        // Real monster art: one of the 123456.png sprites as a
-        // camera-facing billboard (boss, flying enemies and cave krakens
-        // all use this builder; null = random flying sprite).
-        BillboardSprite.Add(root, spriteName ?? EnemySprites.PickFlying(), height * 1.15f, height * 0.55f);
         return root;
     }
 }

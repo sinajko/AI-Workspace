@@ -147,12 +147,19 @@ public class WaveManager : MonoBehaviour
         }
         else
         {
-            // Real monster art only: the red primitive humanoid under the
-            // sprite made the enemy look wrong, so the sprite IS the enemy
-            // now (a random 123456.png melee sprite as billboard), with a
-            // dark shadow disc so it stands on the floor.
-            enemy = new GameObject("Enemy_Melee");
-            BillboardSprite.Add(enemy, EnemySprites.PickMelee(), 1.9f, 1.0f);
+            // Real 3D brute, no picture: a humanoid figure with head,
+            // torso, arms, legs and weapon, walk animation included.
+            // Three dark colour variants (never flat red), picked at random.
+            Color[] bruteBodies = {
+                new Color(0.13f, 0.13f, 0.16f),
+                new Color(0.20f, 0.10f, 0.30f),
+                new Color(0.25f, 0.12f, 0.08f) };
+            Color[] bruteAccents = {
+                new Color(0.2f, 1f, 0.3f),
+                new Color(1f, 0.3f, 0.8f),
+                new Color(1f, 0.5f, 0.1f) };
+            int v = Random.Range(0, 3);
+            enemy = HumanoidBuilder.Build("Enemy_Melee", 1.9f, bruteBodies[v], bruteAccents[v]);
             GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             shadow.name = "Shadow";
             shadow.transform.SetParent(enemy.transform, false);
@@ -213,9 +220,8 @@ public class WaveManager : MonoBehaviour
     {
         if (player == null) return;
 
-        // Boss as a giant kraken: the big purple tentacle monster from
-        // 123456.png as billboard, primitive kraken body underneath.
-        GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), "enemy_kraken2");
+        // Boss as a giant kraken: real 3D body, 3.4 m tall.
+        GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
         boss.transform.position = GetSpawnPosition(10f);
 
