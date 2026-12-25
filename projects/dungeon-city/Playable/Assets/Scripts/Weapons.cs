@@ -5,8 +5,8 @@ public class WeaponMeleeX : MonoBehaviour
 {
     public float baseCooldown = 0.42f;
     public int baseDamage = 16;
-    public float range = 2f;
-    public float arcDegrees = 100f;
+    public float range = 3.2f;
+    public float arcDegrees = 150f;
     public DamageType damageType = DamageType.Physical;
 
     private float nextTime;
@@ -34,12 +34,15 @@ public class WeaponMeleeX : MonoBehaviour
 
     private void Swing()
     {
+        ShowSlash();
         int damage = baseDamage
             + (inventory != null ? inventory.damageBonus : 0)
             + (gear != null ? gear.DamageBonusTotal() : 0);
         float critChance = gear != null ? gear.CritChanceTotal() : 0f;
         Vector3 center = transform.position + transform.forward * (range * 0.5f);
         HashSet<Health> hitTargets = new HashSet<Health>();
+        Health nearestInRange = null;
+        float nearestDist = float.PositiveInfinity;
 
         foreach (Collider hit in Physics.OverlapSphere(center, range, ~0, QueryTriggerInteraction.Collide))
         {
@@ -53,12 +56,48 @@ public class WeaponMeleeX : MonoBehaviour
 
             Vector3 direction = targetHealth.transform.position - transform.position;
             direction.y = 0f;
-            if (Vector3.Angle(transform.forward, direction) <= arcDegrees * 0.5f &&
-                direction.magnitude <= range + 0.5f)
+            if (direction.magnitude > range + 0.5f) continue;
+            if (direction.magnitude < nearestDist)
+            {
+                nearestDist = direction.magnitude;
+                nearestInRange = targetHealth;
+            }
+            if (Vector3.Angle(transform.forward, direction) <= arcDegrees * 0.5f)
             {
                 CombatApply.Deal(targetHealth.gameObject, damage, damageType, critChance);
+                nearestInRange = null; // already hit in the arc, no assist needed
             }
         }
+
+        // Aim assist: if nothing was inside the swing arc, hit the nearest
+        // enemy in range anyway, so a click never feels dead.
+        if (nearestInRange != null)
+            CombatApply.Deal(nearestInRange.gameObject, damage, damageType, critChance);
+    }
+
+    private void ShowSlash()
+    {
+        var slash = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Object.Destroy(slash.GetComponent<Collider>());
+        slash.name = "SlashFX";
+        slash.transform.position = transform.position + transform.forward * 1.4f + Vector3.up * 1.1f;
+        slash.transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
+        slash.transform.localScale = new Vector3(0.12f, 0.06f, 2.6f);
+        var m = DungeonCityVisuals.CreateMaterial(new Color(0.4f, 1f, 1f), true);
+        if (m != null) slash.GetComponent<Renderer>().material = m;
+        slash.AddComponent<SlashFX>();
+    }
+}
+
+// Short visible sword arc: spins across in front of the player, then gone.
+public class SlashFX : MonoBehaviour
+{
+    private float life;
+    void Update()
+    {
+        life += Time.deltaTime;
+        transform.Rotate(0f, 500f * Time.deltaTime, 0f);
+        if (life > 0.18f) Destroy(gameObject);
     }
 }
 
@@ -85,9 +124,14 @@ public class WeaponRangedX : MonoBehaviour
 
         float attackSpeed = gear != null ? gear.AttackSpeedTotal() : 1f;
         float fireRate = Mathf.Max(0.5f, baseFireRate * Mathf.Max(0.1f, attackSpeed));
+        // No ammo left: fall back to the sword instead of dead clicks.
+        if (inventory.ammo <= 0)
+        {
+            inventory.current = WeaponType.Sword;
+            return;
+        }
         if (Input.GetMouseButton(0) && Time.time >= nextTime)
         {
-            if (inventory.ammo <= 0) return;
             nextTime = Time.time + 1f / fireRate;
             inventory.ammo--;
             Fire();
