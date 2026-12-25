@@ -101,10 +101,21 @@ public class WaveManager : MonoBehaviour
         }
         else
         {
-            // Real humanoid brute: dark red body, glowing red visor + sword.
-            enemy = HumanoidBuilder.Build("Enemy_Melee", 1.7f, new Color(0.45f, 0.08f, 0.1f), new Color(1f, 0.15f, 0.2f));
-            // Real monster art: a random 123456.png melee sprite as billboard.
+            // Real monster art only: the red primitive humanoid under the
+            // sprite made the enemy look wrong, so the sprite IS the enemy
+            // now (a random 123456.png melee sprite as billboard), with a
+            // dark shadow disc so it stands on the floor.
+            enemy = new GameObject("Enemy_Melee");
             BillboardSprite.Add(enemy, EnemySprites.PickMelee(), 1.9f, 1.0f);
+            GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            shadow.name = "Shadow";
+            shadow.transform.SetParent(enemy.transform, false);
+            shadow.transform.localPosition = new Vector3(0, 0.03f, 0);
+            shadow.transform.localScale = new Vector3(0.9f, 0.05f, 0.9f);
+            Object.Destroy(shadow.GetComponent<Collider>());
+            Renderer shadowRenderer = shadow.GetComponent<Renderer>();
+            if (shadowRenderer != null)
+                shadowRenderer.material = DungeonCityVisuals.CreateMaterial(new Color(0.02f, 0.02f, 0.03f), true);
             var cap = enemy.AddComponent<CapsuleCollider>();
             cap.isTrigger = true; cap.height = 1.7f; cap.center = new Vector3(0, 0.85f, 0); cap.radius = 0.4f;
         }
