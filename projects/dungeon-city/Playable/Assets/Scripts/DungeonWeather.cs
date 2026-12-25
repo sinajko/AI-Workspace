@@ -36,6 +36,9 @@ public class DungeonWeather : MonoBehaviour
     void BuildRain()
     {
         rain = gameObject.AddComponent<ParticleSystem>();
+        // A fresh ParticleSystem starts playing immediately, and Unity
+        // refuses to change duration while it plays - stop it first.
+        rain.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = rain.main;
         main.loop = true;
         main.duration = 1f;
