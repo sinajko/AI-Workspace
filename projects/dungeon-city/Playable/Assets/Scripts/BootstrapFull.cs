@@ -51,11 +51,17 @@ public class BootstrapFull : MonoBehaviour
 
     GameObject BuildPlayer()
     {
-        var p = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-        p.name="Player"; p.tag="Player";
-        Object.Destroy(p.GetComponent<Collider>());
-        p.transform.position = new Vector3(0,1,0);
-        p.AddComponent<CharacterController>();
+        // Real humanoid figure (head, torso, arms with hands, legs with
+        // feet, neon sword) instead of a capsule. Feet are at local y = 0,
+        // so the visual sits one unit below the root at y = 1.
+        var p = new GameObject("Player");
+        p.tag = "Player";
+        p.transform.position = new Vector3(0, 1, 0);
+        var body = HumanoidBuilder.Build("PlayerBody", 1.8f, new Color(0.15f, 0.55f, 0.85f), new Color(0.1f, 0.95f, 1f), 2, true);
+        body.transform.SetParent(p.transform, false);
+        body.transform.localPosition = new Vector3(0, -1, 0);
+        var cc = p.AddComponent<CharacterController>();
+        cc.height = 1.8f; cc.center = Vector3.zero; cc.radius = 0.4f;
         var pc = p.AddComponent<PlayerController>(); pc.moveSpeed = moveSpeed;
         p.AddComponent<PlayerAim>();
 
