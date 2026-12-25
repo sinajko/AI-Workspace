@@ -114,24 +114,48 @@ public static class ArenaRooms
         if (mat != null) torch.GetComponent<Renderer>().material = mat;
     }
 
+    // Rock wall: dark uneven rock instead of a clean metal wall with a
+    // neon strip. Slight height variation per segment plus irregular
+    // boulders along the top edge, so the silhouette reads as a rock
+    // ridge (cave / Returnal vibe) rather than a built wall.
     static void Wall(Transform parent, Vector3 center, Vector3 size)
     {
+        float h = size.y * Random.Range(0.92f, 1.08f);
+        Vector3 top = new Vector3(center.x, h, center.z);
+
         var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        wall.name = "Wall";
+        wall.name = "RockWall";
         wall.transform.SetParent(parent, false);
-        wall.transform.position = center;
-        wall.transform.localScale = size;
-        var mat = DungeonCityVisuals.CreateTexturedMaterial("wall_metal");
+        wall.transform.position = new Vector3(center.x, h * 0.5f, center.z);
+        wall.transform.localScale = new Vector3(size.x, h, size.z);
+        float shade = Random.Range(0.26f, 0.36f);
+        var mat = DungeonCityVisuals.CreateMaterial(
+            new Color(shade, shade * 0.94f, shade * 0.86f), false);
         if (mat != null) wall.GetComponent<Renderer>().material = mat;
 
-        // Thin glowing strip on top of the wall.
-        var strip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        strip.name = "WallNeon";
-        Object.Destroy(strip.GetComponent<Collider>());
-        strip.transform.SetParent(parent, false);
-        strip.transform.position = center + new Vector3(0, size.y * 0.5f + 0.08f, 0);
-        strip.transform.localScale = new Vector3(size.x + 0.05f, 0.16f, size.z + 0.05f);
-        var glow = DungeonCityVisuals.CreateMaterial(new Color(0.1f, 0.95f, 1f), true);
-        if (glow != null) strip.GetComponent<Renderer>().material = glow;
+        // Rocky top ridge: irregular boulders along the long axis.
+        bool alongX = size.x > size.z;
+        float length = alongX ? size.x : size.z;
+        int chunks = Mathf.Max(1, Mathf.RoundToInt(length / 1.8f));
+        for (int i = 0; i < chunks; i++)
+        {
+            float t = chunks == 1 ? 0f : (i / (float)(chunks - 1)) - 0.5f;
+            var rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            rock.name = "RockTop";
+            Object.Destroy(rock.GetComponent<Collider>());
+            rock.transform.SetParent(parent, false);
+            float cx = alongX ? center.x + t * (length - 1f) : center.x + Random.Range(-0.15f, 0.15f);
+            float cz = alongX ? center.z + Random.Range(-0.15f, 0.15f) : center.z + t * (length - 1f);
+            float rh = Random.Range(0.5f, 0.95f);
+            rock.transform.position = new Vector3(cx, h + rh * 0.5f - 0.18f, cz);
+            rock.transform.localScale = new Vector3(
+                Random.Range(0.7f, 1.4f), rh, Random.Range(0.7f, 1.2f));
+            rock.transform.localRotation = Quaternion.Euler(
+                Random.Range(-10f, 10f), Random.Range(-30f, 30f), Random.Range(-10f, 10f));
+            float rs = Random.Range(0.24f, 0.4f);
+            var rm = DungeonCityVisuals.CreateMaterial(
+                new Color(rs, rs * 0.92f, rs * 0.84f), false);
+            if (rm != null) rock.GetComponent<Renderer>().material = rm;
+        }
     }
 }
