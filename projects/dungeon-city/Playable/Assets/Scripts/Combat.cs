@@ -38,6 +38,7 @@ public static class CombatApply
             return;
 
         health.Take(damage);
+        DungeonAudio.PlayHit(critical);
         FloatingText.Spawn(
             target.transform.position + Vector3.up * 1.1f,
             critical ? $"CRIT {damage}" : damage.ToString(),
