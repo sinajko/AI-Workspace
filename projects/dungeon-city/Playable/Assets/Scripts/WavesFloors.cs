@@ -21,6 +21,7 @@ public class WaveManager : MonoBehaviour
     {
         currentWave++;
         bool bossWave = bossEvery > 0 && currentWave % bossEvery == 0;
+        if (bossWave) DungeonHUD.ShowBossCard();
         int count = bossWave ? 1 : 6 + currentWave * 2;
         alive = count;
 
