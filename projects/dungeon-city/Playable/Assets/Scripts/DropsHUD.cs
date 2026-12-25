@@ -163,6 +163,7 @@ public class DungeonHUD : MonoBehaviour
     private Inventory inventory;
     private GUIStyle labelStyle;
     private GUIStyle titleStyle;
+    private bool stylesReady;
 
     private void Start()
     {
@@ -180,17 +181,26 @@ public class DungeonHUD : MonoBehaviour
             inventory = player.GetComponent<Inventory>();
         }
 
+    }
+
+    // GUI.skin may only be read inside OnGUI - accessing it in Start()
+    // throws "You can only call GUI functions from inside OnGUI".
+    private void EnsureStyles()
+    {
+        if (stylesReady) return;
         labelStyle = new GUIStyle(GUI.skin.label);
         labelStyle.fontSize = 15;
         labelStyle.normal.textColor = Color.white;
         titleStyle = new GUIStyle(labelStyle);
         titleStyle.fontSize = 18;
         titleStyle.fontStyle = FontStyle.Bold;
+        stylesReady = true;
     }
 
     private void OnGUI()
     {
         if (player == null || health == null) return;
+        EnsureStyles();
 
         float x = 18f;
         float y = 18f;
