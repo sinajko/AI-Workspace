@@ -5,9 +5,14 @@ using UnityEngine;
 public class EnemyAI : MonoBehaviour
 {
     public float moveSpeed = 2.6f;
-    public float detectRange = 30f;
+    // Diablo-style proximity aggro: enemies idle and wander until the
+    // player comes close (11 m), then they charge. Once aggroed they keep
+    // chasing until the player is 16 m away again, so they do not flicker.
+    public float detectRange = 11f;
+    public float loseAggroRange = 16f;
     public int touchDamage = 10;
     public float touchCooldown = 0.7f;
+    private bool aggroed;
 
     // Room this enemy is locked into (x/z bounds). It wanders around in
     // its room, but it chases the player wherever he is once he is close
@@ -51,9 +56,14 @@ public class EnemyAI : MonoBehaviour
 
         Vector3 delta = player.position - transform.position;
         delta.y = 0f;
+        float distSq = delta.sqrMagnitude;
 
-        // Chase the player wherever he is once he is close enough.
-        if (delta.sqrMagnitude <= detectRange * detectRange)
+        // Aggro only when the player comes close; stay aggroed until he
+        // gets far away again. Not aggroed: wander in the room, ignore him.
+        if (!aggroed && distSq <= detectRange * detectRange) aggroed = true;
+        else if (aggroed && distSq > loseAggroRange * loseAggroRange) aggroed = false;
+
+        if (aggroed)
         {
             if (directSteering) SteerDirect(player.position, moveSpeed);
             else if (pathFollower != null) pathFollower.SetTarget(player, moveSpeed);
