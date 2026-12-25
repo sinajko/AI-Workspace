@@ -87,8 +87,7 @@ public class BootstrapFull : MonoBehaviour
         p.AddComponent<SkillDoTBeam>();
         p.AddComponent<XPProgress>();
 
-        // visuals
-        var body = p.GetComponent<Renderer>(); var mat = DungeonCityVisuals.CreateMaterial(new Color(0.7f,0.9f,1f)); if (body != null && mat != null) body.material = mat;
+        // (no old capsule visuals any more: the humanoid carries its own materials)
 
         return p;
     }
