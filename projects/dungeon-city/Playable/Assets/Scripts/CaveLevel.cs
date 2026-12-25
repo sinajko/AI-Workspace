@@ -63,10 +63,23 @@ public static class CaveLevel
         var exitCol = exitTrigger.AddComponent<SphereCollider>();
         exitCol.isTrigger = true;
         exitCol.radius = 2.5f;
+        var exitRb = exitTrigger.AddComponent<Rigidbody>();
+        exitRb.useGravity = false;
+        exitRb.isKinematic = true;
         var exitTp = exitTrigger.AddComponent<CaveTeleporter>();
         exitTp.target = new Vector3(Entrance.x, 1f, Entrance.z - 4f);
 
         // Surface entrance: rock arch + glowing disc + trigger.
+        BuildEntranceArch(parent, new Vector3(CaveCenter.x, CaveCenter.y + 1f, CaveCenter.z));
+    }
+
+    // Stone arch entrance on the surface: walk through it and you are
+    // teleported down to `target` (the cave, or level 2). The trigger
+    // carries its own kinematic Rigidbody so OnTriggerEnter always
+    // fires, even though the player uses a CharacterController.
+    public static void BuildEntranceArch(Transform parent, Vector3 target)
+    {
+        Color rock = new Color(0.16f, 0.16f, 0.18f);
         var mouth = new GameObject("CaveEntrance");
         mouth.transform.SetParent(parent, false);
         mouth.transform.position = Entrance;
@@ -102,8 +115,11 @@ public static class CaveLevel
         var col = trigger.AddComponent<SphereCollider>();
         col.isTrigger = true;
         col.radius = 2.5f;
+        var rb = trigger.AddComponent<Rigidbody>();
+        rb.useGravity = false;
+        rb.isKinematic = true;
         var tp = trigger.AddComponent<CaveTeleporter>();
-        tp.target = new Vector3(CaveCenter.x, CaveCenter.y + 1f, CaveCenter.z);
+        tp.target = target;
     }
 
     static void RockWall(Transform parent, Vector3 localPos, Vector3 size, Color color)

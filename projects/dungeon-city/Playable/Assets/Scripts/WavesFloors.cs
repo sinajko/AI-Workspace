@@ -77,6 +77,7 @@ public class WaveManager : MonoBehaviour
             pos = room.RandomPoint(2f);
         }
         else pos = GetSpawnPosition(8f);
+        pos.y = player.position.y;
         if (Vector3.Distance(pos, player.position) < 8f) return;
         var chest = new GameObject("RandomChest");
         if (contentRoot != null) chest.transform.SetParent(contentRoot, true);
@@ -177,7 +178,13 @@ public class WaveManager : MonoBehaviour
         ArenaRooms.Room room = default;
         bool hasRoom = rooms != null && rooms.Length > 0;
         if (hasRoom) room = rooms[Random.Range(0, rooms.Length)];
-        enemy.transform.position = hasRoom ? room.RandomPoint(2f) : GetSpawnPosition(7f);
+        // Spawn on the player's floor: same x/z room, but y follows the
+        // player, so enemies also appear on level 2 when he is down there.
+        // The x/z pathfinding grid matches level 2 exactly (identical
+        // layout), so they can chase him down there too.
+        Vector3 spawnPos = hasRoom ? room.RandomPoint(2f) : GetSpawnPosition(7f);
+        spawnPos.y = player.position.y;
+        enemy.transform.position = spawnPos;
 
         Collider collider = enemy.GetComponent<Collider>();
         Rigidbody body = enemy.AddComponent<Rigidbody>();

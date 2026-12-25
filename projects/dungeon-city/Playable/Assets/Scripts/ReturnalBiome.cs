@@ -253,12 +253,16 @@ public static class ReturnalBiome
         RenderSettings.ambientLight = new Color(0.16f, 0.16f, 0.22f);
         // Much more light from above: the sun shines down bright now,
         // plus one big warm spotlight over the middle of the arena.
+        // Remove an older spotlight first, so rebuilding the level (or
+        // building level 2) does not stack a second one on the same spot.
         var sun = GameObject.Find("Sun");
         if (sun != null)
         {
             var light = sun.GetComponent<Light>();
             if (light != null) light.intensity = 0.9f;
         }
+        var oldSpot = GameObject.Find("OverheadLight");
+        if (oldSpot != null) DungeonCityVisuals.DestroyObject(oldSpot);
         DungeonLights.AddSpotLight(new Vector3(28f, 16f, 28f),
             new Color(1f, 0.95f, 0.8f), 42f, 5f, 80f);
     }
