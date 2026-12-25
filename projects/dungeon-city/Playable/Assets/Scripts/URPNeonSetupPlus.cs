@@ -27,12 +27,17 @@ public class URPNeonSetupPlus : MonoBehaviour
         if (assetType == null || rendererType == null) return;
         var asset = ScriptableObject.CreateInstance(assetType);
         var renderer = ScriptableObject.CreateInstance(rendererType);
-        foreach (var m in assetType.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        // URP 14 has no public SetRenderer API; assign the renderer via
+        // the internal m_RendererDataList field instead.
+        var field = assetType.GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        if (field != null)
         {
-            if (m.Name == "SetRenderer" && m.GetParameters().Length == 2)
+            var srDataType = Type.GetType("UnityEngine.Rendering.Universal.ScriptableRendererData, Unity.RenderPipelines.Universal.Runtime");
+            if (srDataType != null)
             {
-                m.Invoke(asset, new object[] { 0, renderer });
-                break;
+                var arr = System.Array.CreateInstance(srDataType, 1);
+                arr.SetValue(renderer, 0);
+                field.SetValue(asset, arr);
             }
         }
         UnityEngine.Rendering.GraphicsSettings.renderPipelineAsset = (UnityEngine.Rendering.RenderPipelineAsset)asset;
