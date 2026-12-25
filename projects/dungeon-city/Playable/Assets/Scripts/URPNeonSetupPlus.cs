@@ -1,6 +1,5 @@
 using UnityEngine;
 using System;
-using System.Linq;
 
 public class URPNeonSetupPlus : MonoBehaviour
 {
@@ -15,7 +14,29 @@ public class URPNeonSetupPlus : MonoBehaviour
     [Range(-100f, 100f)] public float contrast = 15f;
     public Color colorFilter = new Color(0.95f, 1.0f, 1.1f);
 
-    void Start(){ try { SetupURPVolume(); } catch {} }
+    void Start(){ try { EnsurePipelineAsset(); SetupURPVolume(); } catch {} }
+
+    // Runtime fallback for the editor script: if no render pipeline is
+    // assigned when the game starts, every URP material renders pink.
+    // Creates an in-memory URP asset and activates it before first render.
+    public static void EnsurePipelineAsset()
+    {
+        if (UnityEngine.Rendering.GraphicsSettings.renderPipelineAsset != null) return;
+        var assetType = Type.GetType("UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset, Unity.RenderPipelines.Universal.Runtime");
+        var rendererType = Type.GetType("UnityEngine.Rendering.Universal.UniversalRendererData, Unity.RenderPipelines.Universal.Runtime");
+        if (assetType == null || rendererType == null) return;
+        var asset = ScriptableObject.CreateInstance(assetType);
+        var renderer = ScriptableObject.CreateInstance(rendererType);
+        foreach (var m in assetType.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance))
+        {
+            if (m.Name == "SetRenderer" && m.GetParameters().Length == 2)
+            {
+                m.Invoke(asset, new object[] { 0, renderer });
+                break;
+            }
+        }
+        UnityEngine.Rendering.GraphicsSettings.renderPipelineAsset = (UnityEngine.Rendering.RenderPipelineAsset)asset;
+    }
 
     void SetupURPVolume()
     {
@@ -34,14 +55,14 @@ public class URPNeonSetupPlus : MonoBehaviour
         if (bloomType != null && enableBloom)
         {
             var bloom = ScriptableObject.CreateInstance(bloomType);
-            profileType.GetMethods().First(m => m.Name == "Add" && m.IsGenericMethodDefinition).MakeGenericMethod(bloomType).Invoke(prof, new object[]{ bloom });
+            profileType.GetMethod("Add", new Type[]{ bloomType }).Invoke(prof, new object[]{ bloom });
             SetFloat(bloom, "intensity", intensity);
             SetFloat(bloom, "threshold", threshold);
         }
         if (colorAdjType != null && enableColor)
         {
             var ca = ScriptableObject.CreateInstance(colorAdjType);
-            profileType.GetMethods().First(m => m.Name == "Add" && m.IsGenericMethodDefinition).MakeGenericMethod(colorAdjType).Invoke(prof, new object[]{ ca });
+            profileType.GetMethod("Add", new Type[]{ colorAdjType }).Invoke(prof, new object[]{ ca });
             SetFloat(ca, "postExposure", postExposure);
             SetFloat(ca, "contrast", contrast);
             SetColor(ca, "colorFilter", colorFilter);
