@@ -1,0 +1,133 @@
+using UnityEngine;
+
+// Builds real humanoid figures from primitives: head, torso, two arms
+// with hands, two legs with feet, and a weapon in the right hand.
+// Feet are at local y = 0, total height is `height`. Used for the player,
+// melee enemies and the boss (4 arms, bigger).
+public static class HumanoidBuilder
+{
+    public static GameObject Build(string name, float height, Color body, Color accent, int arms = 2, bool isPlayer = false, bool weapon = true)
+    {
+        float s = height / 1.8f; // scale everything from the 1.8 m reference figure
+        GameObject root = new GameObject(name);
+
+        // Torso
+        GameObject torso = Part(root, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.05f * s, 0), new Vector3(0.55f * s, 0.42f * s, 0.42f * s), body);
+        // Chest plate accent
+        Part(root, PrimitiveType.Cube, "ChestPlate", new Vector3(0, 1.15f * s, 0.2f * s), new Vector3(0.42f * s, 0.3f * s, 0.08f * s), accent);
+
+        // Head + visor eyes
+        Part(root, PrimitiveType.Sphere, "Head", new Vector3(0, 1.62f * s, 0), new Vector3(0.36f * s, 0.36f * s, 0.36f * s), body);
+        Material glow = DungeonCityVisuals.CreateMaterial(accent, true);
+        GameObject visor = Part(root, PrimitiveType.Cube, "Visor", new Vector3(0, 1.64f * s, 0.16f * s), new Vector3(0.26f * s, 0.07f * s, 0.06f * s), accent);
+        if (glow != null) visor.GetComponent<Renderer>().material = glow;
+
+        // Arms (pivot at shoulder so they can swing)
+        Transform armL = LimbPivot(root, "ArmL", new Vector3(-0.34f * s, 1.38f * s, 0));
+        LimbSegment(armL, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), body);
+        Part(armL.gameObject, PrimitiveType.Sphere, "HandL", new Vector3(0, -0.58f * s, 0), new Vector3(0.16f * s, 0.16f * s, 0.16f * s), accent);
+        Transform armR = LimbPivot(root, "ArmR", new Vector3(0.34f * s, 1.38f * s, 0));
+        LimbSegment(armR, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), body);
+        Part(armR.gameObject, PrimitiveType.Sphere, "HandR", new Vector3(0, -0.58f * s, 0), new Vector3(0.16f * s, 0.16f * s, 0.16f * s), accent);
+
+        // Extra arms for the boss (octopus brute)
+        Transform armL2 = null, armR2 = null;
+        if (arms >= 4)
+        {
+            armL2 = LimbPivot(root, "ArmL2", new Vector3(-0.34f * s, 1.05f * s, 0));
+            LimbSegment(armL2, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), accent);
+            Part(armL2.gameObject, PrimitiveType.Sphere, "HandL2", new Vector3(0, -0.58f * s, 0), new Vector3(0.16f * s, 0.16f * s, 0.16f * s), body);
+            armR2 = LimbPivot(root, "ArmR2", new Vector3(0.34f * s, 1.05f * s, 0));
+            LimbSegment(armR2, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), accent);
+            Part(armR2.gameObject, PrimitiveType.Sphere, "HandR2", new Vector3(0, -0.58f * s, 0), new Vector3(0.16f * s, 0.16f * s, 0.16f * s), body);
+        }
+
+        // Legs (pivot at hip) + feet
+        Transform legL = LimbPivot(root, "LegL", new Vector3(-0.15f * s, 0.82f * s, 0));
+        LimbSegment(legL, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body);
+        Part(legL.gameObject, PrimitiveType.Cube, "FootL", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.1f * s, 0.34f * s), accent);
+        Transform legR = LimbPivot(root, "LegR", new Vector3(0.15f * s, 0.82f * s, 0));
+        LimbSegment(legR, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body);
+        Part(legR.gameObject, PrimitiveType.Cube, "FootR", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.1f * s, 0.34f * s), accent);
+
+        // Weapon in the right hand: neon sword
+        if (weapon)
+        {
+            GameObject sword = Part(armR.gameObject, PrimitiveType.Cube, "Sword", new Vector3(0, -0.62f * s, 0.25f * s), new Vector3(0.07f * s, 0.07f * s, 0.85f * s), accent);
+            if (glow != null) sword.GetComponent<Renderer>().material = glow;
+        }
+
+        // Walk + attack animation
+        var walk = root.AddComponent<HumanoidWalk>();
+        walk.armL = armL; walk.armR = armR; walk.legL = legL; walk.legR = legR;
+        walk.armL2 = armL2; walk.armR2 = armR2;
+        walk.isPlayer = isPlayer;
+        return root;
+    }
+
+    private static GameObject Part(GameObject parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color)
+    {
+        GameObject go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent.transform, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        Object.Destroy(go.GetComponent<Collider>());
+        Material m = DungeonCityVisuals.CreateMaterial(color);
+        if (m != null) go.GetComponent<Renderer>().material = m;
+        return go;
+    }
+
+    private static Transform LimbPivot(GameObject parent, string name, Vector3 pos)
+    {
+        GameObject pivot = new GameObject(name);
+        pivot.transform.SetParent(parent.transform, false);
+        pivot.transform.localPosition = pos;
+        return pivot.transform;
+    }
+
+    private static void LimbSegment(Transform pivot, Vector3 pos, Vector3 scale, Color color)
+    {
+        GameObject go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        go.name = "Segment";
+        go.transform.SetParent(pivot, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        Object.Destroy(go.GetComponent<Collider>());
+        Material m = DungeonCityVisuals.CreateMaterial(color);
+        if (m != null) go.GetComponent<Renderer>().material = m;
+    }
+}
+
+// Swings arms and legs while the figure moves; the player's right arm
+// swings forward on left mouse click (attack).
+public class HumanoidWalk : MonoBehaviour
+{
+    public Transform armL, armR, legL, legR, armL2, armR2;
+    public bool isPlayer;
+
+    private Vector3 lastPos;
+    private float phase;
+
+    void Start() { lastPos = transform.position; }
+
+    void Update()
+    {
+        float speed = (transform.position - lastPos).magnitude / Mathf.Max(Time.deltaTime, 0.001f);
+        lastPos = transform.position;
+        float move = Mathf.Clamp01(speed / 6f);
+        phase += Time.deltaTime * (2f + speed * 1.6f);
+        float swing = Mathf.Sin(phase) * 0.55f * move;
+
+        if (legL) legL.localRotation = Quaternion.Euler(swing * 57f, 0, 0);
+        if (legR) legR.localRotation = Quaternion.Euler(-swing * 57f, 0, 0);
+        if (armL) armL.localRotation = Quaternion.Euler(-swing * 57f, 0, 0);
+        if (armL2) armL2.localRotation = Quaternion.Euler(-swing * 57f, 0, 0.12f);
+        if (armR2) armR2.localRotation = Quaternion.Euler(swing * 57f, 0, -0.12f);
+        if (armR)
+        {
+            float attack = (isPlayer && Input.GetMouseButton(0)) ? -1.1f : 0f;
+            armR.localRotation = Quaternion.Euler(swing * 57f + attack * 57f, 0, 0);
+        }
+    }
+}
