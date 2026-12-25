@@ -182,6 +182,7 @@ public class FloorController : MonoBehaviour
         // playground and wrecked cars. Built before the pathfinding grid
         // rebuild, so enemies route around the solid props.
         ReturnalBiome.Build(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
+        ReturnalBiome.BuildCity(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
 
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
