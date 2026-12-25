@@ -51,7 +51,13 @@ public class BillboardSprite : MonoBehaviour
         if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", Color.white);
         if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
         // Transparent: alpha blend, no depth write, draw after opaque.
+        // URP only renders the transparent variant when the keyword and
+        // the RenderType tag are set too - without them the quad stays
+        // black/invisible and only the shadow disc shows.
         if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.DisableKeyword("_SURFACE_TYPE_OPAQUE");
+        m.SetOverrideTag("RenderType", "Transparent");
         m.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
         m.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
         m.SetInt("_ZWrite", 0);
