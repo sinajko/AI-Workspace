@@ -1,8 +1,11 @@
 using UnityEngine;
 
-// Walls and rooms for the arena: 4 outer walls plus 2 divider walls with
-// door gaps, splitting the arena into 4 rooms. Enemies are locked into one
-// room each (see EnemyAI) and walk around inside it until the player comes in.
+// Walls and zones for the arena: 4 outer walls plus staggered divider
+// walls with door gaps, splitting the arena into 3 uneven areas instead
+// of 4 equal squares: a big west meadow/forest zone, a north-east city
+// zone and a south-east ruins zone. Enemies spawn and wander inside one
+// zone each (see EnemyAI), but they chase the player across the whole
+// arena once he is close enough.
 public static class ArenaRooms
 {
     public struct Room
@@ -38,25 +41,30 @@ public static class ArenaRooms
         Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
             new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
 
-        // Divider walls with a door gap in the middle.
-        // Vertical divider at x = midX
-        Wall(parent, new Vector3(midX, WallHeight * 0.5f, (minZ + midZ - DoorHalf) * 0.5f),
-            new Vector3(WallThick, WallHeight, (midZ - DoorHalf) - minZ));
-        Wall(parent, new Vector3(midX, WallHeight * 0.5f, (midZ + DoorHalf + maxZ) * 0.5f),
-            new Vector3(WallThick, WallHeight, maxZ - (midZ + DoorHalf)));
-        // Horizontal divider at z = midZ
-        Wall(parent, new Vector3((minX + midX - DoorHalf) * 0.5f, WallHeight * 0.5f, midZ),
-            new Vector3((midX - DoorHalf) - minX, WallHeight, WallThick));
-        Wall(parent, new Vector3((midX + DoorHalf + maxX) * 0.5f, WallHeight * 0.5f, midZ),
-            new Vector3(maxX - (midX + DoorHalf), WallHeight, WallThick));
+        // Staggered divider walls with door gaps, so the zones feel like
+        // areas, not 4 squares.
+        float divX = minX + (maxX - minX) * 0.42f; // vertical divider
+        float divZ = minZ + (maxZ - minZ) * 0.62f; // horizontal divider (east half only)
+        // Vertical divider at x = divX, door gap at z = 40..46.
+        Wall(parent, new Vector3(divX, WallHeight * 0.5f, (minZ + 40f) * 0.5f),
+            new Vector3(WallThick, WallHeight, 40f - minZ));
+        Wall(parent, new Vector3(divX, WallHeight * 0.5f, (46f + maxZ) * 0.5f),
+            new Vector3(WallThick, WallHeight, maxZ - 46f));
+        // Horizontal divider at z = divZ, only in the east half, door gap at x = 48..54.
+        Wall(parent, new Vector3((divX + 48f) * 0.5f, WallHeight * 0.5f, divZ),
+            new Vector3(48f - divX, WallHeight, WallThick));
+        Wall(parent, new Vector3((54f + maxX) * 0.5f, WallHeight * 0.5f, divZ),
+            new Vector3(maxX - 54f, WallHeight, WallThick));
 
         float inset = 1.5f;
         return new Room[]
         {
-            new Room { valid = true, min = new Vector2(minX + inset, minZ + inset), max = new Vector2(midX - inset, midZ - inset) },
-            new Room { valid = true, min = new Vector2(midX + inset, minZ + inset), max = new Vector2(maxX - inset, midZ - inset) },
-            new Room { valid = true, min = new Vector2(minX + inset, midZ + inset), max = new Vector2(midX - inset, maxZ - inset) },
-            new Room { valid = true, min = new Vector2(midX + inset, midZ + inset), max = new Vector2(maxX - inset, maxZ - inset) },
+            // West: big meadow/forest zone.
+            new Room { valid = true, min = new Vector2(minX + inset, minZ + inset), max = new Vector2(divX - inset, maxZ - inset) },
+            // North-east: city zone.
+            new Room { valid = true, min = new Vector2(divX + inset, divZ + inset), max = new Vector2(maxX - inset, maxZ - inset) },
+            // South-east: ruins/playground zone.
+            new Room { valid = true, min = new Vector2(divX + inset, minZ + inset), max = new Vector2(maxX - inset, divZ - inset) },
         };
     }
 
