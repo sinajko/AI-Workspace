@@ -16,42 +16,55 @@ public static class ReturnalBiome
         if (rooms == null || rooms.Length == 0) return;
         var rng = new System.Random(seed);
 
+        // Trampled dirt paths first: everything grassy keeps off them,
+        // so the paths read as worn tracks through the meadow.
+        pathSamples = new System.Collections.Generic.List<Vector3>();
+        DirtPaths(parent, rooms, rng);
+
         foreach (var room in rooms)
         {
             if (!room.valid) continue;
             // Meadow patches (real grass, no flat green circles) +
-            // glowing mushrooms + glowing bushes (more of them now).
-            for (int i = 0; i < 5; i++)
-                MeadowPatch(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            for (int i = 0; i < 4; i++)
+            // glowing mushrooms + glowing bushes — much more of everything,
+            // so the whole arena glows and is full of grass.
+            for (int i = 0; i < 7; i++)
+            {
+                Vector3 p = RandomPointInRoom(room, rng, 2.5f);
+                if (NearPath(p)) continue;
+                MeadowPatch(parent, p, rng);
+            }
+            for (int i = 0; i < 8; i++)
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 8; i++)
                 GlowBush(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             // Trees, but not so many that walking gets blocked.
             for (int i = 0; i < 3; i++)
                 Tree(parent, RandomPointInRoom(room, rng, 3f), rng);
             // Alien pods + crystals (Returnal biome feel).
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 5; i++)
                 AlienPod(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 4; i++)
                 Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
         }
 
         // The whole floor is covered in meadow: grass tufts everywhere.
-        for (int i = 0; i < 90; i++)
+        for (int i = 0; i < 200; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p)) continue;
+            if (NearSpecial(p) || NearPath(p)) continue;
             GrassTuft(parent, p, rng);
         }
         // Real grass blades with glowing tips + sun shafts over the meadow.
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 100; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p)) continue;
+            if (NearSpecial(p) || NearPath(p)) continue;
             GrassBlades(parent, p, rng);
         }
         SunRays(parent, rng);
+        // More glow: drifting fireflies + glowing cracks on the floor.
+        Fireflies(parent, rng);
+        GlowRunes(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         for (int i = 0; i < 12; i++)
         {
@@ -342,7 +355,7 @@ public static class ReturnalBiome
         Part(parent, PrimitiveType.Sphere, "GlowBushLeaf3", pos + new Vector3(-0.5f * s, 0.75f * s, -0.3f * s),
             new Vector3(0.8f * s, 0.55f * s, 0.8f * s), leaf, false);
         Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 5; i++)
         {
             Vector3 off = new Vector3((float)rng.NextDouble() * 1.2f - 0.6f,
                 0.6f * s + (float)rng.NextDouble() * 0.5f * s,
@@ -420,7 +433,7 @@ public static class ReturnalBiome
         for (int i = 0; i < blades; i++)
         {
             Vector3 off = new Vector3((float)rng.NextDouble() * 0.8f - 0.4f, 0, (float)rng.NextDouble() * 0.8f - 0.4f);
-            float bh = 0.45f + (float)rng.NextDouble() * 0.35f;
+            float bh = 0.6f + (float)rng.NextDouble() * 0.4f;
             var blade = Part(parent, PrimitiveType.Cylinder, "GrassBlade",
                 pos + off + new Vector3(0, bh * 0.5f, 0),
                 new Vector3(0.05f, bh, 0.05f), new Color(0.05f, 0.32f, 0.10f), false);
@@ -432,6 +445,89 @@ public static class ReturnalBiome
                     pos + off + new Vector3(0, bh + 0.05f, 0),
                     new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
             }
+        }
+    }
+
+    // Trampled dirt paths: sample points along each path, so grass
+    // placement can keep off them (NearPath).
+    static System.Collections.Generic.List<Vector3> pathSamples;
+
+    static bool NearPath(Vector3 p)
+    {
+        if (pathSamples == null) return false;
+        foreach (var s in pathSamples)
+            if (Mathf.Abs(s.x - p.x) < 1.3f && Mathf.Abs(s.z - p.z) < 1.3f) return true;
+        return false;
+    }
+
+    static void DirtPaths(Transform parent, ArenaRooms.Room[] rooms, System.Random rng)
+    {
+        // Worn tracks through the meadow: from every room centre to the
+        // arena centre, and from the centre to the level-2 arch.
+        // Flat brown discs, slightly overlapping, no grass on top.
+        Vector3 center = new Vector3(28f, 0f, 28f);
+        foreach (var room in rooms)
+        {
+            if (!room.valid) continue;
+            DirtPath(parent, RoomCenter(room), center, rng);
+        }
+        DirtPath(parent, center, CaveLevel.Entrance, rng);
+    }
+
+    static void DirtPath(Transform parent, Vector3 from, Vector3 to, System.Random rng)
+    {
+        float dist = Vector3.Distance(from, to);
+        int steps = Mathf.Max(2, Mathf.RoundToInt(dist / 1.6f));
+        Color dirt = new Color(0.32f, 0.22f, 0.12f);
+        Color dirtDark = new Color(0.24f, 0.16f, 0.09f);
+        for (int i = 0; i <= steps; i++)
+        {
+            float t = (float)i / steps;
+            Vector3 p = Vector3.Lerp(from, to, t);
+            p.x += (float)rng.NextDouble() * 0.6f - 0.3f;
+            p.z += (float)rng.NextDouble() * 0.6f - 0.3f;
+            p.y = 0f;
+            float d = 1.8f + (float)rng.NextDouble() * 0.8f;
+            Part(parent, PrimitiveType.Cylinder, "DirtPath",
+                p + new Vector3(0, 0.03f, 0), new Vector3(d, 0.05f, d),
+                rng.NextDouble() < 0.5 ? dirt : dirtDark, false);
+            pathSamples.Add(p);
+        }
+    }
+
+    static void Fireflies(Transform parent, System.Random rng)
+    {
+        // Drifting glow motes in the air, so the whole arena shimmers.
+        for (int i = 0; i < 70; i++)
+        {
+            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 54f,
+                1f + (float)rng.NextDouble() * 2.5f,
+                1f + (float)rng.NextDouble() * 54f);
+            double roll = rng.NextDouble();
+            Color glow = roll < 0.4 ? new Color(0.1f, 0.95f, 1f)
+                : roll < 0.7 ? new Color(1f, 0.25f, 0.75f)
+                : new Color(1f, 0.85f, 0.4f);
+            var mote = Part(parent, PrimitiveType.Sphere, "Firefly",
+                p, new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
+            var drift = mote.AddComponent<FireflyDrift>();
+            drift.phase = (float)rng.NextDouble() * 6.28f;
+            drift.speed = 0.3f + (float)rng.NextDouble() * 0.5f;
+        }
+    }
+
+    static void GlowRunes(Transform parent, System.Random rng)
+    {
+        // Glowing cracks on the floor: thin neon strips, cyan or pink.
+        for (int i = 0; i < 12; i++)
+        {
+            Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
+                2f + (float)rng.NextDouble() * 52f);
+            if (NearSpecial(p) || NearPath(p)) continue;
+            Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+            float len = 2f + (float)rng.NextDouble() * 1.5f;
+            var rune = Part(parent, PrimitiveType.Cube, "GlowRune",
+                p + new Vector3(0, 0.04f, 0), new Vector3(len, 0.05f, 0.16f), glow, false, true);
+            rune.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
         }
     }
 
@@ -464,9 +560,9 @@ public static class ReturnalBiome
     {
         // Sun shafts falling into the underground meadow (Returnal mood):
         // wide soft light beams + floating dust motes inside them.
-        // 8 shafts now, brighter than before.
+        // 12 shafts now, brighter than before.
         var tex = SunRayTexture();
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 12; i++)
         {
             Vector3 p = new Vector3(6f + (float)rng.NextDouble() * 44f, 0f, 6f + (float)rng.NextDouble() * 44f);
             var beam = new GameObject("SunRay");
@@ -569,5 +665,23 @@ public class FaceCameraY : MonoBehaviour
         if (toCam.sqrMagnitude < 0.001f) return;
         transform.rotation = Quaternion.LookRotation(toCam.normalized, Vector3.up)
             * Quaternion.Euler(0f, 0f, 22f);
+    }
+}
+
+// Slow drifting glow mote (firefly): bobs and wanders around its
+// starting point, never leaves the arena.
+public class FireflyDrift : MonoBehaviour
+{
+    public float phase;
+    public float speed = 0.5f;
+    private Vector3 basePos;
+    void Start() { basePos = transform.position; }
+    void Update()
+    {
+        float t = Time.time * speed + phase;
+        transform.position = basePos + new Vector3(
+            Mathf.Sin(t * 0.7f) * 0.6f,
+            Mathf.Sin(t * 1.1f) * 0.35f,
+            Mathf.Cos(t * 0.9f) * 0.6f);
     }
 }
