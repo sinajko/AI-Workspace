@@ -38,6 +38,10 @@ public class BootstrapFull : MonoBehaviour
         follow.offset = new Vector3(0, 16, -16);
         follow.smooth = 10f;
 
+        // Cinematic intro: the camera sweeps down from above at Play start.
+        var director = camGo.GetComponent<CameraDirector>() ?? camGo.AddComponent<CameraDirector>();
+        director.BeginIntro(follow);
+
         // Floor controller
         var floor = new GameObject("Floor").AddComponent<FloorController>();
         floor.totalFloors = totalFloors;
