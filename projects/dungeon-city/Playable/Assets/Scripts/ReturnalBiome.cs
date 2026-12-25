@@ -24,6 +24,11 @@ public static class ReturnalBiome
             // Trees along the room edges
             for (int i = 0; i < 2; i++)
                 Tree(parent, RandomPointInRoom(room, rng, 3f), rng);
+            // Alien pods + crystals (Returnal biome feel).
+            for (int i = 0; i < 2; i++)
+                AlienPod(parent, RandomPointInRoom(room, rng, 2.5f), rng);
+            for (int i = 0; i < 2; i++)
+                Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
         }
 
         // Ruined houses (rooms B and D)
@@ -49,19 +54,19 @@ public static class ReturnalBiome
     {
         var rng = new System.Random(seed + 777);
         Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(1f, 0.25f, 0.75f), new Color(1f, 0.6f, 0.1f), new Color(0.6f, 1f, 0.3f) };
-        // Full skyline ring around the edges: high-rises on the north,
-        // east and west sides.
+        // Full skyline ring around the edges: smaller high-rises (8-11 m)
+        // on the north, east and west sides.
         for (int i = 0; i < 6; i++)
-            Tower(parent, new Vector3(6f + i * 9f, 0f, 51f), 12f + (float)rng.NextDouble() * 6f, neons[rng.Next(neons.Length)]);
+            Tower(parent, new Vector3(6f + i * 9f, 0f, 51f), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)]);
         foreach (float z in new float[] { 8f, 17f, 36f, 45f })
         {
-            Tower(parent, new Vector3(51f, 0f, z), 12f + (float)rng.NextDouble() * 6f, neons[rng.Next(neons.Length)]);
-            Tower(parent, new Vector3(6f, 0f, z), 12f + (float)rng.NextDouble() * 6f, neons[rng.Next(neons.Length)]);
+            Tower(parent, new Vector3(51f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)]);
+            Tower(parent, new Vector3(6f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)]);
         }
         // South edge: low blocks only. The camera looks from the south, so
         // tall towers there would hide the player.
         foreach (float x in new float[] { 9f, 18f, 36f, 45f })
-            MidRise(parent, new Vector3(x, 0f, 2f), 5f + (float)rng.NextDouble() * 1.5f, rng);
+            MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng);
 
         if (rooms != null)
         {
@@ -72,7 +77,7 @@ public static class ReturnalBiome
                 {
                     Vector3 p = RandomPointInRoom(room, rng, 4f);
                     if (NearSpecial(p)) continue;
-                    MidRise(parent, p, 5f + (float)rng.NextDouble() * 1.5f, rng);
+                    MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
                 }
             }
         }
@@ -91,22 +96,37 @@ public static class ReturnalBiome
         return false;
     }
 
+    // Weathered Stray-style facades: grimy concrete, brown, brick, blue-grey.
+    static readonly Color[] Facades =
+    {
+        new Color(0.32f, 0.3f, 0.28f), new Color(0.35f, 0.26f, 0.2f),
+        new Color(0.4f, 0.22f, 0.16f), new Color(0.25f, 0.28f, 0.32f),
+        new Color(0.3f, 0.3f, 0.25f)
+    };
+
     static void Tower(Transform parent, Vector3 pos, float height, Color neon)
     {
+        var rng = new System.Random(pos.GetHashCode() + (int)(height * 100f));
         var t = new GameObject("HighRise");
         t.transform.SetParent(parent, false);
         t.transform.position = pos;
         Transform tr = t.transform;
-        float w = 7f;
-        Part(tr, PrimitiveType.Cube, "TowerBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, w), new Color(0.09f, 0.09f, 0.12f), true);
-        // Lit floor bands every 3 m.
-        for (float y = 2.5f; y < height - 1f; y += 3f)
-            Part(tr, PrimitiveType.Cube, "TowerWindows", new Vector3(0, y, 0), new Vector3(w + 0.15f, 0.4f, w + 0.15f), new Color(0.9f, 0.75f, 0.35f), false, true);
-        // Dark broken top + antenna.
-        Part(tr, PrimitiveType.Cube, "TowerTop", new Vector3(0, height + 0.3f, 0), new Vector3(w * 0.7f, 0.6f, w * 0.7f), new Color(0.05f, 0.05f, 0.07f), false);
-        Part(tr, PrimitiveType.Cylinder, "TowerAntenna", new Vector3(1.5f, height + 1.5f, 1f), new Vector3(0.15f, 2.5f, 0.15f), new Color(0.1f, 0.1f, 0.12f), false);
+        float w = 5f, d = 5f;
+        Color facade = Facades[rng.Next(Facades.Length)];
+        Part(tr, PrimitiveType.Cube, "TowerBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), facade, true);
+        // Darker ground floor + door + awning.
+        Part(tr, PrimitiveType.Cube, "TowerGround", new Vector3(0, 0.6f, 0), new Vector3(w + 0.1f, 1.2f, d + 0.1f), facade * 0.6f, false);
+        Part(tr, PrimitiveType.Cube, "TowerDoor", new Vector3(0.8f, 0.9f, -d * 0.5f - 0.08f), new Vector3(1f, 1.8f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
+        Part(tr, PrimitiveType.Cube, "TowerAwning", new Vector3(0.8f, 2f, -d * 0.5f - 0.4f), new Vector3(1.8f, 0.12f, 0.9f), new Color(0.5f, 0.1f, 0.1f), false);
+        // Individual windows per floor, south + east faces, some lit.
+        Windows(tr, w, d, height, rng, 2.8f);
+        // Setback top floor + roof clutter: AC unit, water tank, antenna.
+        Part(tr, PrimitiveType.Cube, "TowerTopFloor", new Vector3(0, height + 1f, 0), new Vector3(w * 0.7f, 2f, d * 0.7f), facade * 0.85f, false);
+        Part(tr, PrimitiveType.Cube, "TowerAC", new Vector3(-1.4f, height + 0.4f, 1f), new Vector3(1f, 0.7f, 0.8f), new Color(0.45f, 0.45f, 0.42f), false);
+        Part(tr, PrimitiveType.Cylinder, "TowerTank", new Vector3(1.3f, height + 0.8f, -1f), new Vector3(1f, 1.6f, 1f), new Color(0.3f, 0.28f, 0.25f), false);
+        Part(tr, PrimitiveType.Cylinder, "TowerAntenna", new Vector3(0.5f, height + 1.8f, 1.2f), new Vector3(0.12f, 2.2f, 0.12f), new Color(0.1f, 0.1f, 0.12f), false);
         // Neon sign on the south face (facing the camera).
-        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(-2f, height * 0.6f, -w * 0.5f - 0.15f), new Vector3(1.2f, 3f, 0.15f), neon, false, true);
+        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(-1.6f, height * 0.55f, -d * 0.5f - 0.15f), new Vector3(0.9f, 2.4f, 0.15f), neon, false, true);
     }
 
     static void MidRise(Transform parent, Vector3 pos, float height, System.Random rng)
@@ -116,13 +136,37 @@ public static class ReturnalBiome
         b.transform.position = pos;
         b.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 90f, 0);
         Transform tr = b.transform;
-        float w = 6f, d = 5f;
-        Part(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), new Color(0.12f, 0.11f, 0.14f), true);
-        for (float y = 2f; y < height - 0.5f; y += 2.2f)
-            Part(tr, PrimitiveType.Cube, "BlockWindows", new Vector3(0, y, 0), new Vector3(w + 0.12f, 0.35f, d + 0.12f), new Color(0.85f, 0.7f, 0.4f), false, true);
+        float w = 4.5f, d = 4f;
+        Color facade = Facades[rng.Next(Facades.Length)];
+        Part(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), facade, true);
+        Part(tr, PrimitiveType.Cube, "BlockGround", new Vector3(0, 0.55f, 0), new Vector3(w + 0.08f, 1.1f, d + 0.08f), facade * 0.6f, false);
+        Part(tr, PrimitiveType.Cube, "BlockDoor", new Vector3(-0.8f, 0.8f, -d * 0.5f - 0.08f), new Vector3(0.9f, 1.6f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
+        Windows(tr, w, d, height, rng, 2.4f);
+        Part(tr, PrimitiveType.Cube, "BlockAC", new Vector3(1.2f, height + 0.3f, 0.8f), new Vector3(0.9f, 0.6f, 0.7f), new Color(0.45f, 0.45f, 0.42f), false);
         Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(1f, 0.25f, 0.75f), new Color(1f, 0.6f, 0.1f) };
         Color neon = neons[rng.Next(neons.Length)];
-        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(1.5f, height * 0.55f, -d * 0.5f - 0.12f), new Vector3(1f, 2.2f, 0.12f), neon, false, true);
+        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(1.2f, height * 0.5f, -d * 0.5f - 0.12f), new Vector3(0.8f, 1.8f, 0.12f), neon, false, true);
+    }
+
+    // Individual windows per floor: south face (3) + east face (2). Each
+    // window is randomly lit warm amber, dark, or teal.
+    static void Windows(Transform tr, float w, float d, float height, System.Random rng, float floorH)
+    {
+        for (float y = 2f; y < height - 0.3f; y += floorH)
+        {
+            for (int i = -1; i <= 1; i++)
+                Window(tr, new Vector3(i * 1.3f, y, -d * 0.5f - 0.06f), new Vector3(0.7f, 0.9f, 0.12f), rng);
+            for (int i = 0; i < 2; i++)
+                Window(tr, new Vector3(w * 0.5f + 0.06f, y, -d * 0.25f + i * d * 0.5f), new Vector3(0.12f, 0.9f, 0.7f), rng);
+        }
+    }
+
+    static void Window(Transform tr, Vector3 pos, Vector3 scale, System.Random rng)
+    {
+        double r = rng.NextDouble();
+        Color c = r < 0.55 ? new Color(0.9f, 0.7f, 0.35f) : r < 0.85 ? new Color(0.05f, 0.05f, 0.07f) : new Color(0.1f, 0.9f, 0.9f);
+        bool lit = r < 0.55 || r >= 0.85;
+        Part(tr, PrimitiveType.Cube, "Window", pos, scale, c, false, lit);
     }
 
     static void UndergroundMood()
@@ -187,6 +231,24 @@ public static class ReturnalBiome
         Color glowColor = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
         Part(parent, PrimitiveType.Sphere, "MushroomCap", pos + new Vector3(0, 0.55f * s, 0),
             new Vector3(0.55f * s, 0.3f * s, 0.55f * s), glowColor, false, true);
+    }
+
+    static void AlienPod(Transform parent, Vector3 pos, System.Random rng)
+    {
+        // Glowing alien egg, half-buried in the ground.
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(1f, 0.25f, 0.75f);
+        float s = 0.6f + (float)rng.NextDouble() * 0.5f;
+        Part(parent, PrimitiveType.Sphere, "AlienPod", pos + new Vector3(0, 0.35f * s, 0),
+            new Vector3(0.8f * s, 1f * s, 0.8f * s), glow, false, true);
+    }
+
+    static void Crystal(Transform parent, Vector3 pos, System.Random rng)
+    {
+        // Jagged glowing crystal shard sticking out of the ground.
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.2f, 0.9f, 0.9f) : new Color(0.7f, 0.3f, 1f);
+        var c = Part(parent, PrimitiveType.Cube, "AlienCrystal", pos + new Vector3(0, 0.6f, 0),
+            new Vector3(0.4f, 1.4f, 0.4f), glow, false, true);
+        c.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 20f - 10f);
     }
 
     static void Tree(Transform parent, Vector3 pos, System.Random rng)
