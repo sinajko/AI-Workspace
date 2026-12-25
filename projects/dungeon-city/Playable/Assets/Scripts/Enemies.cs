@@ -9,9 +9,16 @@ public class EnemyAI : MonoBehaviour
     public int touchDamage = 10;
     public float touchCooldown = 0.7f;
 
+    // Room this enemy is locked into (x/z bounds). It only chases the
+    // player inside its own room; otherwise it wanders around in the room.
+    public Vector2 roomMin, roomMax;
+    public bool hasRoom;
+
     private Transform player;
     private EnemyPathFollower3D pathFollower;
     private float nextTouchDamageTime;
+    private Transform wanderPoint;
+    private float nextWanderTime;
 
     private void Awake()
     {
@@ -37,10 +44,40 @@ public class EnemyAI : MonoBehaviour
 
         Vector3 delta = player.position - transform.position;
         delta.y = 0f;
-        if (delta.sqrMagnitude <= detectRange * detectRange)
+        bool playerInRoom = !hasRoom ||
+            (player.position.x >= roomMin.x && player.position.x <= roomMax.x &&
+             player.position.z >= roomMin.y && player.position.z <= roomMax.y);
+        if (playerInRoom && delta.sqrMagnitude <= detectRange * detectRange)
+        {
             pathFollower.SetTarget(player, moveSpeed);
-        else
-            pathFollower.StopFollowing();
+            return;
+        }
+
+        if (hasRoom) Wander();
+        else pathFollower.StopFollowing();
+    }
+
+    private void Wander()
+    {
+        if (wanderPoint == null)
+        {
+            wanderPoint = new GameObject(name + "_Wander").transform;
+            nextWanderTime = 0f;
+        }
+        if (Time.time >= nextWanderTime ||
+            Vector3.Distance(transform.position, wanderPoint.position) < 1.2f)
+        {
+            wanderPoint.position = new Vector3(
+                Random.Range(roomMin.x, roomMax.x), 0f,
+                Random.Range(roomMin.y, roomMax.y));
+            nextWanderTime = Time.time + 6f;
+        }
+        pathFollower.SetTarget(wanderPoint, moveSpeed * 0.6f);
+    }
+
+    private void OnDestroy()
+    {
+        if (wanderPoint != null) Destroy(wanderPoint.gameObject);
     }
 
     private void OnTriggerStay(Collider other)
