@@ -116,18 +116,21 @@ public class HumanoidWalk : MonoBehaviour
         float speed = (transform.position - lastPos).magnitude / Mathf.Max(Time.deltaTime, 0.001f);
         lastPos = transform.position;
         float move = Mathf.Clamp01(speed / 6f);
-        phase += Time.deltaTime * (2f + speed * 1.6f);
-        float swing = Mathf.Sin(phase) * 0.55f * move;
+        phase += Time.deltaTime * (2f + speed * 2.2f);
+        // Bigger, livelier swing + a little idle breathing so the figure
+        // never looks frozen stiff.
+        float swing = Mathf.Sin(phase) * (0.85f * move + 0.06f);
+        float swayZ = Mathf.Cos(phase) * 0.18f * move;
 
-        if (legL) legL.localRotation = Quaternion.Euler(swing * 57f, 0, 0);
-        if (legR) legR.localRotation = Quaternion.Euler(-swing * 57f, 0, 0);
-        if (armL) armL.localRotation = Quaternion.Euler(-swing * 57f, 0, 0);
+        if (legL) legL.localRotation = Quaternion.Euler(swing * 57f, 0, swayZ * 20f);
+        if (legR) legR.localRotation = Quaternion.Euler(-swing * 57f, 0, -swayZ * 20f);
+        if (armL) armL.localRotation = Quaternion.Euler(-swing * 57f, 0, swayZ * 30f);
         if (armL2) armL2.localRotation = Quaternion.Euler(-swing * 57f, 0, 0.12f);
         if (armR2) armR2.localRotation = Quaternion.Euler(swing * 57f, 0, -0.12f);
         if (armR)
         {
             float attack = (isPlayer && Input.GetMouseButton(0)) ? -1.1f : 0f;
-            armR.localRotation = Quaternion.Euler(swing * 57f + attack * 57f, 0, 0);
+            armR.localRotation = Quaternion.Euler(swing * 57f + attack * 57f, 0, -swayZ * 30f);
         }
     }
 }
