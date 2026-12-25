@@ -28,6 +28,15 @@ public static class ARPGSampleSceneCreator
         sun.color = new Color(0.9f, 0.85f, 1f);
         sunObject.transform.rotation = Quaternion.Euler(60f, 30f, 0f);
 
+        // Permanent camera in the scene, so the Game view is never black
+        // even before Play creates anything at runtime. BootstrapFull
+        // reuses this camera instead of creating a second one.
+        GameObject cameraObject = new GameObject("Main Camera");
+        cameraObject.tag = "MainCamera";
+        cameraObject.AddComponent<Camera>();
+        cameraObject.transform.position = new Vector3(0, 16, -16);
+        cameraObject.transform.rotation = Quaternion.Euler(55f, 0f, 0f);
+
         // BootstrapFull creates the player, camera, floor controller and runtime systems.
         new GameObject("Bootstrap").AddComponent<BootstrapFull>();
 
