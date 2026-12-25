@@ -6,6 +6,20 @@ using UnityEngine;
 // Root at y=0, head sits on top, tentacles hang down to the ground.
 public static class KrakenBuilder
 {
+    // Material that never falls back to Unity's default grey: if the
+    // URP/Standard shader lookup fails, build a plain Standard material
+    // with the colour instead of leaving the part untextured grey.
+    static Material Mat(Color color, bool unlit)
+    {
+        var m = DungeonCityVisuals.CreateMaterial(color, unlit);
+        if (m != null) return m;
+        var shader = Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
+        if (shader == null) return null;
+        var fallback = new Material(shader);
+        if (fallback.HasProperty("_Color")) fallback.SetColor("_Color", color);
+        return fallback;
+    }
+
     public static GameObject Build(string name, float height, Color bodyColor, Color glowColor)
     {
         var root = new GameObject(name);
@@ -15,54 +29,83 @@ public static class KrakenBuilder
         visual.transform.SetParent(root.transform, false);
         float s = height / 1.8f;
 
+        // The dark purple passed in reads as grey in the dim underground
+        // light, so brighten it into a vivid violet that stays visible.
+        Color vivid = new Color(
+            Mathf.Clamp01(bodyColor.r * 1.9f + 0.10f),
+            Mathf.Clamp01(bodyColor.g * 1.9f + 0.05f),
+            Mathf.Clamp01(bodyColor.b * 1.9f + 0.12f));
+        Color mantle = new Color(
+            Mathf.Clamp01(vivid.r + 0.25f), Mathf.Clamp01(vivid.g + 0.15f),
+            Mathf.Clamp01(vivid.b + 0.10f));
+
         // Head: big round dome.
         var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         head.name = "KrakenHead";
         Object.Destroy(head.GetComponent<Collider>());
         head.transform.SetParent(visual.transform, false);
         head.transform.localPosition = new Vector3(0, height * 0.72f, 0);
-        head.transform.localScale = new Vector3(0.95f * s, 0.8f * s, 0.95f * s);
-        var hm = DungeonCityVisuals.CreateMaterial(bodyColor, false);
-        if (hm != null) head.GetComponent<Renderer>().material = hm;
+        head.transform.localScale = new Vector3(1.10f * s, 0.95f * s, 1.10f * s);
+        head.GetComponent<Renderer>().material = Mat(vivid, false);
 
-        // Glowing eyes (front = +z).
+        // Lighter mantle ring around the base of the head, so the dome
+        // reads as an octopus from the top-down camera too.
+        var ring = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ring.name = "KrakenMantle";
+        Object.Destroy(ring.GetComponent<Collider>());
+        ring.transform.SetParent(visual.transform, false);
+        ring.transform.localPosition = new Vector3(0, height * 0.52f, 0);
+        ring.transform.localScale = new Vector3(1.15f * s, 0.32f * s, 1.15f * s);
+        ring.GetComponent<Renderer>().material = Mat(mantle, false);
+
+        // Glowing eyes (front = +z), bigger so they read at a distance.
         for (int i = -1; i <= 1; i += 2)
         {
             var eye = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             eye.name = "KrakenEye";
             Object.Destroy(eye.GetComponent<Collider>());
             eye.transform.SetParent(visual.transform, false);
-            eye.transform.localPosition = new Vector3(i * 0.22f * s, height * 0.75f, 0.42f * s);
-            eye.transform.localScale = new Vector3(0.14f * s, 0.14f * s, 0.1f * s);
-            var em = DungeonCityVisuals.CreateMaterial(glowColor, true);
-            if (em != null) eye.GetComponent<Renderer>().material = em;
+            eye.transform.localPosition = new Vector3(i * 0.26f * s, height * 0.76f, 0.48f * s);
+            eye.transform.localScale = new Vector3(0.2f * s, 0.2f * s, 0.12f * s);
+            eye.GetComponent<Renderer>().material = Mat(glowColor, true);
         }
 
-        // 8 tentacles hanging down around the head, slightly tilted outwards.
+        // 8 tapered tentacles: thick upper segment + thinner lower one,
+        // angled further out, so the kraken reads as an octopus and not
+        // as one grey bar.
         for (int i = 0; i < 8; i++)
         {
             float angle = i * 45f;
+            float rad = angle * Mathf.Deg2Rad;
+            float dirX = Mathf.Sin(rad), dirZ = Mathf.Cos(rad);
+            float r = 0.38f * s;
+
             var tent = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             tent.name = "KrakenTentacle";
             Object.Destroy(tent.GetComponent<Collider>());
             tent.transform.SetParent(visual.transform, false);
-            float rad = angle * Mathf.Deg2Rad;
-            float r = 0.34f * s;
-            tent.transform.localPosition = new Vector3(Mathf.Sin(rad) * r, height * 0.32f, Mathf.Cos(rad) * r);
-            tent.transform.localScale = new Vector3(0.13f * s, height * 0.55f, 0.13f * s);
-            tent.transform.localRotation = Quaternion.Euler(Mathf.Cos(rad) * 14f, 0, -Mathf.Sin(rad) * 14f);
-            var tm = DungeonCityVisuals.CreateMaterial(bodyColor, false);
-            if (tm != null) tent.GetComponent<Renderer>().material = tm;
+            tent.transform.localPosition = new Vector3(dirX * r, height * 0.38f, dirZ * r);
+            tent.transform.localScale = new Vector3(0.16f * s, height * 0.38f, 0.16f * s);
+            tent.transform.localRotation = Quaternion.Euler(dirZ * 16f, 0, -dirX * 16f);
+            tent.GetComponent<Renderer>().material = Mat(vivid, false);
+
+            var lower = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            lower.name = "KrakenTentacleLow";
+            Object.Destroy(lower.GetComponent<Collider>());
+            lower.transform.SetParent(visual.transform, false);
+            lower.transform.localPosition = new Vector3(dirX * r * 1.35f, height * 0.14f, dirZ * r * 1.35f);
+            lower.transform.localScale = new Vector3(0.10f * s, height * 0.28f, 0.10f * s);
+            lower.transform.localRotation = Quaternion.Euler(dirZ * 26f, 0, -dirX * 26f);
+            lower.GetComponent<Renderer>().material = Mat(vivid, false);
 
             // Glowing tip.
             var tip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             tip.name = "KrakenTip";
             Object.Destroy(tip.GetComponent<Collider>());
             tip.transform.SetParent(visual.transform, false);
-            tip.transform.localPosition = new Vector3(Mathf.Sin(rad) * r * 1.25f, height * 0.06f, Mathf.Cos(rad) * r * 1.25f);
-            tip.transform.localScale = new Vector3(0.12f * s, 0.12f * s, 0.12f * s);
-            var gm = DungeonCityVisuals.CreateMaterial(glowColor, true);
-            if (gm != null) tip.GetComponent<Renderer>().material = gm;
+            tip.transform.localPosition = new Vector3(dirX * r * 1.6f, height * 0.03f, dirZ * r * 1.6f);
+            tip.transform.localScale = new Vector3(0.16f * s, 0.16f * s, 0.16f * s);
+            tip.GetComponent<Renderer>().material = Mat(glowColor, true);
         }
 
         // Sway animation (tentacles + head bob) on the visual child only.
