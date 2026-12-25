@@ -54,6 +54,12 @@ public static class LevelBuilderEditor
         ReturnalBiome.Build(root.transform, floorRooms, floorSeed);
         ReturnalBiome.BuildCity(root.transform, floorRooms, floorSeed);
 
+        // Echte Deko-Props aus EMBERHOLD und dem Lite-Dungeon-Pack
+        // (Tische, Fässer, Truhen ...). Fehlt ein Pack, passiert
+        // still gar nichts – der Level bleibt wie bisher. Fackeln
+        // und Bäume kommen aus ArenaRooms/ReturnalBiome.
+        DungeonAssetProps.PlaceRoomProps(root.transform, floorRooms, floorSeed);
+
         // Safe room at the centre (floor 1, same as FloorController).
         var special = root.AddComponent<SpecialRooms>();
         special.contentRoot = root.transform;
@@ -131,6 +137,9 @@ public static class LevelBuilderEditor
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
         ReturnalBiome.Build(root2.transform, floorRooms, floorSeed);
         ReturnalBiome.BuildCity(root2.transform, floorRooms, floorSeed);
+
+        // Dieselben Pack-Props wie oben, damit Level 2 genauso aussieht.
+        DungeonAssetProps.PlaceRoomProps(root2.transform, floorRooms, floorSeed);
 
         var special = root2.AddComponent<SpecialRooms>();
         special.contentRoot = root2.transform;

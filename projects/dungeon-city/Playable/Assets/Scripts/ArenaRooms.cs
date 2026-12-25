@@ -68,7 +68,11 @@ public static class ArenaRooms
                 || (torch.x == divX1 && torch.z == 44f)
                 || (torch.x == divX2 && torch.z == 18f)
                 || (torch.x == divX2 && torch.z == 42f);
-            Torch(parent, torch, withLight);
+            // Türen in der horizontalen Trennwand (z = divZ): Fackel
+            // zeigt nach +z; Türen in den vertikalen Trennwänden
+            // (x = divX1/divX2): nach +x in den Raum.
+            Vector3 normal = torch.z == divZ ? Vector3.forward : Vector3.right;
+            Torch(parent, torch, withLight, normal);
         }
 
         float inset = 1.5f;
@@ -111,8 +115,22 @@ public static class ArenaRooms
 
     // Glowing orange torch ember beside a door (Diablo vibe). With
     // withLight it also gets a real flickering point light.
-    static void Torch(Transform parent, Vector3 pos, bool withLight = false)
+    static void Torch(Transform parent, Vector3 pos, bool withLight = false, Vector3 wallNormal = default)
     {
+#if UNITY_EDITOR
+        // Echte Fackel aus den Packs, wenn importiert: erste Wahl die
+        // EMBERHOLD-Wandfackel an der Wand (Flamme bei ca. 2,3 m),
+        // zweite Wahl die Gridness-Standfackel auf dem Boden neben
+        // der Tür. Das Flickerlicht sitzt an der Flamme.
+        if (wallNormal == Vector3.zero) wallNormal = Vector3.right;
+        if (DungeonAssetProps.TryPlaceTorch(parent, pos, wallNormal))
+        {
+            if (withLight)
+                DungeonLights.AddFlickerLight(parent, pos + wallNormal * 0.7f + new Vector3(0, 2.2f, 0),
+                    new Color(1f, 0.55f, 0.15f), 9f, 1.6f);
+            return;
+        }
+#endif
         var torch = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         torch.name = "Torch";
         DungeonCityVisuals.DestroyObject(torch.GetComponent<Collider>());

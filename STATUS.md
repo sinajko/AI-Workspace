@@ -1,6 +1,6 @@
 # SINJAI Workspace – Status
 
-Stand: 24.12.2026
+Stand: 25.12.2026
 
 ## Repository
 - GitHub: https://github.com/sinajko/Ai-Workspace
@@ -79,3 +79,11 @@ Stand: 24.12.2026
 - Dieses Repository ist die gemeinsame Dokumentationsquelle.
 - Jeder Agent benötigt eine eigene autorisierte GitHub-Verbindung mit Zugriff auf dieses Repository.
 - Ein Agent ohne Repository-Zugriff darf nicht behaupten, Dateien gelesen oder aktualisiert zu haben.
+
+## Dungeon City – Asset-Integration (25.12.2026)
+- Neu: `projects/dungeon-city/Playable/Assets/Scripts/DungeonAssetProps.cs` – platziert echte Props und Bäume aus den importierten kostenlosen Packs beim Levelbau ("Dungeon City → Level in Szene bauen", auch Level 2 und im Editor bei der Laufzeit-Generierung).
+- EMBERHOLD FREE (`Assets/LowPolyDungeonFree/`): Wandfackeln (lit), Kohlenbecken, Fässer, Kisten, Truhen (ein Teil), Tische, Stühle, Schränke. Lite Dungeon Pack (`Assets/Gridness Studios/Elementary Dungeon Pack Lite/`): Kessel, Töpfe, Tränke, Regal, Banner, dazu Fallback für Fackel/Fass/Truhe/Tisch/Stuhl. Idyllic Fantasy Nature (`Assets/Idyllic Fantasy Nature/`): Broadleaf-/Willow-Bäume (grün, lila Akzent), ca. 7 m, mit LODs und Collider – ersetzen die Code-Bäume in `ReturnalBiome.Tree()`, Fallback bleibt der Code-Baum.
+- Fehlertolerant: `AssetDatabase.LoadAssetAtPath` gibt null zurück, wenn ein Pack fehlt – dann still der alte Code-Weg, kein Compile-Fehler, keine NullReference, kein Log-Spam. Keine neuen Packages oder Abhängigkeiten.
+- NICHT eingebaut: Fantasy Forest (nur heruntergeladen, nicht importiert), RPGAnimationsPackFREE (braucht geriggte Figur mit Animator – die Code-Figuren haben keinen).
+- Noch offen (Janis in Unity): "Level in Szene bauen" + Strg+S, dann Play-Test. Gridness-Materialien sind Standard/Built-in und in URP pink bis zum Material-Upgrade.
+- Statisch geprüft (Klammern, `#if UNITY_EDITOR`-Bilanz, keine doppelten Typen). Kein Unity-Compile oder Play-Mode-Test möglich – das bleibt Janis' Schritt auf dem PC.

@@ -382,6 +382,13 @@ public class FloorController : MonoBehaviour
         ReturnalBiome.Build(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
         ReturnalBiome.BuildCity(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
 
+#if UNITY_EDITOR
+        // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
+        // beim Levelbau – im Player-Build fällt das weg, dann bleibt
+        // der Code-Level. Fehlt das Pack, passiert still nichts.
+        DungeonAssetProps.PlaceRoomProps(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
+#endif
+
         // Underground cave level below the arena (rock arch entrance,
         // houses + kraken enemies down there, exit portal back up).
         CaveLevel.Build(contentRoot, baseSeed + floorIndex * 1337);

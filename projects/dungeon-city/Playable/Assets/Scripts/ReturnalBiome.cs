@@ -396,6 +396,11 @@ public static class ReturnalBiome
 
     static void Tree(Transform parent, Vector3 pos, System.Random rng)
     {
+#if UNITY_EDITOR
+        // Echter Baum aus Idyllic Fantasy Nature, wenn importiert –
+        // sonst der Code-Baum wie bisher.
+        if (DungeonAssetProps.TryPlaceTree(parent, pos, rng)) return;
+#endif
         // 60% fir (Tanne), 40% jungle tree - real trees, not blobs.
         if (rng.NextDouble() < 0.6) FirTree(parent, pos, rng);
         else JungleTree(parent, pos, rng);
