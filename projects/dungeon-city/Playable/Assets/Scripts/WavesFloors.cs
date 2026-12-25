@@ -22,6 +22,8 @@ public class WaveManager : MonoBehaviour
     public Transform player;
     public int bossEvery = 5;
     public System.Action OnCleared;
+    // Fires on every enemy kill, so the quest giver can count them.
+    public static System.Action OnEnemyKilled;
     public Transform contentRoot;
     public ArenaRooms.Room[] rooms;
 
@@ -121,7 +123,7 @@ public class WaveManager : MonoBehaviour
         }
     }
 
-    private Vector3 GetSpawnPosition(float minimumDistance)
+    public Vector3 GetSpawnPosition(float minimumDistance)
     {
         if (GridPathfinder3D.Instance != null &&
             GridPathfinder3D.Instance.TryGetRandomWalkablePosition(player.position, minimumDistance, out Vector3 position))
@@ -262,6 +264,7 @@ public class WaveManager : MonoBehaviour
         {
             alive = Mathf.Max(0, alive - 1);
             kills++;
+            OnEnemyKilled?.Invoke();
             killsSinceElite++;
             if (killsSinceElite >= KillsPerElite)
             {

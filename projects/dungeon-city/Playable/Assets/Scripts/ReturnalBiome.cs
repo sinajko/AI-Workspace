@@ -22,8 +22,12 @@ public static class ReturnalBiome
             // Meadow patches (real grass, no flat green circles) +
             // glowing mushrooms + glowing bushes — much more of everything,
             // so the whole arena is full of grass.
-            for (int i = 0; i < 10; i++)
-                MeadowPatch(parent, RandomPointInRoom(room, rng, 2.5f), rng);
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 p = RandomPointInRoom(room, rng, 2.5f);
+                if (NearPond(p)) continue;
+                MeadowPatch(parent, p, rng);
+            }
             for (int i = 0; i < 8; i++)
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             for (int i = 0; i < 8; i++)
@@ -40,17 +44,17 @@ public static class ReturnalBiome
 
         // The whole floor is covered in meadow: grass tufts everywhere,
         // much more than before — the stone floor barely shows any more.
-        for (int i = 0; i < 400; i++)
+        for (int i = 0; i < 600; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p)) continue;
+            if (NearSpecial(p) || NearPond(p)) continue;
             GrassTuft(parent, p, rng);
         }
         // Real grass blades with glowing tips + sun shafts over the meadow.
-        for (int i = 0; i < 200; i++)
+        for (int i = 0; i < 300; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p)) continue;
+            if (NearSpecial(p) || NearPond(p)) continue;
             GrassBlades(parent, p, rng);
         }
         SunRays(parent, rng);
@@ -60,6 +64,8 @@ public static class ReturnalBiome
         // Mossy ground like the key art: dark green patches between
         // the grass, so the floor is not bare stone anywhere.
         MossPatches(parent, rng);
+        // Shallow ponds to wade through.
+        Water(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         for (int i = 0; i < 12; i++)
         {
@@ -123,7 +129,7 @@ public static class ReturnalBiome
     {
         float s = 0.7f + (float)rng.NextDouble() * 0.7f;
         var tuft = Part(parent, PrimitiveType.Cylinder, "GrassTuft", pos + new Vector3(0, 0.2f * s, 0),
-            new Vector3(0.45f * s, 0.65f * s, 0.45f * s), new Color(0.08f, 0.3f, 0.08f), false);
+            new Vector3(0.7f * s, 1.0f * s, 0.7f * s), new Color(0.08f, 0.3f, 0.08f), false);
         tuft.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
     }
 
@@ -425,11 +431,11 @@ public static class ReturnalBiome
     {
         // Real grass blades with a glowing tip on some of them.
         // More blades per cluster and taller, so the meadow is dense.
-        int blades = 6 + rng.Next(3);
+        int blades = 7 + rng.Next(3);
         for (int i = 0; i < blades; i++)
         {
             Vector3 off = new Vector3((float)rng.NextDouble() * 0.8f - 0.4f, 0, (float)rng.NextDouble() * 0.8f - 0.4f);
-            float bh = 0.8f + (float)rng.NextDouble() * 0.5f;
+            float bh = 1.0f + (float)rng.NextDouble() * 0.6f;
             var blade = Part(parent, PrimitiveType.Cylinder, "GrassBlade",
                 pos + off + new Vector3(0, bh * 0.5f, 0),
                 new Vector3(0.05f, bh, 0.05f), new Color(0.05f, 0.32f, 0.10f), false);
@@ -441,6 +447,55 @@ public static class ReturnalBiome
                 Part(parent, PrimitiveType.Sphere, "GrassGlow",
                     pos + off + new Vector3(0, bh + 0.05f, 0),
                     new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
+            }
+        }
+    }
+
+    // Ponds: shallow water in two rooms. No collider, so the player
+    // wades straight through. Grass and meadow soil keep off them.
+    static readonly Vector3[] PondCenters =
+    {
+        new Vector3(44f, 0f, 44f), new Vector3(12f, 0f, 40f)
+    };
+    static readonly float[] PondRadii = { 5f, 3.5f };
+
+    static bool NearPond(Vector3 p)
+    {
+        for (int i = 0; i < PondCenters.Length; i++)
+            if (Vector3.Distance(new Vector3(p.x, 0f, p.z), PondCenters[i]) < PondRadii[i] + 1f) return true;
+        return false;
+    }
+
+    static void Water(Transform parent, System.Random rng)
+    {
+        for (int i = 0; i < PondCenters.Length; i++)
+        {
+            Vector3 c = PondCenters[i];
+            float r = PondRadii[i];
+            // Deep blue disc + lighter inner disc + sparkle dots.
+            Part(parent, PrimitiveType.Cylinder, "Pond",
+                c + new Vector3(0, 0.04f, 0), new Vector3(r * 2f, 0.06f, r * 2f),
+                new Color(0.03f, 0.18f, 0.32f), false, true);
+            Part(parent, PrimitiveType.Cylinder, "PondLight",
+                c + new Vector3(0, 0.05f, 0), new Vector3(r * 1.4f, 0.06f, r * 1.4f),
+                new Color(0.08f, 0.35f, 0.55f), false, true);
+            for (int s = 0; s < 6; s++)
+            {
+                Vector3 sp = c + new Vector3(((float)rng.NextDouble() - 0.5f) * r * 1.4f, 0,
+                    ((float)rng.NextDouble() - 0.5f) * r * 1.4f);
+                Part(parent, PrimitiveType.Cylinder, "PondSparkle",
+                    sp + new Vector3(0, 0.06f, 0), new Vector3(0.3f, 0.02f, 0.3f),
+                    new Color(0.4f, 0.7f, 0.9f), false, true);
+            }
+            // Reeds around the edge.
+            for (int rd = 0; rd < 8; rd++)
+            {
+                float a = (float)rd / 8f * Mathf.PI * 2f + (float)rng.NextDouble() * 0.5f;
+                Vector3 rp = c + new Vector3(Mathf.Cos(a) * (r + 0.3f), 0, Mathf.Sin(a) * (r + 0.3f));
+                float rh = 1.2f + (float)rng.NextDouble() * 0.6f;
+                Part(parent, PrimitiveType.Cylinder, "Reed",
+                    rp + new Vector3(0, rh * 0.5f, 0), new Vector3(0.06f, rh, 0.06f),
+                    new Color(0.06f, 0.35f, 0.12f), false);
             }
         }
     }
@@ -472,7 +527,7 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p)) continue;
+            if (NearSpecial(p) || NearPond(p)) continue;
             float d = 1.6f + (float)rng.NextDouble() * 1.6f;
             Part(parent, PrimitiveType.Cylinder, "MossPatch",
                 p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),
@@ -487,7 +542,7 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p)) continue;
+            if (NearSpecial(p) || NearPond(p)) continue;
             // No turquoise any more: pink or warm amber only.
             Color glow = rng.NextDouble() < 0.5f ? new Color(1f, 0.25f, 0.75f) : new Color(1f, 0.7f, 0.3f);
             float len = 2f + (float)rng.NextDouble() * 1.5f;

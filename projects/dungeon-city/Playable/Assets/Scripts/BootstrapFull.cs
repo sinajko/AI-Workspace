@@ -69,6 +69,10 @@ public class BootstrapFull : MonoBehaviour
         hud.player = player.transform;
         hud.floor = floor;
 
+        // Quest giver near the safe room + rain and thunderstorm.
+        QuestGiver.Ensure(new Vector3(24f, 0f, 30f));
+        DungeonWeather.Ensure();
+
         // URP Volume (optional)
         if (!GetComponent<URPNeonSetupPlus>())
             gameObject.AddComponent<URPNeonSetupPlus>();

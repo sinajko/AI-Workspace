@@ -43,6 +43,7 @@ public class DungeonAudio : MonoBehaviour
     public static void PlayDeath(bool boss) { PlayClip(GetOrBuild(boss ? "deathBoss" : "death", () => Death(boss))); }
     public static void PlayLevelUp() { PlayClip(GetOrBuild("levelup", () => Arpeggio(new float[] { 523f, 659f, 784f, 1046f }, 0.13f))); }
     public static void PlayPortal() { PlayClip(GetOrBuild("portal", () => Shimmer())); }
+    public static void PlayThunder() { PlayClip(GetOrBuild("thunder", () => Thunder())); }
 
     public static void PlayPickup(PickupKind kind)
     {
@@ -92,6 +93,25 @@ public class DungeonAudio : MonoBehaviour
     }
 
     // Sine with a falling pitch + decay (impact).
+    static float[] Thunder()
+    {
+        // Thunder rumble: 3 s of smoothed noise with a slow decay,
+        // plus a low 50 Hz sine underneath.
+        int n = Mathf.RoundToInt(3f * SampleRate);
+        float[] data = new float[n];
+        float smooth = 0f;
+        System.Random rng = new System.Random(1234);
+        for (int i = 0; i < n; i++)
+        {
+            float t = (float)i / SampleRate;
+            float white = (float)rng.NextDouble() * 2f - 1f;
+            smooth += (white - smooth) * 0.08f; // low-pass: rumble, no hiss
+            float env = Mathf.Exp(-t * 1.1f) * (t < 0.05f ? t / 0.05f : 1f);
+            data[i] = (smooth * 0.9f + Mathf.Sin(t * Mathf.PI * 2f * 50f) * 0.25f) * env * 0.8f;
+        }
+        return data;
+    }
+
     static float[] Hit(bool critical)
     {
         int n = Mathf.RoundToInt(0.14f * SampleRate);
