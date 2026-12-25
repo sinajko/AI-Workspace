@@ -279,6 +279,7 @@ public class FloorController : MonoBehaviour
             return;
         }
 
+        DungeonAudio.PlayPortal();
         floorIndex++;
         theme = (FloorTheme)(((int)theme + 1) % 5);
         layout = (LayoutMode)(((int)layout + 1) % 3);
