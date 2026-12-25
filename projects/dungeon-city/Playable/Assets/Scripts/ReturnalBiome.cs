@@ -39,6 +39,96 @@ public static class ReturnalBiome
         if (rooms.Length > 3) Car(parent, RandomPointInRoom(rooms[3], rng, 3f), new Color(0.15f, 0.15f, 0.18f), rng, false);
     }
 
+    // Underground city: many buildings, high-rises with lit floors and
+    // neon signs (Stray vibe), plus dark underground mood (fog + dim sun).
+    // High-rises stand only on the north/east/west edges, never on the
+    // south edge: the camera looks from the south, and a tall tower there
+    // would hide the player. Mid-rises stay under 6.5 m so they never
+    // block the view either.
+    public static void BuildCity(Transform parent, ArenaRooms.Room[] rooms, int seed)
+    {
+        var rng = new System.Random(seed + 777);
+        Tower(parent, new Vector3(6f, 0f, 51f), 14f + (float)rng.NextDouble() * 2f, new Color(0.1f, 0.95f, 1f));
+        Tower(parent, new Vector3(51f, 0f, 51f), 12f + (float)rng.NextDouble() * 3f, new Color(1f, 0.25f, 0.75f));
+        Tower(parent, new Vector3(6f, 0f, 36f), 13f + (float)rng.NextDouble() * 2f, new Color(1f, 0.6f, 0.1f));
+        Tower(parent, new Vector3(51f, 0f, 36f), 15f + (float)rng.NextDouble() * 2f, new Color(0.1f, 0.95f, 1f));
+
+        if (rooms != null)
+        {
+            foreach (var room in rooms)
+            {
+                if (!room.valid) continue;
+                for (int i = 0; i < 2; i++)
+                {
+                    Vector3 p = RandomPointInRoom(room, rng, 4f);
+                    if (NearSpecial(p)) continue;
+                    MidRise(parent, p, 5f + (float)rng.NextDouble() * 1.5f, rng);
+                }
+            }
+        }
+        UndergroundMood();
+    }
+
+    static bool NearSpecial(Vector3 p)
+    {
+        Vector3[] keepOut =
+        {
+            new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 3f),
+            new Vector3(15f, 0f, 15f), new Vector3(33f, 0f, 33f), new Vector3(30f, 0f, 34f)
+        };
+        foreach (var k in keepOut)
+            if (Vector3.Distance(p, k) < 5f) return true;
+        return false;
+    }
+
+    static void Tower(Transform parent, Vector3 pos, float height, Color neon)
+    {
+        var t = new GameObject("HighRise");
+        t.transform.SetParent(parent, false);
+        t.transform.position = pos;
+        Transform tr = t.transform;
+        float w = 7f;
+        Part(tr, PrimitiveType.Cube, "TowerBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, w), new Color(0.09f, 0.09f, 0.12f), true);
+        // Lit floor bands every 3 m.
+        for (float y = 2.5f; y < height - 1f; y += 3f)
+            Part(tr, PrimitiveType.Cube, "TowerWindows", new Vector3(0, y, 0), new Vector3(w + 0.15f, 0.4f, w + 0.15f), new Color(0.9f, 0.75f, 0.35f), false, true);
+        // Dark broken top + antenna.
+        Part(tr, PrimitiveType.Cube, "TowerTop", new Vector3(0, height + 0.3f, 0), new Vector3(w * 0.7f, 0.6f, w * 0.7f), new Color(0.05f, 0.05f, 0.07f), false);
+        Part(tr, PrimitiveType.Cylinder, "TowerAntenna", new Vector3(1.5f, height + 1.5f, 1f), new Vector3(0.15f, 2.5f, 0.15f), new Color(0.1f, 0.1f, 0.12f), false);
+        // Neon sign on the south face (facing the camera).
+        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(-2f, height * 0.6f, -w * 0.5f - 0.15f), new Vector3(1.2f, 3f, 0.15f), neon, false, true);
+    }
+
+    static void MidRise(Transform parent, Vector3 pos, float height, System.Random rng)
+    {
+        var b = new GameObject("CityBlock");
+        b.transform.SetParent(parent, false);
+        b.transform.position = pos;
+        b.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 90f, 0);
+        Transform tr = b.transform;
+        float w = 6f, d = 5f;
+        Part(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), new Color(0.12f, 0.11f, 0.14f), true);
+        for (float y = 2f; y < height - 0.5f; y += 2.2f)
+            Part(tr, PrimitiveType.Cube, "BlockWindows", new Vector3(0, y, 0), new Vector3(w + 0.12f, 0.35f, d + 0.12f), new Color(0.85f, 0.7f, 0.4f), false, true);
+        Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(1f, 0.25f, 0.75f), new Color(1f, 0.6f, 0.1f) };
+        Color neon = neons[rng.Next(neons.Length)];
+        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(1.5f, height * 0.55f, -d * 0.5f - 0.12f), new Vector3(1f, 2.2f, 0.12f), neon, false, true);
+    }
+
+    static void UndergroundMood()
+    {
+        RenderSettings.fog = true;
+        RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.05f);
+        RenderSettings.fogDensity = 0.022f;
+        RenderSettings.ambientLight = new Color(0.12f, 0.12f, 0.18f);
+        var sun = GameObject.Find("Sun");
+        if (sun != null)
+        {
+            var light = sun.GetComponent<Light>();
+            if (light != null) light.intensity = 0.35f;
+        }
+    }
+
     static Vector3 RoomCenter(ArenaRooms.Room room)
     {
         return new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
