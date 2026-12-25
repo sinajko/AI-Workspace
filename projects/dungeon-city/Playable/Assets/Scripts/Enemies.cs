@@ -5,14 +5,20 @@ using UnityEngine;
 public class EnemyAI : MonoBehaviour
 {
     public float moveSpeed = 2.6f;
-    public float detectRange = 15f;
+    public float detectRange = 30f;
     public int touchDamage = 10;
     public float touchCooldown = 0.7f;
 
-    // Room this enemy is locked into (x/z bounds). It only chases the
-    // player inside its own room; otherwise it wanders around in the room.
+    // Room this enemy is locked into (x/z bounds). It wanders around in
+    // its room, but it chases the player wherever he is once he is close
+    // enough - enemies must attack, not just stand around.
     public Vector2 roomMin, roomMax;
     public bool hasRoom;
+
+    // Cave enemies steer straight at the player: the pathfinding grid
+    // does not reach down into the cave level.
+    public bool directSteering;
+    private Rigidbody directBody;
 
     private Transform player;
     private EnemyPathFollower3D pathFollower;
@@ -30,31 +36,45 @@ public class EnemyAI : MonoBehaviour
         GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
         if (playerObject != null)
             player = playerObject.transform;
+        else
+            Debug.LogWarning("Dungeon City: EnemyAI found no Player (tag 'Player'). Enemies will not chase.", this);
+        directBody = GetComponent<Rigidbody>();
     }
 
     private void Update()
     {
-        if (pathFollower == null) return;
-
         if (player == null)
         {
-            pathFollower.StopFollowing();
+            if (pathFollower != null) pathFollower.StopFollowing();
             return;
         }
 
         Vector3 delta = player.position - transform.position;
         delta.y = 0f;
-        bool playerInRoom = !hasRoom ||
-            (player.position.x >= roomMin.x && player.position.x <= roomMax.x &&
-             player.position.z >= roomMin.y && player.position.z <= roomMax.y);
-        if (playerInRoom && delta.sqrMagnitude <= detectRange * detectRange)
+
+        // Chase the player wherever he is once he is close enough.
+        if (delta.sqrMagnitude <= detectRange * detectRange)
         {
-            pathFollower.SetTarget(player, moveSpeed);
+            if (directSteering) SteerDirect(player.position, moveSpeed);
+            else if (pathFollower != null) pathFollower.SetTarget(player, moveSpeed);
             return;
         }
 
         if (hasRoom) Wander();
-        else pathFollower.StopFollowing();
+        else if (pathFollower != null) pathFollower.StopFollowing();
+    }
+
+    // Straight-line steering, no pathfinding (cave level).
+    private void SteerDirect(Vector3 targetPos, float speed)
+    {
+        if (directBody == null) return;
+        if (pathFollower != null) pathFollower.StopFollowing();
+        Vector3 delta = targetPos - transform.position;
+        delta.y = 0f;
+        if (delta.sqrMagnitude < 0.01f) return;
+        Vector3 dir = delta.normalized;
+        directBody.MovePosition(transform.position + dir * speed * Time.deltaTime);
+        directBody.MoveRotation(Quaternion.LookRotation(dir, Vector3.up));
     }
 
     private void Wander()
@@ -145,7 +165,7 @@ public class EnemyElite : MonoBehaviour
 public class BossController : MonoBehaviour
 {
     public int maxHP = 400;
-    public float detect = 30f;
+    public float detect = 40f;
     public float dashSpeed = 10f;
     public float aoeRadius = 4f;
 
