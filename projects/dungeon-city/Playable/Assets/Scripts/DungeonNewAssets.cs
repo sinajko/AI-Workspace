@@ -27,6 +27,10 @@ using UnityEngine.Playables;
 // - 3D Sci-fi Alien Cactus (URP): leuchtende Alien-Kakteen als
 //   Deko-Gruppen in beiden Hallen (DungeonAssetProps).
 //
+// Dritte Runde (26.12. 19:55 Uhr): Swamper als neuer Gegner-
+// Typ (SwamperAnimDriver unten), dazu Welt-Deko in
+// DungeonAssetProps.PlaceNewWorldAssets.
+//
 // Wichtig: Diese Datei referenziert KEINE Typen aus den Packs
 // (MimicSpace usw.), damit der Code auch ohne die Packs und im
 // Player-Build kompiliert. Pack-Komponenten werden über den
@@ -647,5 +651,104 @@ public class CyborgRpgIdle : MonoBehaviour
             hasTranslationDoF = false,
         };
         return AvatarBuilder.BuildHumanAvatar(root.gameObject, desc);
+    }
+}
+
+// ----------------------------------------------------------------
+// Swamper-Animation (dritte Asset-Runde, 26.12. 19:55 Uhr):
+// Sumpf-Monster mit Humanoid-Rig. Clips aus der Pack-FBX werden
+// gezielt gespielt (Idle/Laufen/Angriff/Treffer über Playables).
+// Hat die FBX keine passenden Clips, bewegt sich die Figur
+// prozedural (Wippen + Neigen + Angriffs-Ausfall), damit sie
+// nie als starre Statue durchs Level gleitet.
+// ----------------------------------------------------------------
+public class SwamperAnimDriver : MonoBehaviour
+{
+    Animator animator;
+    AnimationClip idleClip, walkClip, attackClip, hitClip;
+    PlayableGraph graph;
+    AnimationClip current;
+    Health health;
+    Vector3 lastPos;
+    Vector3 baseLocalPos;
+    int lastHP = -1;
+    float hitUntil;
+    float nextAttackAt;
+    float attackUntil;
+    float phase;
+
+    public void Init(Animator anim, AnimationClip idle, AnimationClip walk,
+                     AnimationClip attack, AnimationClip hit)
+    {
+        animator = anim;
+        idleClip = idle;
+        walkClip = walk;
+        attackClip = attack;
+        hitClip = hit;
+        health = GetComponentInParent<Health>();
+        lastPos = transform.position;
+        baseLocalPos = transform.localPosition;
+        phase = Random.value * 10f;
+        if (health != null) lastHP = health.currentHP;
+    }
+
+    void Update()
+    {
+        if (!Application.isPlaying) return;
+        Vector3 delta = transform.position - lastPos;
+        delta.y = 0f;
+        float speed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        lastPos = transform.position;
+
+        if (health == null) health = GetComponentInParent<Health>();
+        if (health != null)
+        {
+            if (lastHP > 0 && health.currentHP < lastHP)
+                hitUntil = Time.time + 0.4f;
+            lastHP = health.currentHP;
+        }
+
+        var p = GameObject.FindGameObjectWithTag("Player");
+        float dist = p != null
+            ? Vector3.Distance(transform.position, p.transform.position)
+            : 99f;
+        if (dist < 2.2f && Time.time >= nextAttackAt)
+        {
+            attackUntil = Time.time + 0.55f;
+            nextAttackAt = Time.time + Random.Range(1.2f, 2.0f);
+        }
+
+        AnimationClip want =
+            Time.time < hitUntil && hitClip != null ? hitClip :
+            Time.time < attackUntil && attackClip != null ? attackClip :
+            speed > 0.25f && walkClip != null ? walkClip :
+            idleClip;
+        if (want != null && animator != null && want != current)
+        {
+            if (graph.IsValid()) graph.Destroy();
+            AnimationPlayableUtilities.PlayClip(animator, want, out graph);
+            current = want;
+        }
+
+        // Prozeduraler Anteil immer: schweres Wippen beim Laufen,
+        // Ausfall beim Angriff – auch mit Clips lebendiger.
+        float bob = speed > 0.25f
+            ? Mathf.Abs(Mathf.Sin(Time.time * 5.2f + phase)) * 0.07f
+            : Mathf.Sin(Time.time * 1.6f + phase) * 0.02f;
+        float lunge = Time.time < attackUntil
+            ? Mathf.Sin((attackUntil - Time.time) / 0.55f * Mathf.PI) * 0.28f
+            : 0f;
+        Vector3 lp = baseLocalPos;
+        lp.y += bob;
+        transform.localPosition = lp + new Vector3(0f, 0f, lunge);
+        float lean = speed > 0.25f ? 4f : 0f;
+        transform.localRotation = Quaternion.Euler(
+            lean + (Time.time < attackUntil ? 10f : 0f), 0f,
+            Mathf.Sin(Time.time * 2.6f + phase) * 2f);
+    }
+
+    void OnDestroy()
+    {
+        if (graph.IsValid()) graph.Destroy();
     }
 }

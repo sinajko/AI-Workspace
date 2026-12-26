@@ -279,6 +279,7 @@ public static class LevelBuilderEditor
         DungeonAssetProps.PlaceBirdFlocks(parent, east);
         DungeonAssetProps.PlaceVeridianHouses(parent, east);
         DungeonAssetProps.PlaceAlienCacti(parent, east, seed);
+        DungeonAssetProps.PlaceNewWorldAssets(parent, east, openSouth, seed);
 
         if (withSafeRoomAndCyborg)
         {

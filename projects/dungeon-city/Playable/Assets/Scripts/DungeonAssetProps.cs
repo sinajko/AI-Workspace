@@ -42,6 +42,24 @@ using UnityEditor;
 // - Ghoul / AnkleGrabber: neuer schneller Beißer-Gegner.
 // - 3D Sci-fi Alien Cactus (URP-Prefabs): leuchtende Alien-
 //   Kakteen-Gruppen in beiden Hallen (Ost mehr als West).
+// Dritte Runde (Janis, 26.12. 19:55 Uhr, „sortiere aus was wir
+// brauchen und wende es an"):
+// - Swamper: Sumpf-Monster (Humanoid-Rig) als neuer Gegner-Typ.
+// - RTS Sci-Fi Game Assets: Strukturen/Türme/Fahrzeuge als
+//   Sci-Fi-Deko in den Ost-Hallen (Plasma-FX/UI ungenutzt).
+// - Ultimate Nature Starter (Innerverse): Fichten, Klippen,
+//   Pilze, Büsche, Stämme in allen Hallen.
+// - Vegetation Part1: Kakteen/Agaven für Crimson, Blumentöpfe
+//   und Büsche für die Stadt.
+// - Scan Stump Vol.1 (GreenBugGames): echte Baumstümpfe.
+// - The Wood Cabin: Holzhütte in der Nordwest-Stadt.
+// - TerrainDemoScene_URP: nur Felsen/Konifere als Deko, Demo-
+//   Szene/Terrain/Licht ungenutzt. Seine Demo-Skripte brauchten
+//   Unity VisualScripting (nicht im Projekt) und blockierten
+//   den Compile – Scripts-Ordner liegt im Papierkorb.
+// - Yughues Cobble Materials: nur Texturen + .unitypackage-
+//   Dateien, nicht importiert – ungenutzt (Boden ist eine
+//   eigene Textur, Wege sind Pack-Platten).
 public static class DungeonAssetProps
 {
     // Pfade der Packs nach dem Import.
@@ -180,6 +198,18 @@ public static class DungeonAssetProps
         "Assets/3D_Sci-fi_Alien_cactus_01/URP/Prefabs_URP/pcactus_L2_03_URP.prefab",
         "Assets/3D_Sci-fi_Alien_cactus_01/URP/Prefabs_URP/pcactus_L2_04_URP.prefab",
     };
+    // Dritte Asset-Runde (26.12. 19:55 Uhr).
+    public const string SwamperPrefab = "Assets/Swamper/Prefab/SK_SWAMPER Variant.prefab";
+    public const string SwamperFbx = "Assets/Swamper/Base_mesh/SK_SWAMPER.fbx";
+    public const string RtsStructure1 = "Assets/RTS_Scifi_game_assets/Models/Structures/Structure_v1/Structure_v1.prefab";
+    public const string RtsStructure2 = "Assets/RTS_Scifi_game_assets/Models/Structures/Structure_v2/Structure_v2.prefab";
+    public const string RtsStructure3 = "Assets/RTS_Scifi_game_assets/Models/Structures/Structure_v3/Structure_v3_1.prefab";
+    public const string RtsTurret = "Assets/RTS_Scifi_game_assets/Models/Turrets/Turret_v1.prefab";
+    public const string RtsLaserTower = "Assets/RTS_Scifi_game_assets/Models/Vehicle/Vehicle_v1/Laser_tower_v1.prefab";
+    public const string RtsVehicle1 = "Assets/RTS_Scifi_game_assets/Models/Vehicle/Vehicle_v1/Vehicle_v1.prefab";
+    public const string RtsVehicle3 = "Assets/RTS_Scifi_game_assets/Models/Vehicle/Vehicle_v3/Vehicle_v3.prefab";
+    public const string NatureRoot = "Assets/InnerverseInteractive/Ultimate Nature – Starter/Environment/";
+    public const string WoodCabinPrefab = "Assets/the_wood_cabin/Prefabs/THE_WOOD_CABIN_01.prefab";
     public const string MutantPrefab = "Assets/MonsterMutant 7/Prefab/Base mesh MonsterMutant7 skin1.prefab";
     public const string BirdsPrefab = "Assets/Zacxophone/Birds/URP/Prefabs/05BirdsPrefab.prefab";
     public static readonly string[] VeridianHousePrefabs =
@@ -1785,6 +1815,188 @@ public static class DungeonAssetProps
                 }
                 catch { }
             }
+        }
+    }
+
+    // ------------------------------------------------------------
+    // Dritte Asset-Runde (Janis, 26.12. 19:55 Uhr).
+    // ------------------------------------------------------------
+
+    // Swamper als neuer Gegner-Typ: Sumpf-Monster mit Humanoid-
+    // Rig. Clips kommen aus der FBX (falls vorhanden), sonst
+    // bewegt der Treiber die Figur prozedural. False = Pack
+    // fehlt, dann Code-Figur (WavesFloors).
+    public static bool TryBuildSwamper(Transform parent, float height)
+    {
+        try
+        {
+            var prefab = LoadPrefab(SwamperPrefab);
+            if (prefab == null) return false;
+            var swamper = PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
+            if (swamper == null) swamper = Object.Instantiate(prefab, parent);
+            swamper.name = "PackSwamper";
+            swamper.transform.localPosition = Vector3.zero;
+            swamper.transform.localRotation = Quaternion.identity;
+            Bounds lb = LocalBounds(parent, swamper);
+            if (lb.size.y > 0.1f)
+            {
+                float u = height / lb.size.y;
+                swamper.transform.localScale = Vector3.one * u;
+                Bounds lb2 = LocalBounds(parent, swamper);
+                Vector3 lp = swamper.transform.localPosition;
+                lp.y = -lb2.min.y;
+                lp.x = -(lb2.center.x - parent.position.x);
+                lp.z = -(lb2.center.z - parent.position.z);
+                swamper.transform.localPosition = lp;
+            }
+            foreach (var col in swamper.GetComponentsInChildren<Collider>())
+                DungeonCityVisuals.DestroyObject(col);
+            foreach (var smr in swamper.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                smr.updateWhenOffscreen = true;
+            DungeonMaterialFix.FixUnder(swamper);
+            var animator = swamper.GetComponentInChildren<Animator>();
+            if (animator == null) animator = swamper.AddComponent<Animator>();
+            animator.applyRootMotion = false;
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            // Clips aus der FBX nach Namen sortieren (idle/walk/
+            // run/attack/hit), Rest als Fallback.
+            AnimationClip idle = null, walk = null, attack = null, hit = null, any = null;
+            try
+            {
+                foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(SwamperFbx))
+                {
+                    var clip = obj as AnimationClip;
+                    if (clip == null || clip.name.StartsWith("__preview__")) continue;
+                    if (any == null) any = clip;
+                    string n = clip.name.ToLowerInvariant();
+                    if (idle == null && n.Contains("idle")) idle = clip;
+                    else if (walk == null && (n.Contains("walk") || n.Contains("run"))) walk = clip;
+                    else if (attack == null && (n.Contains("attack") || n.Contains("bite") || n.Contains("hit") && n.Contains("attack"))) attack = clip;
+                    else if (hit == null && (n.Contains("hurt") || n.Contains("damage") || n.Contains("gethit"))) hit = clip;
+                }
+            }
+            catch { }
+            var driver = swamper.AddComponent<SwamperAnimDriver>();
+            driver.Init(animator, idle ?? any, walk ?? any, attack, hit);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // Ein Deko-Stück aus den neuen Packs: gemessen auf Zielhöhe
+    // skaliert, Füße y=0, optional fester Box-Collider (Pfad-
+    // finder läuft drumherum), Material-Fix gegen Pink. Steht
+    // der Platz auf Weg/Fluss, wird er übersprungen.
+    static void PlaceMeasured(Transform parent, string path, Vector3 pos,
+                              float rotY, float targetHeight, bool solid,
+                              string name, float margin = 1.0f)
+    {
+        if (DungeonPaths.IsOnPath(pos, margin)) return;
+        if (ReturnalBiome.IsInRiver(pos, margin)) return;
+        try
+        {
+            var obj = InstantiateProp(parent, path, pos, rotY, 1f);
+            if (obj == null) return;
+            obj.name = name;
+            Bounds lb = LocalBounds(parent, obj);
+            if (lb.size.y <= 0.03f)
+            {
+                DungeonCityVisuals.DestroyObject(obj);
+                return;
+            }
+            float u = targetHeight / lb.size.y;
+            obj.transform.localScale = Vector3.one * u;
+            Bounds lb2 = LocalBounds(parent, obj);
+            Vector3 lp = obj.transform.localPosition;
+            lp.x += pos.x - lb2.center.x;
+            lp.z += pos.z - lb2.center.z;
+            lp.y -= lb2.min.y;
+            obj.transform.localPosition = lp;
+            // Pack-Collider raus, eigener passender rein (oder gar
+            // keiner bei kleiner Deko wie Pilzen/Blumen).
+            DestroyColliders(obj);
+            if (solid)
+            {
+                Bounds placed = LocalBounds(parent, obj);
+                var box = obj.AddComponent<BoxCollider>();
+                // Lokale Maße: Skalierung wirkt mit -> durch u.
+                box.center = new Vector3(0f, placed.size.y * 0.5f / u, 0f);
+                box.size = new Vector3(
+                    Mathf.Max(0.3f, placed.size.x * 0.8f) / u,
+                    placed.size.y / u,
+                    Mathf.Max(0.3f, placed.size.z * 0.8f) / u);
+            }
+            DungeonMaterialFix.FixUnder(obj);
+        }
+        catch { }
+    }
+
+    // Neue Welt-Deko in allen vier Hallen: West = Stadt/Natur,
+    // Ost = Crimson/Sci-Fi. north = obere Hallen (Holzhütte nur
+    // Nordwest, damit sie nicht doppelt steht).
+    public static void PlaceNewWorldAssets(Transform parent, bool east, bool north, int seed)
+    {
+        var rng = new System.Random(seed + (east ? 4242 : 1717) + (north ? 99 : 0));
+        float J() => (float)(rng.NextDouble() * 2.0 - 1.0);
+        Vector3 P(float x, float z) => new Vector3(x + J(), 0f, z + J());
+        float R() => (float)rng.NextDouble() * 360f;
+
+        if (!east)
+        {
+            // Stadt-Natur: Fichten/Konifere an den Rändern, echte
+            // Stümpfe, Stamm, Büsche, Pilze, Blumentöpfe.
+            PlaceMeasured(parent, NatureRoot + "Trees/Fir/Prefabs/UNS_Spruce_01.prefab", P(6f, 52f), R(), 5.5f, true, "PackFichte");
+            PlaceMeasured(parent, NatureRoot + "Trees/Fir/Prefabs/UNS_Spruce_02.prefab", P(50f, 52f), R(), 5.0f, true, "PackFichte");
+            PlaceMeasured(parent, NatureRoot + "Trees/Fir/Prefabs/UNS_Spruce_01.prefab", P(52f, 18f), R(), 4.6f, true, "PackFichte");
+            PlaceMeasured(parent, "Assets/TerrainDemoScene_URP/Prefabs/Trees/Conifer/Conifer.prefab", P(12f, 52f), R(), 6.0f, true, "PackKonifere");
+            PlaceMeasured(parent, "Assets/TerrainDemoScene_URP/Prefabs/Rocks/Rock_Overgrown_A.prefab", P(48f, 8f), R(), 1.6f, true, "PackFels");
+            PlaceMeasured(parent, "Assets/GreenBugGames/Scan Stump Vol.1/Prefabs/Stump_fresh_prefab.prefab", P(14f, 44f), R(), 0.8f, true, "PackStumpf");
+            PlaceMeasured(parent, "Assets/GreenBugGames/Scan Stump Vol.1/Prefabs/Stump_two_prefab.prefab", P(44f, 14f), R(), 0.9f, true, "PackStumpf");
+            PlaceMeasured(parent, NatureRoot + "Props/Logs/Prefabs/UNS_Log.prefab", P(20f, 50f), R(), 0.7f, true, "PackStamm");
+            PlaceMeasured(parent, NatureRoot + "Props/Logs/Prefabs/UNS_Stump.prefab", P(36f, 50f), R(), 0.8f, true, "PackStumpf");
+            PlaceMeasured(parent, NatureRoot + "Vegetation/Bushes/Prefabs/UNS_Bush.prefab", P(8f, 36f), R(), 1.1f, false, "PackBusch");
+            PlaceMeasured(parent, NatureRoot + "Vegetation/Bushes/Prefabs/UNS_Bush.prefab", P(48f, 40f), R(), 1.0f, false, "PackBusch");
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/Bush01 Variant.prefab", P(16f, 14f), R(), 1.0f, false, "PackBusch");
+            PlaceMeasured(parent, NatureRoot + "Vegetation/Mushrooms/Prefabs/UNS_Mushroom_Patch.prefab", P(10f, 46f), R(), 0.5f, false, "PackPilze");
+            PlaceMeasured(parent, NatureRoot + "Vegetation/Flowers/Prefabs/UNS_Flower.prefab", P(24f, 44f), R(), 0.6f, false, "PackBlumen");
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/FlowerPotRed001 Variant.prefab", P(23f, 35f), R(), 0.6f, false, "PackBlumentopf", 0.6f);
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/FlowerPotYellow001 Variant.prefab", P(33f, 35f), R(), 0.6f, false, "PackBlumentopf", 0.6f);
+            PlaceMeasured(parent, NatureRoot + "Rocks/River/Prefabs/UNS_Tiny_Rock_01.prefab", P(40f, 46f), R(), 0.7f, true, "PackStein");
+            PlaceMeasured(parent, NatureRoot + "Rocks/Forest/Prefabs/UNS_Standard_Rock_01.prefab", P(6f, 24f), R(), 1.8f, true, "PackFels");
+
+            // Holzhütte nur in der Nordwest-Stadt (echtes Haus,
+            // gemessen, fest, warme Fenster wie Hausstil).
+            if (north)
+            {
+                PlaceMeasured(parent, WoodCabinPrefab, new Vector3(46f, 0f, 46f),
+                              225f, 5.2f, true, "PackHolzhütte", 3.2f);
+                var cabin = parent.Find("PackHolzhütte");
+                if (cabin != null) HarmonizeVeridianMaterials(cabin.gameObject);
+            }
+        }
+        else
+        {
+            // Crimson/Sci-Fi: RTS-Strukturen, Türme, Wrack-Fahr-
+            // zeuge, Klippen, Kakteen/Agaven, tote Stümpfe.
+            PlaceMeasured(parent, RtsStructure1, P(8f, 50f), 35f, 4.5f, true, "PackSciFiStruktur", 2.6f);
+            PlaceMeasured(parent, RtsStructure2, P(50f, 50f), 200f, 5.0f, true, "PackSciFiStruktur", 2.6f);
+            PlaceMeasured(parent, RtsStructure3, P(50f, 8f), 120f, 4.2f, true, "PackSciFiStruktur", 2.6f);
+            PlaceMeasured(parent, RtsTurret, P(14f, 40f), R(), 2.6f, true, "PackTurm", 1.6f);
+            PlaceMeasured(parent, RtsLaserTower, P(42f, 18f), R(), 3.4f, true, "PackLaserturm", 1.8f);
+            PlaceMeasured(parent, RtsVehicle1, P(18f, 12f), 70f, 1.9f, true, "PackWrack", 1.8f);
+            PlaceMeasured(parent, RtsVehicle3, P(38f, 44f), 250f, 2.2f, true, "PackWrack", 1.8f);
+            PlaceMeasured(parent, NatureRoot + "Rocks/Cliffs/Prefabs/UNS_Rock_Cliff_01.prefab", P(6f, 30f), R(), 3.6f, true, "PackKlippe", 2.0f);
+            PlaceMeasured(parent, NatureRoot + "Rocks/Cliffs/Prefabs/UNS_Rock_Cliff_03.prefab", P(52f, 32f), R(), 3.2f, true, "PackKlippe", 2.0f);
+            PlaceMeasured(parent, "Assets/TerrainDemoScene_URP/Prefabs/Rocks/Rock_D.prefab", P(28f, 52f), R(), 2.0f, true, "PackFels");
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/BigStraightCactus Variant.prefab", P(10f, 20f), R(), 2.2f, true, "PackKaktus");
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/Cactus01 Variant.prefab", P(46f, 28f), R(), 1.6f, true, "PackKaktus");
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/Agave Variant.prefab", P(24f, 8f), R(), 1.0f, false, "PackAgave");
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/Maguey Variant.prefab", P(34f, 14f), R(), 1.1f, false, "PackAgave");
+            PlaceMeasured(parent, "Assets/Vegetation Part1/Prefab/BigCactusSphere01 Variant.prefab", P(16f, 48f), R(), 1.0f, true, "PackKaktus");
+            PlaceMeasured(parent, "Assets/GreenBugGames/Scan Stump Vol.1/Prefabs/Stump_old_prefab.prefab", P(30f, 36f), R(), 0.9f, true, "PackStumpf");
+            PlaceMeasured(parent, "Assets/GreenBugGames/Scan Stump Vol.1/Prefabs/Stump_nobark_prefab.prefab", P(8f, 8f), R(), 0.8f, true, "PackStumpf");
+            PlaceMeasured(parent, NatureRoot + "Vegetation/Mushrooms/Prefabs/UNS_Mushroom_Patch.prefab", P(44f, 48f), R(), 0.5f, false, "PackPilze");
+            PlaceMeasured(parent, NatureRoot + "Props/Branches/Prefabs/UNS_Branch.prefab", P(22f, 28f), R(), 0.6f, false, "PackAst");
         }
     }
 

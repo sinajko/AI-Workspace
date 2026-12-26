@@ -214,3 +214,9 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [x] Spielfläche verdoppelt: 2x2 Hallen statt 2, Arena 120x120 m (x/z -3..117) statt 120x60, Fläche exakt x2. Südwest Stadt (Spawn/Safe Room/Quest/Auto), Südost Crimson, Nordwest Stadt, Nordost Crimson; Durchgänge + Verbinder-Wege + Tor-Plätze an allen gemeinsamen Wänden, Hauptstraße weiter durchgehend, Nord-Verbinder als geprüfte Route.
 - [x] Alles skaliert mit: 24 Spawn-Zonen (Spawns in Spielernähe), Pathfinder 120x120, eine Boden-Textur 2048x2048 (Quadrant je Halle), Felsring/Berge um die neue Map, Mimic/Vögel/Kakteen/Veridian je Halle, Trickle-Cap 16, Truhen-Cap 5.
 - [ ] Janis-Test: Play, Hauptstraße abfahren, durchs Ost-Tor und Nord-Tor, Nord-Hallen ansehen – fühlt es sich doppelt so groß an, FPS ok, keine roten Fehler?
+
+## Neue Assets sichten + anwenden (Janis, 2026-12-26 19:55 Uhr)
+- [x] 8 neue Packs gesichtet (TerrainDemoScene_URP, Vegetation Part1, Yughues Cobble, Swamper, GreenBug Stumps, RTS Sci-Fi, Ultimate Nature Starter, Wood Cabin). Compile-Blocker gefunden+behoben: TerrainDemo-Demo-Skripte brauchten Unity VisualScripting – Scripts-Ordner in Papierkorb (wiederherstellbar).
+- [x] Verwendet: Swamper neuer Gegner-Typ (15% der Nahkämpfer, Brute 25→10%), RTS-Strukturen/Türme/Wracks Ost, Ultimate-Nature Fichten/Klippen/Pilze/Büsche/Stämme, Vegetation-Kakteen/Agaven Ost + Blumentöpfe West, echte Stümpfe, Holzhütte Nordwest, TerrainDemo-Felsen/Konifere.
+- [x] Aussortiert (nicht gelöscht): TerrainDemo-Szene/Terrain/Licht/UI, RTS Plasma-FX/UI, Yughues (nur Texturen + nicht importierte .unitypackage), Swamper-Stand/Demo-Szene.
+- [ ] Janis-Test: Play, alle 4 Hallen – Swamper-Gegner animiert/Füße am Boden, Sci-Fi-Strukturen Ost, Fichten/Stümpfe/Holzhütte West/Nordwest, nichts pink/auf Wegen, FPS/Konsole ok?

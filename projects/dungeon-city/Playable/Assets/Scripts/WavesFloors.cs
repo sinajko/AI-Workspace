@@ -294,6 +294,25 @@ public class WaveManager : MonoBehaviour
                     small.transform.SetParent(enemy.transform, false);
                 }
             }
+            else if (roll < 0.90f)
+            {
+                // Swamper (Janis-Asset 26.12. 19:55): Sumpf-
+                // Monster, mittelgroß, zäh. Ohne Pack Code-Figur.
+                height = 2.0f; radius = 0.45f;
+                typeSpeed = 2.4f; typeHP = 1.25f;
+                enemy = new GameObject("Enemy_Swamper");
+                bool swamperPack = false;
+#if UNITY_EDITOR
+                swamperPack = DungeonAssetProps.TryBuildSwamper(enemy.transform, height);
+#endif
+                if (!swamperPack)
+                {
+                    var swamp = HumanoidBuilder.Build("SwamperVisual", height,
+                        new Color(0.16f, 0.22f, 0.10f), new Color(0.6f, 1f, 0.2f),
+                        2, false, true, false, default(Color), EnemySkinTextures.GetGhoul());
+                    swamp.transform.SetParent(enemy.transform, false);
+                }
+            }
             else
             {
                 // Standard brute, as before: a humanoid figure with
@@ -771,6 +790,9 @@ public class FloorController : MonoBehaviour
         DungeonAssetProps.PlaceVeridianHouses(parent, east);
         // Zweite Asset-Runde (16:59): Alien-Kakteen-Gruppen.
         DungeonAssetProps.PlaceAlienCacti(parent, east, seed);
+        // Dritte Asset-Runde (19:55): Natur/Sci-Fi-Deko + Hütte.
+        // openSouth = Nord-Halle (Durchgang nach Süden).
+        DungeonAssetProps.PlaceNewWorldAssets(parent, east, openSouth, seed);
 #else
         // Player-Build ohne Packs: Fallen-Truhen als Code-Variante.
         MimicTrap.PlaceAll(parent, east);
