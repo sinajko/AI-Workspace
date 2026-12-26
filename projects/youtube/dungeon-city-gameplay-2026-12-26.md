@@ -16,3 +16,9 @@ Rohmaterial: 2:29 Min., 1920x1014, Ton stumm. Janis: nur Gameplay zeigen, kein P
 
 ## Stand
 Nicht hochgeladen. Upload auf YouTube @Sinajko erst nach Janis' ausdruecklichem Ja.
+
+## Sprachuntermalung (2026-12-26, 19:01 Uhr)
+Janis: Sprachuntermalung fehlte, die erklaert, was man sieht. Eingebaut:
+- Deutscher Sprechertext (188 Woerter, tiefe maennliche Trailer-Stimme wie im Trailer), 7 Segmente zeitlich auf Titel/Schnitte gelegt (0:00 Titel, 0:08 Kampf, 0:22 Ego-Modus Taste V, 0:39 Stadt, 1:02 Neon-Axt/Faehigkeiten, 1:16 Fluesse/Bruecken, 1:33 Outro sinajko.de), ehrlicher Alpha-Hinweis.
+- Musik per Sidechain unter der Stimme geduckt, Pegel max. -4,4 dB, keine Clippings.
+- Datei lokal: `your_files/dungeon-city-gameplay/dungeon-city-gameplay-voice.mp4` (1:43 Min., 1920x1080, ca. 65 MB) + `skript-voice.md`. Original unveraendert, nicht hochgeladen.

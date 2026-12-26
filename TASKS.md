@@ -207,3 +207,5 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [x] Rohmaterial heruntergeladen (2:29 Min., 1920x1014, Ton stumm), exakt auf den Game-View gecroppt (keine Unity-Editor-Oberflaeche in keinem Frame, visuell geprueft), Scene-View-Anfang (0-21 s) rausgeschnitten.
 - [x] Schnitt fertig: `your_files/dungeon-city-gameplay/dungeon-city-gameplay.mp4` (1920x1080, 1:43 Min., Synth-Loop, Titel nur fuer Sichtbares: Kampf/Ego-Modus/Stadt/Faehigkeiten/Top-Down Fluesse+Bruecken; kein Auto/Mimic im Material), `thumbnail.jpg` (echtes Standbild), `youtube-texte.md`. Details: `projects/youtube/dungeon-city-gameplay-2026-12-26.md`.
 - [ ] Janis schaut den Schnitt an. Upload auf YouTube @Sinajko erst nach seinem ausdruecklichen Ja.
+
+- Gameplay-Video mit Sprachuntermalung ansehen (dungeon-city-gameplay-voice.mp4), dann Upload entscheiden.
