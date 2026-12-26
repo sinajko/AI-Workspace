@@ -209,15 +209,70 @@ public static class LevelBuilderEditor
         // Schatten-Einstellungen der Pipeline (Sonne von oben).
         URPNeonSetupPlus.TunePipeline();
 
+        // Alle 4 Hallen sichtbar machen (Janis, 26.12. 21:26:
+        // "wieso kann ich nicht alle ebenen sehen auch die die
+        // hinter dem tor sind? so kann ich sie ja garnicht
+        // bearbeiten"): Wurzeln aktiv, nichts versteckt, Scene-
+        // Ansicht als Uebersicht ueber die ganze 120x120-Map.
+        ShowAllHalls();
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("Dungeon City: Level in die Szene gebaut (" + floorRooms.Length + " Zonen, " +
                   root.transform.childCount + " Objekte unter " + RootName +
                   (FloorController.OneBigLevel
-                      ? ", Ost-Halle unter " + RootNameOst + " daneben, Durchgang in der gemeinsamen Wand"
+                      ? ", alle 4 Hallen: " + RootName + " (Suedwest), " + RootNameOst +
+                        " (Suedost), " + RootNameNordWest + ", " + RootNameNordOst +
+                        " – Uebersicht ist eingestellt, Strg+S speichert"
                       : "") +
                   "). Jetzt kannst du alles anklicken, verschieben (W), drehen (E), skalieren (R), " +
                   "kopieren (Strg+D) und löschen. Szene speichern nicht vergessen! " +
                   "Play baut immer frisch aus dem Code – eigene Sachen unter Janis_Level bleiben.");
+    }
+
+
+    // Alle Hallen in der Scene-Ansicht zeigen (Janis, 26.12.
+    // 21:26): Wurzeln aktiv schalten, Versteckt-Flags weg,
+    // Auswahl auf alle Hallen + Janis_Level, Kamera als
+    // Uebersicht ueber die Map-Mitte (57,57) mit grosser
+    // Sichtweite, damit auch die Hallen hinter den Toren
+    // sichtbar und bearbeitbar sind. Janis_Level wird nur
+    // gezeigt, nie veraendert.
+    [MenuItem("Dungeon City/Alle Hallen zeigen (Übersicht)")]
+    public static void ShowAllHalls()
+    {
+        var roots = new System.Collections.Generic.List<GameObject>();
+        foreach (string name in new[] { RootName, RootNameOst,
+                                        RootNameNordWest, RootNameNordOst,
+                                        JanisRootName })
+        {
+            var go = GameObject.Find(name);
+            if (go == null) continue;
+            go.SetActive(true);
+            go.hideFlags = HideFlags.None;
+            foreach (var child in go.GetComponentsInChildren<Transform>(true))
+                child.gameObject.hideFlags = HideFlags.None;
+            roots.Add(go);
+        }
+        if (roots.Count == 0)
+        {
+            Debug.LogWarning("Dungeon City: Noch kein Level in der Szene. " +
+                "Erst \"Dungeon City → Level in Szene bauen\", dann Strg+S.");
+            return;
+        }
+        Selection.objects = roots.ToArray();
+        var view = SceneView.lastActiveSceneView;
+        if (view != null)
+        {
+            view.pivot = new Vector3(57f, 0f, 57f);
+            view.rotation = Quaternion.Euler(55f, 0f, 0f);
+            view.size = 85f;
+            view.cameraSettings.farClip = 1200f;
+            view.cameraSettings.nearClip = 0.1f;
+            view.Repaint();
+        }
+        Debug.Log("Dungeon City: Alle Hallen sichtbar (" + roots.Count +
+            " Wurzeln). Bearbeiten: Objekt anklicken, W verschieben, " +
+            "E drehen, R skalieren. Eigene Sachen unter Janis_Level " +
+            "ziehen, dann Strg+S – das bleibt beim Neubau und im Play.");
     }
 
     // Eine Level-Hälfte in die Szene bauen: Bodentiles, Außenwände

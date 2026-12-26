@@ -443,3 +443,13 @@ Janis: „die spielfigur ist auch nicht in der mitte des games glaub ich"
 Ursache: Follow-Offset (0,11,-12) zeigt mit 42,5° auf den Helden, Kamera-Rotation war aber fest 55° – Held stand über der Bildmitte. Dazu zog das Gegner-Tracking den Fokus bis 2,5 m weg und der Fokus-Smooth (dt*3) hing beim Laufen hinterher.
 
 Fix: SimpleFollow schaut per LookAt immer auf den Fokus (Held = Bildmitte), Intro-Sweep ebenso, Start-Rotation 42,5°, Gegner-Vorlauf auf max. 1,0 m / Gewicht 0,06 reduziert, Fokus-Smooth dt*8. Zoom (Boss), Steuerung und Ego unverändert; Ego-Crosshair war bereits exakt mittig (Screen.width/height * 0,5).
+
+## Dungeon City – Alle Hallen im Editor sichtbar (26.12.2026, 21:26 Uhr)
+
+Janis: „wieso kann ich nicht alle ebenen sehen auch die die hinter dem tor sind? so kann ich sie ja garnicht bearbeiten"
+
+Ursache: Play baut das Level frisch aus dem Code, die gespeicherte Szene war alt; der Editor-Builder baute zwar alle 4 Hallen (DungeonCity_Level, _Ost, _NordWest, _NordOst), stellte die Scene-Ansicht aber nicht ein – Nord-Hallen lagen außerhalb des Blicks/Clippings.
+
+Fix (LevelBuilderEditor.ShowAllHalls): Neuer Menüpunkt „Dungeon City → Alle Hallen zeigen (Übersicht)" und automatischer Aufruf am Ende von „Level in Szene bauen": alle Wurzeln aktiv, Versteckt-Flags entfernt, Auswahl auf alle Hallen + Janis_Level, Scene-Kamera als Übersicht über Map-Mitte (57,57), Größe 85, Far-Clip 1200. Janis_Level wird nur gezeigt, nie gelöscht/überschrieben.
+
+Anleitung für Janis: Menü „Dungeon City → Level in Szene bauen", dann Strg+S. Bearbeiten: Objekt anklicken, W verschieben, E drehen, R skalieren. Eigene Sachen unter Janis_Level ziehen + Strg+S.

@@ -275,3 +275,9 @@ Janis: „du hast einzelne textuzrenb nur einla verwendet. vervielfälltige sie 
 Janis: „die spielfigur ist auch nicht in der mitte des games glaub ich" Details in STATUS.md „Dungeon City – Spielfigur mittig (26.12.2026)".
 
 - [ ] Play → START: Held exakt in der Bildmitte (stehen, laufen, kämpfen, Boss-Welle)? V Ego: Crosshair mittig, Waffe unten rechts? Zoom/Steuerung wie bisher?
+
+## Nächster Schritt – Alle Hallen im Editor sehen/bearbeiten (26.12.2026, 21:26 Uhr)
+
+Janis: „wieso kann ich nicht alle ebenen sehen auch die die hinter dem tor sind? so kann ich sie ja garnicht bearbeiten"
+
+- [ ] In Unity oben im Menü: **Dungeon City → Level in Szene bauen** (baut alle 4 Hallen in die Szene und stellt die Übersicht ein), dann **Strg+S**. Danach jederzeit **Dungeon City → Alle Hallen zeigen (Übersicht)** für die Gesamtansicht. Eigene Sachen in der Hierarchy unter **Janis_Level** ziehen + Strg+S – bleibt beim Neubau und im Play erhalten.
