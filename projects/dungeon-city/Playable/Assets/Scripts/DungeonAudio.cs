@@ -1,17 +1,33 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// Procedural sound for Dungeon City: no audio files needed, everything is
-// synthesized in code (sine/noise envelopes) - sword whoosh, hit, death,
-// gun, pickup chimes, level-up, portal, plus a dark ambient music loop
-// (Returnal/Stray mood: low drone in A minor with a slow pulse).
-// Call DungeonAudio.Ensure() once at startup (BootstrapFull does it);
-// all Play* methods are safe to call any time after that.
+// Sound für Dungeon City: echte SFX aus Dateien, wo vorhanden –
+// sonst der bisherige synthetisierte Sound als Fallback.
+// Echte Clips liegen unter Assets/Resources/DungeonCitySFX/ (OGG):
+// swing (Kenney RPG Audio: knifeSlice), shot (Kenney Sci-fi Sounds:
+// laserSmall_000), hit/hitCrit (Kenney Impact Sounds: impactMetal_light_001
+// / impactPlate_heavy_000), death (impactSoft_heavy_001), deathBoss
+// (lowFrequency_explosion_000), levelup (Kenney Digital Audio: powerUp12),
+// portal (phaserUp2), thunder (explosionCrunch_004), growl0-2 (OpenGameArt
+// Zombies Sound Pack: zombie-1/-10/-16, CC0), pickGold (handleCoins),
+// pickXP/pickHeal/pickItem (Kenney Interface Sounds: confirmation_001/002/003).
+// Alle CC0 1.0 (kenney.nl, opengameart.org) – keine Attribution nötig.
+// Fehlt eine Datei, spielt still der synthetisierte Sound (kein Fehler,
+// kein Log-Spam). Die dunkle Hintergrundmusik bleibt synthetisiert
+// (BuildMusic, 48-s-Loop). Call DungeonAudio.Ensure() once at startup
+// (BootstrapFull does it); all Play* methods are safe to call any time
+// after that.
 public class DungeonAudio : MonoBehaviour
 {
     const int SampleRate = 22050;
     static DungeonAudio instance;
     static readonly Dictionary<string, AudioClip> cache = new Dictionary<string, AudioClip>();
+
+    // Echte Clips aus Resources/DungeonCitySFX/ (ohne Dateiendung).
+    // Einmal als fehlend gemerkte Namen werden nicht erneut gesucht.
+    const string SfxFolder = "DungeonCitySFX/";
+    static readonly Dictionary<string, AudioClip> realCache = new Dictionary<string, AudioClip>();
+    static readonly System.Collections.Generic.HashSet<string> realMissing = new System.Collections.Generic.HashSet<string>();
     AudioSource sfx;
     AudioSource music;
 
@@ -37,21 +53,47 @@ public class DungeonAudio : MonoBehaviour
             instance.sfx.PlayOneShot(clip);
     }
 
-    public static void PlaySwing() { PlayClip(GetOrBuild("swing", () => Noise(0.18f, 0.9f))); }
-    public static void PlayShot() { PlayClip(GetOrBuild("shot", () => Shot())); }
-    public static void PlayHit(bool critical) { PlayClip(GetOrBuild(critical ? "hitCrit" : "hit", () => Hit(critical))); }
-    public static void PlayDeath(bool boss) { PlayClip(GetOrBuild(boss ? "deathBoss" : "death", () => Death(boss))); }
-    public static void PlayLevelUp() { PlayClip(GetOrBuild("levelup", () => Arpeggio(new float[] { 523f, 659f, 784f, 1046f }, 0.13f))); }
-    public static void PlayPortal() { PlayClip(GetOrBuild("portal", () => Shimmer())); }
-    public static void PlayThunder() { PlayClip(GetOrBuild("thunder", () => Thunder())); }
+    // Spielt einen echten Clip aus Resources/DungeonCitySFX/, wenn er da
+    // ist. Gibt true zurück bei Erfolg, sonst false (dann greift der
+    // synthetisierte Fallback). Resources.Load meldet fehlende Dateien
+    // nicht im Log.
+    static bool PlayReal(string name)
+    {
+        if (realMissing.Contains(name)) return false;
+        if (!realCache.TryGetValue(name, out var clip) || clip == null)
+        {
+            clip = Resources.Load<AudioClip>(SfxFolder + name);
+            if (clip == null) { realMissing.Add(name); return false; }
+            realCache[name] = clip;
+        }
+        PlayClip(clip);
+        return true;
+    }
+
+    public static void PlaySwing() { if (!PlayReal("swing")) PlayClip(GetOrBuild("swing", () => Noise(0.18f, 0.9f))); }
+    public static void PlayShot() { if (!PlayReal("shot")) PlayClip(GetOrBuild("shot", () => Shot())); }
+    public static void PlayHit(bool critical) { if (!PlayReal(critical ? "hitCrit" : "hit")) PlayClip(GetOrBuild(critical ? "hitCrit" : "hit", () => Hit(critical))); }
+    public static void PlayDeath(bool boss) { if (!PlayReal(boss ? "deathBoss" : "death")) PlayClip(GetOrBuild(boss ? "deathBoss" : "death", () => Death(boss))); }
+    public static void PlayLevelUp() { if (!PlayReal("levelup")) PlayClip(GetOrBuild("levelup", () => Arpeggio(new float[] { 523f, 659f, 784f, 1046f }, 0.13f))); }
+    public static void PlayPortal() { if (!PlayReal("portal")) PlayClip(GetOrBuild("portal", () => Shimmer())); }
+    public static void PlayThunder() { if (!PlayReal("thunder")) PlayClip(GetOrBuild("thunder", () => Thunder())); }
     public static void PlayGrowl()
     {
         int v = Random.Range(0, 3);
-        PlayClip(GetOrBuild("growl" + v, () => Growl(v)));
+        if (!PlayReal("growl" + v)) PlayClip(GetOrBuild("growl" + v, () => Growl(v)));
     }
 
     public static void PlayPickup(PickupKind kind)
     {
+        string real;
+        switch (kind)
+        {
+            case PickupKind.Gold: real = "pickGold"; break;
+            case PickupKind.Experience: real = "pickXP"; break;
+            case PickupKind.Heal: real = "pickHeal"; break;
+            default: real = "pickItem"; break;
+        }
+        if (PlayReal(real)) return;
         switch (kind)
         {
             case PickupKind.Gold:
