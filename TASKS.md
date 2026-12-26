@@ -1,3 +1,4 @@
+- [x] Compiler-Fehler gefixt (Janis 27.12. 00:14): 'vine' + 'BuildFloor' CS0103. Test: Play, keine Fehler.
 - [x] Echtes Moos statt Kreise (Janis 27.12. 00:11): CC0-Moos-Textur Poly Haven Forest Leaves 02, Flecken an Ruinen/Felswaenden/Baumstaemmen/Haus-Sockeln/Flussufern + Alien-Farne (Returnal Biom 1). QUELLEN-MOOS.txt. Test: Play, Moos an Wänden/Sockeln/Ufern, keine Kreise.
 ## Naechster Schritt – StrayPipe/gruene Kreise weg pruefen (27.12.2026, 00:10 Uhr)
 - [ ] Play -> START GAME: keine StrayPipe-Rohre mehr, keine gruenen runden Kreise (Moos-Huegelchen) mehr. Details STATUS.md oben.

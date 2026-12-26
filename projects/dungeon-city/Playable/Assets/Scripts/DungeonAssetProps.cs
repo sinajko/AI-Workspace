@@ -1356,7 +1356,8 @@ public static class DungeonAssetProps
                 new Vector3(p.x, height - len * 0.5f, p.z);
             DungeonCityVisuals.DestroyObject(strand.GetComponent<Collider>());
             strand.GetComponent<Renderer>().material =
-                DungeonCityVisuals.CreateMaterial(vine, false);
+                DungeonCityVisuals.CreateMaterial(
+                    new Color(0.10f, 0.28f, 0.14f), false);
         }
         if (rng.NextDouble() < 0.45)
         {

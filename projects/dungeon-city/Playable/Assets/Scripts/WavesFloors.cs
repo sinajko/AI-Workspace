@@ -1289,7 +1289,8 @@ public class FloorController : MonoBehaviour
         floorIndex++;
         theme = (FloorTheme)(((int)theme + 1) % 5);
         layout = (LayoutMode)(((int)layout + 1) % 3);
-        BuildFloor();
+        buildStarted = true;
+        StartCoroutine(BuildFloorRoutine());
     }
 }
 

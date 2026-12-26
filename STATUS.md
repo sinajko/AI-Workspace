@@ -1,3 +1,8 @@
+## Dungeon City – Compiler-Fehler gefixt (27.12.2026, 00:14 Uhr)
+- Janis: „compi fehler". Editor.log: DungeonAssetProps.cs(1359) CS0103 'vine' + WavesFloors.cs(1292) CS0103 'BuildFloor'.
+- Fix: Ranken-Farbe direkt als Color; NextFloor startet BuildFloorRoutine-Coroutine. Alle Scripts gegreppt, keine weiteren Stellen.
+- Test: Unity-Fenster anklicken (rekompilieren), Play -> START, keine Compile-Fehler.
+
 - 27.12. 00:11 Echtes Moos: DungeonMoss.cs neu, moss_patch.png (CC0) auf PC, RuinWallMoss-Kugel raus, Moos an Ruinen/Klippen/Staemmen/Haus-Sockeln/Ufern, Alien-Farne. Commit folgt.
 ## Dungeon City – StrayPipe + gruene Kreise weg (27.12.2026, 00:10 Uhr)
 - Janis: „loesche mal die 10000 straypipe dinger und entferne diese gruenen runden kreise . ka was das sein soll"
