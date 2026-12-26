@@ -727,13 +727,32 @@ public static class DungeonAssetProps
     }
 
     // Ein Pack-Fels an fester Stelle, auf Ziel-Höhe skaliert,
-    // ohne Collider (Gameplay-Wand bleibt die unsichtbare
-    // Collider-Wand von ArenaRooms), ohne Schattenwurf
-    // (Performance), mit Schattenempfang.
+    // ohne Schattenwurf (Performance), mit Schattenempfang.
+    // Felsring-Felsen (outward/innerLimit gesetzt): Der Fels wird
+    // ausgemessen und so an die Wandlinie gerückt, dass seine
+    // Innenkante genau an der Wand-Innenfläche sitzt (Janis,
+    // 26.12.: „Die Felsen müssen ein bisschen mehr an die Ecken
+    // ran" + „Manche Bäume sind verschwunden unter dem Felsen.
+    // Und ich spawne auch im Felsen" + „Ich kann auch durch die
+    // Felsen laufen"). Vorher stand die Fels-Mitte auf der
+    // Wandlinie – der Fußabdruck der Pack-Felsen ragte meterweit
+    // in die Spielfläche: Bäume an der Wand verschwanden darin,
+    // der Spawn (0,0) in der Ecke steckte im Eckfels, und ohne
+    // Collider lief man sichtbar durch den Fels. Jetzt frisst
+    // der Ring keine Spielfläche mehr, die Collider-Wand von
+    // ArenaRooms ist die einzige Grenze und nichts ragt darüber.
+    // Innen-Felsen (solid): bekommen einen BoxCollider in
+    // Fußabdruck-Größe (leicht kleiner als das Mesh, keine
+    // unsichtbare Blockade vor dem Fels) – Spieler
+    // (CharacterController), Gegner und Pfadfinder-Grid (Physik-
+    // Overlap) beachten ihn, Durchlaufen geht nicht mehr.
     static bool PlaceRockAt(Transform parent, Vector3 pos, float height,
                             System.Random rng, string name,
                             float rotY = -1f, float stretchTangent = 1f,
-                            bool tangentIsX = true)
+                            bool tangentIsX = true,
+                            Vector3 outward = default,
+                            float innerLimit = float.NaN,
+                            bool solid = false)
     {
         string path = height < 1.1f
             ? RockSmallPrefabs[rng.Next(RockSmallPrefabs.Length)]
@@ -757,16 +776,58 @@ public static class DungeonAssetProps
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = true;
         }
+        try
+        {
+            Bounds lb = LocalBounds(parent, rock);
+            if (!float.IsNaN(innerLimit) && lb.size.sqrMagnitude > 0.01f)
+            {
+                // Innenkante exakt auf die Wandlinie: ragt der Fels
+                // in die Fläche, rückt er nach außen; bleibt eine
+                // Lücke zur Wand, rückt er heran (geschlossene
+                // Felswand, Fuß an der Wand statt im Raum).
+                Vector3 lp = rock.transform.localPosition;
+                if (Mathf.Abs(outward.z) > 0.5f)
+                {
+                    float edge = outward.z < 0f ? lb.max.z : lb.min.z;
+                    lp.z += innerLimit - edge;
+                }
+                else if (Mathf.Abs(outward.x) > 0.5f)
+                {
+                    float edge = outward.x < 0f ? lb.max.x : lb.min.x;
+                    lp.x += innerLimit - edge;
+                }
+                rock.transform.localPosition = lp;
+            }
+            else if (solid && lb.size.sqrMagnitude > 0.01f)
+            {
+                // Collider als eigenes Kind von parent (achsen-
+                // parallel, Fußabdruck des Felsen, XZ auf 85 %
+                // geschrumpft – blockiert den Fels, nicht die Luft
+                // davor). Höhe voll, damit auch kleine Geröll-
+                // Felsen nicht durchlaufen werden.
+                var blocker = new GameObject(name + "Collider");
+                blocker.transform.SetParent(parent, false);
+                blocker.transform.localPosition = lb.center;
+                var box = blocker.AddComponent<BoxCollider>();
+                box.size = new Vector3(lb.size.x * 0.85f,
+                                       Mathf.Max(lb.size.y, 0.5f),
+                                       lb.size.z * 0.85f);
+            }
+        }
+        catch { }
         return true;
     }
 
     // Felsring statt Mauer (Janis, 26.12.): Entlang aller
     // Außenwände stehen große, überlappende Felsen (3,4–6 m
-    // hoch, alle ca. 4,2 m einer, leicht in die Wand
-    // eingerückt), sodass eine natürliche Felswand entsteht und
-    // die glatte Mauer dahinter verschwindet. Die Collider-Wand
-    // von ArenaRooms bleibt fürs Gameplay, Felsen sind Deko ohne
-    // Collider. Durchgang (gemeinsame Wand, z 24–36), Fluss-
+    // hoch, alle ca. 4,2 m einer), sodass eine natürliche
+    // Felswand entsteht und die glatte Mauer dahinter
+    // verschwindet. Der Fuß sitzt an der Wandlinie (Innenkante
+    // ausgemessen, siehe PlaceRockAt) – der Ring frisst keine
+    // Spielfläche, Bäume/Spawn bleiben frei und man läuft nicht
+    // mehr durch Felsen. Die Collider-Wand von ArenaRooms
+    // bleibt die Gameplay-Grenze. Durchgang (gemeinsame Wand,
+    // z 24–36), Fluss-
     // Durchlässe in Süd-/Nordwand und Fackeln bleiben frei/
     // sichtbar. Dazu Felsgruppen an Flussufern/Ecken und
     // Geröll vereinzelt im Level.
@@ -829,18 +890,24 @@ public static class DungeonAssetProps
                     pos += outward * 1.15f;
                     height = Mathf.Min(height, 3.0f);
                 }
+                // Innenkante an die Wand-Innenfläche (Arena
+                // x/z = -3..57): Süd -3, Nord 57, West -3, Ost 57.
+                float innerLimit = side == 0 ? -3f
+                    : side == 1 ? 57f
+                    : side == 2 ? -3f : 57f;
                 PlaceRockAt(parent, pos, height, rng, "PackRockWall",
-                    rotY, 1.2f + (float)rng.NextDouble() * 0.3f, alongX);
+                    rotY, 1.2f + (float)rng.NextDouble() * 0.3f, alongX,
+                    outward, innerLimit);
             }
         }
 
         // Felsgruppen im Level an sinnvollen Stellen: Flussufer,
         // Park-/Ruinen-Ecke. Nicht auf Wegen, nicht im Wasser.
-        PlaceRockAt(parent, new Vector3(10.8f, 0f, 20f), 1.6f, rng, "PackRock");
-        PlaceRockAt(parent, new Vector3(16.2f, 0f, 33f), 1.9f, rng, "PackRock");
-        PlaceRockAt(parent, new Vector3(37.8f, 0f, 20f), 1.5f, rng, "PackRock");
-        PlaceRockAt(parent, new Vector3(47.5f, 0f, 36f), 2.0f, rng, "PackRock");
-        PlaceRockAt(parent, new Vector3(12.5f, 0f, 50f), 2.1f, rng, "PackRock");
+        PlaceRockAt(parent, new Vector3(10.8f, 0f, 20f), 1.6f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(16.2f, 0f, 33f), 1.9f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(37.8f, 0f, 20f), 1.5f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(47.5f, 0f, 36f), 2.0f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(12.5f, 0f, 50f), 2.1f, rng, "PackRock", solid: true);
 
         // Geröll vereinzelt (Weg-/Ufer-Nähe, aber nie auf Weg,
         // Fluss oder Sonderstellen).
@@ -864,7 +931,8 @@ public static class DungeonAssetProps
                 if (Vector3.Distance(p, k) < 4.5f) bad = true;
             if (bad) continue;
             if (PlaceRockAt(parent, p,
-                    0.55f + (float)rng.NextDouble() * 0.55f, rng, "PackRubble"))
+                    0.55f + (float)rng.NextDouble() * 0.55f, rng, "PackRubble",
+                    solid: true))
                 placed++;
         }
     }

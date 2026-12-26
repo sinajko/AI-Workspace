@@ -182,7 +182,17 @@ public static class ReturnalBiome
                 // Fluss liegen (z.B. Westwand, wo der Westfluss
                 // die Südwand kreuzt) – dann fällt der Baum weg,
                 // statt im Wasser zu stehen.
+                // Kein Baum über Spawn/Sonderstellen (Janis,
+                // 26.12.: Spawn steckte im Eckfels, Bäume
+                // verschwanden unter Felsen): Wandpunkte nahe
+                // Spawn (0,0)/(0,3) u. a. Sonderstellen werden
+                // verworfen, bis zu 4 Versuche pro Baum. Die
+                // Felsen selbst sitzen jetzt hinter der Wandlinie
+                // (PlaceRockAt), Bäume stehen sichtbar davor.
                 Vector3 tp = TreePointNearWall(room, rng);
+                for (int retry = 0; retry < 4 && NearSpecial(tp); retry++)
+                    tp = TreePointNearWall(room, rng);
+                if (NearSpecial(tp)) continue;
                 if (NearRiver(tp, 1.5f)) continue;
                 Tree(parent, tp, rng);
             }

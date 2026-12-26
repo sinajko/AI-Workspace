@@ -87,6 +87,20 @@ public class WaveManager : MonoBehaviour
         {
             var room = rooms[Random.Range(0, rooms.Length)];
             pos = room.RandomPoint(2f);
+            // Nicht in Felsen/Props spawnen (Innen-Felsen haben
+            // jetzt Collider, das Grid kennt sie): bis zu 8
+            // begehbare Kandidaten versuchen, sonst keine Truhe.
+            var grid = GridPathfinder3D.Instance;
+            if (grid != null)
+            {
+                bool walkable = grid.IsWalkableAt(pos);
+                for (int i = 0; i < 8 && !walkable; i++)
+                {
+                    pos = room.RandomPoint(2f);
+                    walkable = grid.IsWalkableAt(pos);
+                }
+                if (!walkable) return;
+            }
         }
         else pos = GetSpawnPosition(8f);
         pos.y = player.position.y;

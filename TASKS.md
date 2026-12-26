@@ -130,3 +130,9 @@ Janis (26.12.2026, 16:12 Uhr): „Kümmer dich mal um die Flaggen. Und um die B�
 
 - [ ] Einfach Play drücken (KEIN „Level in Szene bauen" nötig – Play baut jetzt immer frisch aus dem Code, alter Szenen-Stand kann nicht mehr erscheinen; „Janis_Level" bleibt): (1) Flaggen klein (ca. 1,1 m), flach an Felswand/Tor/Markt, nichts hängt in der Luft oder aus dem Level? (2) Bäume klar grün (dunkles Dungeon-Grün), Stämme braun, beide Hallen? (3) Alles voll Wiese – dichtes Gras + Blumen überall außer Wegen/Flüssen/Plätzen? (4) Returnal-Look: Felsen/Berge, Leuchtpilze/Pods/Kristalle, kalter Nebel, warmes Stadtlicht West gegen kaltes Ost? (5) Nichts pink, FPS ok, keine Console-Fehler?
 - [ ] Für den Editor-Stand weiterhin: „Dungeon City → Level in Szene bauen" + Strg+S. Eigene Sachen gehören unter „Janis_Level" – nur die überleben jeden Neuaufbau und erscheinen auch im Play.
+
+## Nächster Schritt – Felsen an den Rändern, Spawn frei, kein Durchlaufen prüfen (26.12.2026)
+
+Janis (26.12.2026, 16:14 Uhr): „Manche Bäume sind jetzt verschwunden unter dem Felsen. Und ich spawne auch im Felsen." + „Ja, die Felsen müssen ein bisschen mehr an die Ecken ran." + „Ich kann auch durch die Felsen laufen." Details in STATUS.md „Dungeon City – Felsen an die Ränder, Spawn/Bäume frei, kein Durchlaufen (26.12.2026)".
+
+- [ ] Einfach Play drücken: (1) Spawn frei auf dem Weg, nicht im Felsen? (2) Kein Baum verschwindet im Felsen, Bäume sichtbar vor der Felswand? (3) Felswand geschlossen an den Rändern/Ecken, frisst keine Spielfläche mehr, Durchgang/Flüsse/Fackeln/Banner frei? (4) Innen-Felsen (Felsgruppen/Geröll) nicht mehr durchlaufbar, Gegner laufen drumherum statt hindurch? (5) FPS ok, keine Console-Fehler?

@@ -210,8 +210,14 @@ public static class DungeonTerrain
                 DungeonCityVisuals.DestroyObject(rock.GetComponent<Collider>());
                 rock.transform.SetParent(parent, false);
                 float width = 4.4f + (float)rng.NextDouble() * 1.6f;
+                // Fuß an die Wandlinie statt Mitte auf der Wand
+                // (Janis, 26.12.: Felsen an die Ecken/Ränder, Spawn
+                // und Bäume frei, kein Durchlaufen): Mitte um die
+                // halbe Tiefe (1,6 m) + Kipp-Zugabe nach außen, die
+                // Innenkante bleibt hinter der Wand-Innenfläche
+                // (Arena x/z = -3..57, pos liegt bei -3,35/57,35).
                 rock.transform.localPosition =
-                    pos + new Vector3(0f, height * 0.5f, 0f);
+                    pos + outward * 1.5f + new Vector3(0f, height * 0.5f, 0f);
                 rock.transform.localScale = side < 2
                     ? new Vector3(width, height, 3.2f)
                     : new Vector3(3.2f, height, width);
