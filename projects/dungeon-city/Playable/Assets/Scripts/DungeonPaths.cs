@@ -22,9 +22,10 @@ using System.Collections.Generic;
 // Die Wege liegen auf y = 0,03 (über den Bodentiles auf y = 0 und den
 // Sonderraum-Planes auf y = 0,02, kein Z-Fighting) und haben keine
 // Collider – Spieler und Gegner laufen einfach drüber, der
-// Pfadfinder-Grid merkt sie nicht. An den Teichen taucht der Weg
-// kurz unter die Wasseroberfläche (Teichscheiben liegen höher,
-// y = 0,07–0,11) – das ist eine Furt, kein Fehler.
+// Pfadfinder-Grid merkt sie nicht. Wo ein Weg einen Fluss kreuzt,
+// baut ReturnalBiome eine Holzbrücke darüber (BuildBridge) – der
+// Wegstreifen läuft unter der Brücke weiter, die Brücke ist der
+// einzige begehbare Übergang über das Wasser.
 public static class DungeonPaths
 {
     public const float PathWidth = 2.4f;

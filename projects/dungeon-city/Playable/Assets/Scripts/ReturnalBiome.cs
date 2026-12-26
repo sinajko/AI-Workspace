@@ -25,7 +25,7 @@ public static class ReturnalBiome
             for (int i = 0; i < 12; i++)
             {
                 Vector3 p = RandomPointInRoom(room, rng, 2.5f);
-                if (NearPond(p)) continue;
+                if (NearRiver(p)) continue;
                 MeadowPatch(parent, p, rng);
             }
             for (int i = 0; i < 8; i++)
@@ -39,7 +39,15 @@ public static class ReturnalBiome
             // Gegner mehr, obwohl sie gespawnt sind. An der Wand
             // stören sie niemanden, auch nicht in grösserer Zahl.
             for (int i = 0; i < 6; i++)
-                Tree(parent, TreePointNearWall(room, rng), rng);
+            {
+                // Kein Baum im Fluss: Die Bäume stehen an den Wänden,
+                // aber ein Wandpunkt kann direkt am Fluss liegen
+                // (z.B. Ostwand von Raum 3 am Westfluss) – dann fällt
+                // der Baum weg, statt im Wasser zu stehen.
+                Vector3 tp = TreePointNearWall(room, rng);
+                if (NearRiver(tp, 1.5f)) continue;
+                Tree(parent, tp, rng);
+            }
             // Alien pods + crystals (Returnal biome feel).
             for (int i = 0; i < 5; i++)
                 AlienPod(parent, RandomPointInRoom(room, rng, 2.5f), rng);
@@ -53,7 +61,7 @@ public static class ReturnalBiome
         for (int i = 0; i < 1000; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
+            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             GrassTuft(parent, p, rng);
         }
         // Short, flat grass blades with glowing tips + sun shafts over
@@ -61,7 +69,7 @@ public static class ReturnalBiome
         for (int i = 0; i < 500; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
+            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             GrassBlades(parent, p, rng);
         }
         SunRays(parent, rng);
@@ -75,13 +83,16 @@ public static class ReturnalBiome
         // edges and between the meadows. No colliders, so nothing is
         // blocked – spawns and walk paths stay free.
         Stones(parent, rooms, rng);
-        // Real animated water to wade through (three ponds now).
+        // Echte Flüsse statt Seen (Janis, 26.12.): zwei schmale,
+        // leicht geschwungene Wasserläufe mit Brücken, wo die Wege
+        // sie kreuzen. Das Wasser blockiert das Laufen – nur über
+        // die Brücken kommt man rüber. Siehe Water() unten.
         Water(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         for (int i = 0; i < 12; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 2f + (float)rng.NextDouble() * 53f);
-            if (NearSpecial(p)) continue;
+            if (NearSpecial(p) || NearRiver(p)) continue;
             Scrap(parent, p, rng);
         }
 
@@ -320,7 +331,9 @@ public static class ReturnalBiome
             // Nicht auf den Steinwegen: Wiesen, Pilze, Büsche, Pods,
             // Kristalle und Autos bleiben neben dem Weg, damit die
             // Steinplatten sichtbar bleiben und nichts im Weg steht.
+            // Auch nicht im Fluss: sonst stünde das Zeug im Wasser.
             if (DungeonPaths.IsOnPath(p, 0.4f)) continue;
+            if (NearRiver(p, 1.2f)) continue;
             return p;
         }
         return RoomCenter(room);
@@ -572,63 +585,366 @@ public static class ReturnalBiome
         }
     }
 
-    // Ponds: real animated water in three rooms, bigger than before.
-    // No collider, so the player wades straight through. Grass and
-    // meadow soil keep off them (NearPond). Das Schilf am Rand ist
-    // raus: 1,2–1,8 m hohe, 0,06 m dünne grüne Stangen sahen von oben
-    // aus wie Pflöcke – genau wie die alten Grashalme.
-    static readonly Vector3[] PondCenters =
-    {
-        new Vector3(44f, 0f, 44f), new Vector3(12f, 0f, 40f), new Vector3(27f, 0f, 12f)
-    };
-    static readonly float[] PondRadii = { 6f, 4.5f, 4f };
+    // Flüsse statt Seen (Janis, 26.12.2026: "Das Wasser sollen
+    // keine Seen sein, sondern kleine Flüsse, wo auch Brücken
+    // drüber gehen"): zwei schmale, leicht geschwungene Wasserläufe
+    // durch die Arena – Westfluss durch die Räume 0 und 3, Ostfluss
+    // durch die Räume 2 und 5. Das Wasser ist animiert wie bisher
+    // (WaterSurface scrollt die Riffel-Textur in Flussrichtung),
+    // aber man kann NICHT mehr durchwaten: Unsichtbare Sperr-Boxen
+    // (RiverBlocker, 0,5 m hoch) blockieren Spieler und Gegner –
+    // der Pfadfinder-Grid sieht sie als Hindernis und routet um.
+    // Nur über die Brücken kommt man rüber (siehe BuildBridge).
+    // Die Flüsse laufen von der Süd- bis zur Nordmauer (Westfluss)
+    // bzw. enden in einer runden Quelle (Ostfluss, Becken bei
+    // (43,45) – da ist die Lava-Ecke, der Fluss läuft nicht in
+    // die Lava, und der Turm (42,51) steht 1,8 m vom Becken-Rand).
+    // Sie meiden bewusst: Raummitten, Türen (beide Flüsse kreuzen
+    // die Trennwand z = 27 durch die Mauer, nicht durch die Türen
+    // – Westfluss bei x≈14, Ostfluss bei x≈40, die Wege durch die
+    // Süd-1-Tür (x 4–10) und die Süd-2-Tür (x 44–50) bleiben
+    // trocken), Spawn (0,0), Safe Room (30,34), Questgeber (24,30),
+    // Level-2-Bogen (28,47), Lava-Tümpel und die Boss-Arena.
+    // Unter der Trennwand (z = 27) fliesst das Wasser einfach
+    // durch (Durchlass) – die Wand steht ohnehin schon da, ihr
+    // Collider sperrt den Spieler, das Wasser liegt nur 7 cm
+    // hoch unter der Mauerkante.
+    public const float RiverWidth = 2.4f;
+    public const float RiverBedWidth = 3.0f;
+    public const float RiverBridgeWidth = 2.6f;
 
-    static bool NearPond(Vector3 p)
+    struct RiverDef
     {
-        for (int i = 0; i < PondCenters.Length; i++)
-            if (Vector3.Distance(new Vector3(p.x, 0f, p.z), PondCenters[i]) < PondRadii[i] + 1f) return true;
+        public Vector3[] points;
+        public bool hasBasin;
+        public Vector3 basinCenter;
+        public float basinRadius;
+    }
+
+    static readonly RiverDef[] Rivers =
+    {
+        new RiverDef
+        {
+            points = new Vector3[]
+            {
+                new Vector3(13.5f, 0f, -3.5f), new Vector3(12.5f, 0f, 14f),
+                new Vector3(14f, 0f, 26f), new Vector3(13.5f, 0f, 40f),
+                new Vector3(9f, 0f, 57.5f),
+            },
+            hasBasin = false, basinCenter = Vector3.zero, basinRadius = 0f,
+        },
+        new RiverDef
+        {
+            points = new Vector3[]
+            {
+                new Vector3(41f, 0f, -3.5f), new Vector3(41f, 0f, 14f),
+                new Vector3(40f, 0f, 27f), new Vector3(45f, 0f, 40f),
+                new Vector3(43f, 0f, 45f),
+            },
+            hasBasin = true, basinCenter = new Vector3(43f, 0f, 45f), basinRadius = 2f,
+        },
+    };
+
+    // Liegt dieser Punkt im Fluss (2D, Flussbett-Breite)? margin
+    // gibt zusätzlich Platz (Bäume/Props brauchen mehr Abstand als
+    // Gras). Öffentlich, damit auch DungeonAssetProps (Pack-Props),
+    // die Lava-Prüfung und die Spawns den Fluss meiden.
+    public static bool IsInRiver(Vector3 p, float margin = 0f)
+    {
+        float half = RiverBedWidth * 0.5f + margin;
+        Vector2 q = new Vector2(p.x, p.z);
+        foreach (var river in Rivers)
+        {
+            for (int i = 0; i < river.points.Length - 1; i++)
+            {
+                Vector2 a = new Vector2(river.points[i].x, river.points[i].z);
+                Vector2 b = new Vector2(river.points[i + 1].x, river.points[i + 1].z);
+                Vector2 ab = b - a;
+                float len2 = ab.sqrMagnitude;
+                float t = len2 > 0.0001f ? Mathf.Clamp01(Vector2.Dot(q - a, ab) / len2) : 0f;
+                if ((q - (a + ab * t)).sqrMagnitude < half * half) return true;
+            }
+            if (river.hasBasin)
+            {
+                Vector2 c = new Vector2(river.basinCenter.x, river.basinCenter.z);
+                float rr = river.basinRadius + margin;
+                if ((q - c).sqrMagnitude < rr * rr) return true;
+            }
+        }
         return false;
+    }
+
+    static bool NearRiver(Vector3 p, float margin = 0f) { return IsInRiver(p, margin); }
+
+    struct RiverCrossing
+    {
+        public Vector3 point;
+        public Vector3 pathDir;
+        public float angleSin;
     }
 
     static void Water(Transform parent, System.Random rng)
     {
-        for (int i = 0; i < PondCenters.Length; i++)
+        // Brücken-Kreuzungen zuerst berechnen – sie bestimmen, wo
+        // die Fluss-Sperren Lücken lassen (sonst wäre die Brücke zu).
+        var crossings = FindCrossings();
+        foreach (var river in Rivers)
         {
-            Vector3 c = PondCenters[i];
-            float r = PondRadii[i];
-            // Dunkle Tiefe: etwas grösser als die Wasseroberfläche, so
-            // dass ein dunkler Rand als Ufer/Tiefe sichtbar bleibt.
-            Part(parent, PrimitiveType.Cylinder, "Pond",
-                c + new Vector3(0, 0.04f, 0), new Vector3(r * 2.3f, 0.06f, r * 2.3f),
-                new Color(0.02f, 0.10f, 0.20f), false);
-            // Echte Wasseroberfläche: prozedurale Riffel-Textur auf
-            // einer dünnen Scheibe. WaterSurface scrollt die Textur,
-            // lässt die Scheibe pulsieren und schwanken – das Wasser
-            // lebt, statt eine flache Scheibe zu sein. URP-tauglich,
-            // keine neuen Assets, kein Collider.
-            var water = Part(parent, PrimitiveType.Cylinder, "PondWater",
-                c + new Vector3(0, 0.09f, 0), new Vector3(r * 2f, 0.04f, r * 2f),
-                Color.white, false);
-            var waterMat = WaterMaterial();
-            if (waterMat != null) water.GetComponent<Renderer>().material = waterMat;
-            water.AddComponent<WaterSurface>();
-            // Glitzerpunkte, die langsam um die Teichmitte kreisen
-            // (wandernde Lichtreflexionen).
-            for (int s = 0; s < 8; s++)
+            for (int i = 0; i < river.points.Length - 1; i++)
+                BuildRiverSegment(parent, river.points[i], river.points[i + 1], crossings, rng);
+            if (river.hasBasin) BuildBasin(parent, river.basinCenter, river.basinRadius, rng);
+        }
+        foreach (var c in crossings) BuildBridge(parent, c);
+    }
+
+    // Ein Flussabschnitt: dunkles Bett (etwas breiter als das
+    // Wasser), animierte Wasseroberfläche, Glitzerpunkte, die mit
+    // der Strömung treiben, und unsichtbare Sperr-Boxen mit Lücken
+    // an den Brücken.
+    static void BuildRiverSegment(Transform parent, Vector3 a, Vector3 b,
+        System.Collections.Generic.List<RiverCrossing> crossings, System.Random rng)
+    {
+        Vector3 dir = b - a; dir.y = 0f;
+        float len = dir.magnitude;
+        if (len < 0.1f) return;
+        dir /= len;
+        Vector3 mid = (a + b) * 0.5f;
+        float angleY = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+        Quaternion rot = Quaternion.Euler(0f, angleY, 0f);
+
+        var bed = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        bed.name = "RiverBed";
+        DungeonCityVisuals.DestroyObject(bed.GetComponent<Collider>());
+        bed.transform.SetParent(parent, false);
+        bed.transform.localPosition = mid + new Vector3(0f, 0.045f, 0f);
+        bed.transform.localRotation = rot;
+        bed.transform.localScale = new Vector3(RiverBedWidth / 10f, 1f, (len + 0.4f) / 10f);
+        var bedMat = DungeonCityVisuals.CreateMaterial(new Color(0.02f, 0.08f, 0.16f));
+        if (bedMat != null) bed.GetComponent<Renderer>().material = bedMat;
+
+        // Wasseroberfläche: Plane mit der Riffel-Textur. WaterSurface
+        // scrollt sie in Flussrichtung (v-Achse = lokale Z-Achse,
+        // die liegt entlang des Flusses). URP-tauglich, keine neuen
+        // Assets, kein Collider (die Sperre ist die Box unten).
+        var water = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        water.name = "RiverWater";
+        DungeonCityVisuals.DestroyObject(water.GetComponent<Collider>());
+        water.transform.SetParent(parent, false);
+        water.transform.localPosition = mid + new Vector3(0f, 0.07f, 0f);
+        water.transform.localRotation = rot;
+        water.transform.localScale = new Vector3(RiverWidth / 10f, 1f, len / 10f);
+        var waterMat = WaterMaterial();
+        if (waterMat != null) water.GetComponent<Renderer>().material = waterMat;
+        var ws = water.AddComponent<WaterSurface>();
+        ws.scrollX = 0.005f; ws.scrollY = 0.06f; ws.pulse = 0.005f;
+
+        Vector3 perp = new Vector3(dir.z, 0f, -dir.x);
+        for (int s = 0; s < 2; s++)
+        {
+            float off = (float)rng.NextDouble() * len * 0.5f;
+            float lat = (float)rng.NextDouble() * 1.2f - 0.6f;
+            Vector3 start = a + dir * off + perp * lat;
+            start.y = 0.1f;
+            var sp = Part(parent, PrimitiveType.Cylinder, "RiverSparkle",
+                start, new Vector3(0.3f, 0.02f, 0.3f),
+                new Color(0.4f, 0.7f, 0.9f), false, true);
+            var drift = sp.AddComponent<RiverSparkle>();
+            drift.start = start;
+            drift.dir = dir;
+            drift.length = len - off;
+            drift.speed = 0.5f + (float)rng.NextDouble() * 0.4f;
+            drift.phase = (float)rng.NextDouble() * 4f;
+        }
+
+        BuildRiverBlockers(parent, a, b, crossings);
+    }
+
+    // Runde Quelle, wo der Ostfluss endet (statt weiter in die
+    // Lava-Ecke zu laufen): dunkle Tiefe + Wasseroberfläche mit
+    // kreisenden Glitzerpunkten wie beim alten Teich, nur klein.
+    static void BuildBasin(Transform parent, Vector3 center, float r, System.Random rng)
+    {
+        Part(parent, PrimitiveType.Cylinder, "RiverBasin",
+            center + new Vector3(0f, 0.04f, 0f), new Vector3(r * 2.6f, 0.06f, r * 2.6f),
+            new Color(0.02f, 0.10f, 0.20f), false);
+        var water = Part(parent, PrimitiveType.Cylinder, "RiverWater",
+            center + new Vector3(0f, 0.07f, 0f), new Vector3(r * 2.2f, 0.04f, r * 2.2f),
+            Color.white, false);
+        var waterMat = WaterMaterial();
+        if (waterMat != null) water.GetComponent<Renderer>().material = waterMat;
+        var ws = water.AddComponent<WaterSurface>();
+        ws.scrollX = 0.01f; ws.scrollY = 0.01f; ws.pulse = 0.005f;
+        for (int s = 0; s < 4; s++)
+        {
+            float a = (float)rng.NextDouble() * Mathf.PI * 2f;
+            float rr = r * (0.3f + (float)rng.NextDouble() * 0.5f);
+            var sp = Part(parent, PrimitiveType.Cylinder, "BasinSparkle",
+                center + new Vector3(Mathf.Cos(a) * rr, 0.1f, Mathf.Sin(a) * rr),
+                new Vector3(0.3f, 0.02f, 0.3f),
+                new Color(0.4f, 0.7f, 0.9f), false, true);
+            var drift = sp.AddComponent<WaterSparkle>();
+            drift.center = center;
+            drift.radius = rr;
+            drift.angle = a;
+            drift.speed = 0.1f + (float)rng.NextDouble() * 0.15f;
+            drift.height = 0.1f;
+        }
+        // Unsichtbare Sperre: Das Becken ist Wasser, kein Durchwaten.
+        BlockerBox(parent, center, 0f, new Vector3(r * 2.2f, 0.5f, r * 2.2f));
+    }
+
+    // Unsichtbare Sperr-Boxen entlang eines Flussabschnitts: 0,5 m
+    // hoch (der Grid-Check bei 0,8 m mit Radius 0,4 sieht sie, die
+    // Brücken-Deck-Oberkante bei 0,3 m sieht er nicht) – Spieler
+    // (CharacterController) und Gegner (Grid) bleiben draussen.
+    // An jeder Brücke bleibt eine Lücke (Brückenbreite / sin(Winkel)
+    // + Rand), sonst wäre die Brücke zu.
+    static void BuildRiverBlockers(Transform parent, Vector3 a, Vector3 b,
+        System.Collections.Generic.List<RiverCrossing> crossings)
+    {
+        Vector3 dir = b - a; dir.y = 0f;
+        float len = dir.magnitude;
+        if (len < 0.1f) return;
+        dir /= len;
+        float angleY = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+
+        var gaps = new System.Collections.Generic.List<Vector2>();
+        foreach (var c in crossings)
+        {
+            Vector3 rel = c.point - a; rel.y = 0f;
+            float t = Vector3.Dot(rel, dir);
+            if (t < -1f || t > len + 1f) continue;
+            Vector3 closest = a + dir * Mathf.Clamp(t, 0f, len);
+            if (Vector3.Distance(
+                    new Vector3(c.point.x, 0f, c.point.z),
+                    new Vector3(closest.x, 0f, closest.z)) > 1.5f) continue;
+            float half = (RiverBridgeWidth * 0.5f + 0.4f) / Mathf.Max(0.35f, c.angleSin);
+            gaps.Add(new Vector2(Mathf.Max(0f, t - half), Mathf.Min(len, t + half)));
+        }
+        gaps.Sort((x, y) => x.x.CompareTo(y.x));
+        float cursor = 0f;
+        foreach (var g in gaps)
+        {
+            if (g.x > cursor + 0.2f)
+                BlockerBox(parent, a + dir * ((cursor + g.x) * 0.5f), angleY,
+                    new Vector3(RiverWidth, 0.5f, g.x - cursor));
+            cursor = Mathf.Max(cursor, g.y);
+        }
+        if (len - cursor > 0.2f)
+            BlockerBox(parent, a + dir * ((cursor + len) * 0.5f), angleY,
+                new Vector3(RiverWidth, 0.5f, len - cursor));
+    }
+
+    // Eine unsichtbare Sperr-Box (nur Collider, kein Renderer).
+    static void BlockerBox(Transform parent, Vector3 center, float angleY, Vector3 size)
+    {
+        var go = new GameObject("RiverBlocker");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = center + new Vector3(0f, 0.25f, 0f);
+        go.transform.localRotation = Quaternion.Euler(0f, angleY, 0f);
+        var col = go.AddComponent<BoxCollider>();
+        col.size = size;
+    }
+
+    // Wo kreuzt ein Steinweg einen Fluss? Jede Kreuzung bekommt
+    // eine Brücke. Doppelte Treffer am selben Punkt (Polyline-Knick)
+    // werden zusammengefasst.
+    static System.Collections.Generic.List<RiverCrossing> FindCrossings()
+    {
+        var result = new System.Collections.Generic.List<RiverCrossing>();
+        if (DungeonPaths.Segments.Count == 0) return result;
+        foreach (var seg in DungeonPaths.Segments)
+        {
+            Vector3 pdir = seg.b - seg.a; pdir.y = 0f;
+            float plen = pdir.magnitude;
+            if (plen < 0.1f) continue;
+            pdir /= plen;
+            foreach (var river in Rivers)
             {
-                float a = (float)rng.NextDouble() * Mathf.PI * 2f;
-                float rr = r * (0.3f + (float)rng.NextDouble() * 0.6f);
-                var sp = Part(parent, PrimitiveType.Cylinder, "PondSparkle",
-                    c + new Vector3(Mathf.Cos(a) * rr, 0.1f, Mathf.Sin(a) * rr),
-                    new Vector3(0.3f, 0.02f, 0.3f),
-                    new Color(0.4f, 0.7f, 0.9f), false, true);
-                var drift = sp.AddComponent<WaterSparkle>();
-                drift.center = c;
-                drift.radius = rr;
-                drift.angle = a;
-                drift.speed = 0.1f + (float)rng.NextDouble() * 0.15f;
-                drift.height = 0.1f;
+                for (int i = 0; i < river.points.Length - 1; i++)
+                {
+                    Vector3 a = river.points[i], b = river.points[i + 1];
+                    Vector3 rdir = b - a; rdir.y = 0f;
+                    float rlen = rdir.magnitude;
+                    if (rlen < 0.1f) continue;
+                    rdir /= rlen;
+                    Vector3 hit;
+                    if (!SegmentsCross2D(seg.a, seg.b, a, b, out hit)) continue;
+                    float sin = Mathf.Abs(pdir.x * rdir.z - pdir.z * rdir.x);
+                    bool dup = false;
+                    foreach (var c in result)
+                        if (Vector3.Distance(
+                                new Vector3(c.point.x, 0f, c.point.z),
+                                new Vector3(hit.x, 0f, hit.z)) < 3f) { dup = true; break; }
+                    if (dup) continue;
+                    result.Add(new RiverCrossing { point = hit, pathDir = pdir, angleSin = sin });
+                }
             }
+        }
+        return result;
+    }
+
+    // 2D-Schnitt zweier Strecken (x/z). Gibt den Schnittpunkt zurück.
+    static bool SegmentsCross2D(Vector3 a, Vector3 b, Vector3 c, Vector3 d, out Vector3 hit)
+    {
+        hit = Vector3.zero;
+        float d1x = b.x - a.x, d1z = b.z - a.z;
+        float d2x = d.x - c.x, d2z = d.z - c.z;
+        float denom = d1x * d2z - d1z * d2x;
+        if (Mathf.Abs(denom) < 1e-6f) return false;
+        float t = ((c.x - a.x) * d2z - (c.z - a.z) * d2x) / denom;
+        float u = ((c.x - a.x) * d1z - (c.z - a.z) * d1x) / denom;
+        if (t < 0f || t > 1f || u < 0f || u > 1f) return false;
+        hit = new Vector3(a.x + d1x * t, 0f, a.z + d1z * t);
+        return true;
+    }
+
+    // Holzbrücke über den Fluss, wo ein Weg ihn kreuzt. Im Code
+    // gebaut – in den Packs gibt es kein Brücken-Prefab (Suche auf
+    // Janis' PC, 26.12.: "Bridge" 0 Treffer; "Plank" nur Tür- und
+    // Bankbretter von EMBERHOLD, keine Brückenbretter). Deck 2,6 m
+    // breit, 5,6 m lang, Oberkante 0,30 m; Rampen an beiden Enden
+    // (9,5° – der CharacterController schafft 45°); Planken und
+    // Geländer sind reine Deko ohne Collider. Deck und Rampen haben
+    // Collider (begehbar), der Grid sieht sie nicht als Hindernis
+    // (Oberkante 0,3 m < 0,4 m Check-Unterkante). Alles unter einem
+    // "RiverBridge"-Objekt, damit Janis es in der Szene anfassen kann.
+    static void BuildBridge(Transform parent, RiverCrossing c)
+    {
+        var root = new GameObject("RiverBridge");
+        root.transform.SetParent(parent, false);
+        root.transform.localPosition = c.point;
+        float angleY = Mathf.Atan2(c.pathDir.x, c.pathDir.z) * Mathf.Rad2Deg;
+        root.transform.localRotation = Quaternion.Euler(0f, angleY, 0f);
+        Transform t = root.transform;
+
+        Color wood = new Color(0.42f, 0.28f, 0.13f);
+        Color woodDark = new Color(0.30f, 0.19f, 0.09f);
+        Part(t, PrimitiveType.Cube, "BridgeDeck",
+            new Vector3(0f, 0.23f, 0f), new Vector3(2.6f, 0.14f, 5.6f), wood, true);
+        // Planken quer über das Deck (7 Stück, abwechselnd hell/dunkel).
+        for (int i = 0; i < 7; i++)
+            Part(t, PrimitiveType.Cube, "BridgePlank",
+                new Vector3(0f, 0.315f, (i - 3) * 0.8f), new Vector3(2.6f, 0.03f, 0.68f),
+                i % 2 == 0 ? wood : woodDark, false);
+        // Rampen: vom Deck (0,30 m) runter auf den Boden. Neigung
+        // 9,5° (0,30 m auf 1,8 m). +Z-Rampe kippt mit +9,5° um die
+        // lokale X-Achse (ihr +Z-Ende geht runter), -Z-Rampe mit -9,5°.
+        var rampUp = Part(t, PrimitiveType.Cube, "BridgeRamp",
+            new Vector3(0f, 0.15f, 3.7f), new Vector3(2.6f, 0.12f, 2.1f), woodDark, true);
+        rampUp.transform.localRotation = Quaternion.Euler(9.5f, 0f, 0f);
+        var rampDown = Part(t, PrimitiveType.Cube, "BridgeRamp",
+            new Vector3(0f, 0.15f, -3.7f), new Vector3(2.6f, 0.12f, 2.1f), woodDark, true);
+        rampDown.transform.localRotation = Quaternion.Euler(-9.5f, 0f, 0f);
+        // Geländer: Pfosten + obere Leiste an beiden Seiten, Deko.
+        for (int side = -1; side <= 1; side += 2)
+        {
+            for (int i = 0; i < 5; i++)
+                Part(t, PrimitiveType.Cube, "BridgeRailPost",
+                    new Vector3(side * 1.22f, 0.72f, -2.4f + i * 1.2f),
+                    new Vector3(0.09f, 0.85f, 0.09f), woodDark, false);
+            Part(t, PrimitiveType.Cube, "BridgeRail",
+                new Vector3(side * 1.22f, 1.12f, 0f), new Vector3(0.09f, 0.09f, 5.6f), woodDark, false);
         }
     }
 
@@ -701,14 +1017,14 @@ public static class ReturnalBiome
             for (int i = 0; i < 6; i++)
             {
                 Vector3 p = TreePointNearWall(room, rng);
-                if (NearPond(p)) continue;
+                if (NearRiver(p)) continue;
                 Stone(parent, p, rng);
             }
         }
         for (int i = 0; i < 50; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f, 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
+            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             Stone(parent, p, rng);
         }
     }
@@ -754,7 +1070,7 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
+            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             float d = 1.6f + (float)rng.NextDouble() * 2f;
             Part(parent, PrimitiveType.Cylinder, "MossPatch",
                 p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),
@@ -769,7 +1085,7 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearPond(p)) continue;
+            if (NearSpecial(p) || NearRiver(p)) continue;
             // Grün oder warmes Bernstein – kein Pink/Lila mehr.
             Color glow = rng.NextDouble() < 0.5f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.7f, 0.3f);
             float len = 2f + (float)rng.NextDouble() * 1.5f;
@@ -939,7 +1255,7 @@ public class FireflyDrift : MonoBehaviour
     }
 }
 
-// Animierte Wasseroberfläche (Teich): Die Riffel-Textur scrollt
+// Animierte Wasseroberfläche (Fluss): Die Riffel-Textur scrollt
 // langsam über die Scheibe, die Scheibe pulsiert und schwankt
 // leicht – das Wasser lebt, statt eine flache Scheibe zu sein.
 // Läuft über den Renderer, also kein Sprite (Sprites aus
@@ -977,7 +1293,7 @@ public class WaterSurface : MonoBehaviour
     }
 }
 
-// Glitzerpunkt auf dem Wasser: kreist langsam um die Teichmitte,
+// Glitzerpunkt auf dem Wasser: kreist langsam um die Beckenmitte,
 // wie eine wandernde Lichtreflexion. center/radius/height sind
 // lokale Koordinaten im Level-Root (wie bei Water() gesetzt).
 public class WaterSparkle : MonoBehaviour
@@ -991,5 +1307,25 @@ public class WaterSparkle : MonoBehaviour
     {
         angle += speed * Time.deltaTime;
         transform.localPosition = center + new Vector3(Mathf.Cos(angle) * radius, height, Mathf.Sin(angle) * radius);
+    }
+}
+
+// Glitzerpunkt auf dem Fluss: treibt mit der Strömung flussabwärts
+// und springt am Segmentende wieder zum Anfang. start/dir/length
+// sind lokale Koordinaten im Level-Root (wie bei Water() gesetzt).
+// Wie WaterSparkle hängt FloorController das Skript zur Laufzeit
+// wieder an, falls die Referenz stale wird.
+public class RiverSparkle : MonoBehaviour
+{
+    public Vector3 start;
+    public Vector3 dir = Vector3.forward;
+    public float length = 10f;
+    public float speed = 0.7f;
+    public float phase;
+    void Update()
+    {
+        if (length <= 0.01f) return;
+        float d = (Time.time * speed + phase) % length;
+        transform.localPosition = start + dir * d;
     }
 }

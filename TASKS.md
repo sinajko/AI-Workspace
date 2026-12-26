@@ -37,6 +37,13 @@ Janis (26.12.2026, 11:33 Uhr): "Kannst du dich um die richtigen Texturen kümmer
 - [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) Gegner haben Haut statt flacher Farbe – Chamäleon grüne Schuppen, Ghul fleckig-verrottet, Brute dunkle Platten, Krake/Boss violett glänzend mit Saugnapf-Punkten, (2) Steinwege aus echten EMBERHOLD-Platten (Flagstone, ab und zu Worn/Cracked/Cobble) mit BorderCourse-Bordsteinen als Ring durch alle 6 Räume, Abzweige zum Spawn, Safe Room und Level-2-Bogen, (3) keine Bäume/Props/Gras auf den Wegen, (4) Gegner spawnen nicht auf den Wegen, (5) Wege auf Level 2 genauso da, (6) Gegner tragen echte Schwerter (PurePoly/Armory) statt des Code-Schwert-Würfels – der Held behält seine Neon-Axt, (7) Lava-Tümpel in der Boss-Ecke (Raum 5) und in Raum 2, mit Lavasteinen und Kohlenbecken, (8) Cyborg-Wache im Safe Room (Roboter-Figur, steht neben dem Questgeber) – sieht sie gut aus, bewegt sie sich?
 - [ ] Falls etwas pink aussieht (Gridness-/PurePoly-/Armory-Materialien sind teils Standard/Built-in): Edit → Render Pipeline → URP → Upgrade Project Materials. Falls die Lava pink ist: Inferno-Lava ist ein Unity-6-Shadergraph, in 2022.3 evtl. kaputt – dann Bescheid sagen, die prozedurale Lava greift dann (siehe STATUS.md).
 
+## Nächster Schritt – Flüsse statt Seen im Play Mode prüfen (26.12.2026)
+
+Janis (26.12.2026, 12:32 Uhr): "Das Wasser sollen keine Seen sein, sondern kleine Flüsse, wo auch Brücken drüber gehen." Gebaut, Details in STATUS.md "Dungeon City – Flüsse statt Seen (26.12.2026)". PC-Kopie folgt nach dem Push (PC ist online).
+
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) keine Seen mehr – stattdessen zwei schmale Flüsse (Westfluss durch R0/R3 von Süd nach Nord, Ostfluss durch R2/R5 mit Quell-Becken bei (43,45)), (2) 4 Holzbrücken, wo die Wege die Flüsse kreuzen – begehbar, der Spieler läuft ÜBER den Fluss, (3) Wasser blockiert: kein Durchwaten mehr, nur über die Brücken, (4) Wege verbunden, kein Raum abgeschnitten, (5) keine Bäume/Props/Spawns im Fluss, Brücken frei, (6) Wasser fliesst sichtbar in eine Richtung (Textur-Scroll + Glitzer flussabwärts).
+- [ ] Falls eine Brücke fehlt oder der Weg an einer Kreuzung blockiert ist: Bescheid sagen (welche Brücke, welcher Weg). Falls etwas pink aussieht: Edit → Render Pipeline → URP → Upgrade Project Materials.
+
 ## Nächste Schritte – Asset-Packs (nicht jetzt, erst nach dem Play-Test oben)
 
 Was nicht sauber passt, wurde NICHT halb eingebaut:

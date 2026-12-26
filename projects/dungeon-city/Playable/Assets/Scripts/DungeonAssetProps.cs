@@ -473,7 +473,7 @@ public static class DungeonAssetProps
     // Inferno-Lava im Boss-Bereich: 3 Lava-Tümpel (Raum 5 oben rechts
     // = Boss-Ecke, einer in Raum 2 unten rechts), mit Lavastein-Felsen
     // und einem Kohlenbecken drumherum. Die Tümpel liegen abseits der
-    // Wege, der Teiche und der Räume-Grenzen (geprüft). Lava ist
+    // Wege, der Flüsse und der Räume-Grenzen (geprüft). Lava ist
     // vorerst nur Deko (kein Schaden) – Schaden kommt als nächster
     // Schritt, wenn Janis ihn will.
     public static void PlaceInfernoBossArea(Transform parent, ArenaRooms.Room[] rooms, int seed)
@@ -486,9 +486,7 @@ public static class DungeonAssetProps
             new Vector3(52f, 0f, 8f),
         };
         float[] radii = { 2.5f, 2f, 2.5f };
-        // Teiche (ReturnalBiome.Water): Lava darf nicht ins Wasser laufen.
-        Vector3[] ponds = { new Vector3(44f, 0f, 44f), new Vector3(12f, 0f, 40f), new Vector3(27f, 0f, 12f) };
-        float[] pondRadii = { 6f, 4.5f, 4f };
+        // Flüsse (ReturnalBiome): Lava darf nicht ins Wasser laufen.
         var rng = new System.Random(seed + 777);
         Material lavaMat = LoadLavaMaterial();
         if (lavaMat == null)
@@ -503,10 +501,7 @@ public static class DungeonAssetProps
                     if (room.valid && p.x >= room.min.x && p.x <= room.max.x && p.z >= room.min.y && p.z <= room.max.y)
                         insideRoom = true;
             if (!insideRoom) continue;
-            bool nearPond = false;
-            for (int k = 0; k < ponds.Length; k++)
-                if (Vector3.Distance(p, ponds[k]) < pondRadii[k] + radii[i] + 0.5f) nearPond = true;
-            if (nearPond) continue;
+            if (ReturnalBiome.IsInRiver(p, radii[i] + 0.5f)) continue;
 
             var pool = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             pool.name = "LavaPool";
@@ -530,7 +525,9 @@ public static class DungeonAssetProps
         }
         // Kohlenbecken in der Boss-Ecke (Feuer-Deko, wie die
         // EMBERHOLD-Kohlenbecken). Steht bewusst NICHT bei (48,48) –
-        // da ist der Teich (44,44) r6, das Becken stünde im Wasser.
+        // da war früher der Teich (44,44) r6, heute ist das Becken
+        // des Ostflusses bei (43,45) in der Nähe – (46,53) bleibt
+        // trocken und abseits vom Wasser.
         var brazier = InstantiateProp(parent, InfernoBrazierPrefab, new Vector3(46f, 0f, 53f), 45f, 1f);
         if (brazier != null) brazier.name = "PackInfernoBrazier";
     }
@@ -698,7 +695,7 @@ public static class DungeonAssetProps
     // Zufallspunkt im Raum (eigener RNG, damit der Levelbau
     // deterministisch bleibt) – wie ReturnalBiome.RandomPointInRoom.
     // Nicht auf den Steinwegen: Tische, Fässer, Truhen, Kisten und
-    // Kessel stehen neben dem Weg, nicht darauf.
+    // Kessel stehen neben dem Weg, nicht darauf. Auch nicht im Fluss.
     static Vector3 RandomPointInRoom(ArenaRooms.Room room, System.Random rng, float margin)
     {
         Vector3 last = new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
@@ -707,7 +704,7 @@ public static class DungeonAssetProps
             float x = room.min.x + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.x - room.min.x - margin * 2f));
             float z = room.min.y + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.y - room.min.y - margin * 2f));
             last = new Vector3(x, 0f, z);
-            if (!DungeonPaths.IsOnPath(last, 0.5f)) return last;
+            if (!DungeonPaths.IsOnPath(last, 0.5f) && !ReturnalBiome.IsInRiver(last, 0.5f)) return last;
         }
         return last;
     }

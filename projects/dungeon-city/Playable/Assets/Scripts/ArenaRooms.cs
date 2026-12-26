@@ -113,13 +113,11 @@ public static class ArenaRooms
     // plus Abzweige zum Spawn, zum Safe Room und zum Level-2-Bogen.
     // Der Ring folgt dem Raum-Graphen (R0–R1–R2–R5–R4–R3–R0); jede
     // Trennwand hat nur die zwei Türen oben, also gibt es genau
-    // diesen einen Ring. Umwege um die Teiche: Der Teich in Raum 1
-    // liegt genau auf der Raummitte (27,12) r4, der in Raum 5 fast
-    // auf der Mitte (44,44) r6, der in Raum 3 versperrt den direkten
-    // Weg zur West-Tür (12,40) r4,5 – die Wege laufen dort aussen
-    // herum. An den Türen selbst (West 2, Ost 2) streift der Weg den
-    // Teichrand: Die Teichscheiben liegen höher (y = 0,07–0,11), der
-    // Weg taucht kurz darunter durch (Furt), kein Z-Fighting.
+    // diesen einen Ring. Wo der Ring einen Fluss kreuzt, baut
+    // ReturnalBiome eine Holzbrücke (siehe dort) – der Weg selbst
+    // läuft geradeaus weiter, die Brücke liegt darüber.
+    // Die alten Teich-Umwege sind raus (keine Seen mehr), die
+    // Wegpunkte sind nur noch sanfte Kurven durch die Räume.
     static void BuildPaths(Transform parent, Room[] rooms,
         float divX1, float divX2, float divZ,
         float doorW1a, float doorW1b, float doorW2a, float doorW2b,
@@ -139,15 +137,15 @@ public static class ArenaRooms
         {
             c0,
             new Vector3(divX1, 0f, (doorW1a + doorW1b) * 0.5f), // Tür West 1
-            new Vector3(c1.x, 0f, c1.z + 7f), // Raum 1: nördlich am Teich (27,12) vorbei
+            new Vector3(c1.x, 0f, c1.z + 7f), // Raum 1: sanfte Kurve nach Norden
             new Vector3(divX2, 0f, (doorE1a + doorE1b) * 0.5f), // Tür Ost 1
             c2,
             new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // Tür Süd 2
-            new Vector3(c5.x - 7f, 0f, c5.z - 10f), // Raum 5: südwestlich am Teich (44,44) vorbei
+            new Vector3(c5.x - 7f, 0f, c5.z - 10f), // Raum 5: Kurve nach Südwesten
             new Vector3(divX2, 0f, (doorE2a + doorE2b) * 0.5f), // Tür Ost 2
             c4,
             new Vector3(divX1, 0f, (doorW2a + doorW2b) * 0.5f), // Tür West 2
-            // Raum 3: nördlich um den Teich (12,40) herum, dann runter.
+            // Raum 3: Kurve nach Norden, dann runter zur Süd-Tür.
             new Vector3(c3.x + 5f, 0f, c3.z + 10f),
             new Vector3(c3.x - 3f, 0f, c3.z + 10f),
             new Vector3(c3.x - 3f, 0f, c3.z - 8f),

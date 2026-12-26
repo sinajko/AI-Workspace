@@ -537,13 +537,17 @@ public class FloorController : MonoBehaviour
 
     // Selbstheilung für Glühwürmchen, Sonnenstrahlen und Wasser: In der
     // Szene stehen 70 Firefly- und 12 SunRay-Objekte mit FireflyDrift-
-    // bzw. FaceCameraY-Skripten, dazu 3 PondWater-Scheiben (WaterSurface)
-    // und 24 PondSparkle-Glitzerpunkte (WaterSparkle). Nach dem Asset-
-    // Umbau meldet Unity 68× "The referenced script (Unknown) is missing"
-    // – die Referenzen sind beim Levelbau im Compile-Flux stale geworden,
-    // die Motten driften nicht mehr. Bis Janis das Level neu baut, hängen
-    // wir die Skripte hier zur Laufzeit wieder an. Harmlos, wenn sie
-    // schon da sind (dann passiert gar nichts).
+    // bzw. FaceCameraY-Skripten, dazu 8 RiverWater-Planes + 1 Becken
+    // (WaterSurface), 16 RiverSparkle-Glitzerpunkte (RiverSparkle)
+    // und 4 BasinSparkle-Glitzerpunkte (WaterSparkle).
+    // Die alten Namen PondWater/PondSparkle bleiben drin, damit ein
+    // noch nicht neu gebautes Level (mit den alten Teichen) auch
+    // weiterläuft, bis Janis neu baut. Nach dem Asset-Umbau meldet
+    // Unity 68× "The referenced script (Unknown) is missing" – die
+    // Referenzen sind beim Levelbau im Compile-Flux stale geworden,
+    // die Motten driften nicht mehr. Bis Janis das Level neu baut,
+    // hängen wir die Skripte hier zur Laufzeit wieder an. Harmlos,
+    // wenn sie schon da sind (dann passiert gar nichts).
     private void RestoreBiomeScripts()
     {
         if (contentRoot == null) return;
@@ -559,9 +563,88 @@ public class FloorController : MonoBehaviour
             {
                 t.gameObject.AddComponent<FaceCameraY>();
             }
-            else if (t.name == "PondWater" && t.GetComponent<WaterSurface>() == null)
+            else if ((t.name == "PondWater" || t.name == "RiverWater") && t.GetComponent<WaterSurface>() == null)
             {
-                t.gameObject.AddComponent<WaterSurface>();
+                // Fluss-Planes scrollen in Flussrichtung (v-Achse),
+                // Teich-Scheiben behalten den Standard-Scroll.
+                var ws = t.gameObject.AddComponent<WaterSurface>();
+                if (t.name == "RiverWater")
+                {
+                    ws.scrollX = 0.005f;
+                    ws.scrollY = 0.06f;
+                    ws.pulse = 0.005f;
+                }
+            }
+            else if (t.name == "RiverSparkle" && t.GetComponent<RiverSparkle>() == null && t.GetComponent<WaterSparkle>() == null)
+            {
+                // Nächste RiverWater-Plane suchen: Ihre Rotation gibt
+                // die Flussrichtung, ihre Länge die Treibstrecke.
+                // Das Becken-Wasser (Zylinder, localScale.y < 0,5)
+                // ist kein Fluss – das gehört zu BasinSparkle.
+                Transform nearest = null;
+                float best = float.MaxValue;
+                foreach (Transform w in contentRoot.GetComponentsInChildren<Transform>(true))
+                {
+                    if (w.name != "RiverWater") continue;
+                    if (w.localScale.y < 0.5f) continue;
+                    float d = Vector3.Distance(
+                        new Vector3(w.localPosition.x, 0f, w.localPosition.z),
+                        new Vector3(t.localPosition.x, 0f, t.localPosition.z));
+                    if (d < best) { best = d; nearest = w; }
+                }
+                var drift = t.gameObject.AddComponent<RiverSparkle>();
+                if (nearest != null)
+                {
+                    Vector3 dir = nearest.rotation * Vector3.forward;
+                    dir.y = 0f;
+                    if (dir.sqrMagnitude < 0.001f) dir = Vector3.forward;
+                    dir.Normalize();
+                    float len = Mathf.Max(1f, nearest.localScale.z * 10f);
+                    drift.dir = dir;
+                    drift.length = len;
+                    drift.start = nearest.localPosition - dir * (len * 0.5f);
+                    drift.start.y = 0.1f;
+                }
+                else
+                {
+                    drift.start = t.localPosition;
+                    drift.dir = Vector3.forward;
+                    drift.length = 10f;
+                }
+                drift.speed = Random.Range(0.5f, 0.9f);
+                drift.phase = Random.Range(0f, 4f);
+            }
+            else if (t.name == "BasinSparkle" && t.GetComponent<WaterSparkle>() == null)
+            {
+                // Becken-Glitzer kreist um die Beckenmitte (WaterSparkle,
+                // nicht RiverSparkle – der treibt flussabwärts und würde
+                // hier dagegen arbeiten). Das Becken-Wasser ist der
+                // RiverWater-Zylinder (flach, localScale.y < 0,5),
+                // die Fluss-Planes sind hochkant (localScale.y = 1).
+                Transform nearest = null;
+                float best = float.MaxValue;
+                foreach (Transform w in contentRoot.GetComponentsInChildren<Transform>(true))
+                {
+                    if (w.name != "RiverWater") continue;
+                    if (w.localScale.y >= 0.5f) continue;
+                    float d = Vector3.Distance(
+                        new Vector3(w.localPosition.x, 0f, w.localPosition.z),
+                        new Vector3(t.localPosition.x, 0f, t.localPosition.z));
+                    if (d < best) { best = d; nearest = w; }
+                }
+                var sparkle = t.gameObject.AddComponent<WaterSparkle>();
+                if (nearest != null)
+                {
+                    sparkle.center = nearest.localPosition;
+                    sparkle.radius = Mathf.Max(0.3f, Vector3.Distance(
+                        new Vector3(nearest.localPosition.x, 0f, nearest.localPosition.z),
+                        new Vector3(t.localPosition.x, 0f, t.localPosition.z)));
+                    sparkle.angle = Mathf.Atan2(
+                        t.localPosition.z - nearest.localPosition.z,
+                        t.localPosition.x - nearest.localPosition.x);
+                }
+                sparkle.height = t.localPosition.y;
+                sparkle.speed = Random.Range(0.1f, 0.25f);
             }
             else if (t.name == "PondSparkle" && t.GetComponent<WaterSparkle>() == null)
             {
