@@ -1,3 +1,8 @@
+## Dungeon City – NPCs schlagen nicht mehr mit (27.12.2026, 00:38 Uhr)
+- Janis: "warum schlkagen die npc auch wenn ich schlage?" Ursache: Questgeber + Vendor nutzen dasselbe Warrior-Modell (DungeonExternalHero.TryBuild) und denselben HeroAnimDriver wie der Held, und der Treiber las selbst global Input.GetMouseButtonDown(0) - jeder Klick loeste bei allen die Angriffs-Animation aus.
+- Fix: HeroAnimDriver.isPlayer (Standard false), Angriff nur bei isPlayer, NPCs bekommen gar keinen Angriffs-/Walk-/Run-Clip (nur Idle). TryBuild(..., isPlayer=false): NPCs ohne Neon-Axt und ohne Boden-Glow-Ring; BootstrapFull uebergibt true fuer den Helden, Cyborg-Fallback-Held ebenfalls player=true. HumanoidBuilder war schon isPlayer-gegated, Cyborg-Guard nutzt CyborgRpgIdle (Gesten, kein Klick).
+- Nur statische Checks (Grep aller Init/TryBuild-Aufrufe, Klammern). Test: Play -> START, neben Questgeber/Vendor schlagen, NPCs bleiben ruhig stehen, Held schlaegt normal, Console "NPC als Mann mit Ruestung (nur Idle...)".
+
 ## Dungeon City – Code-Check Log (27.12.2026, 00:30 Uhr)
 - Janis: "chek den code auf fehler hatte einige gesehen in der log". Editor.log komplett geprueft (297 KB, Stand febffae): keine Compile-Fehler, keine Laufzeit-Exceptions/NullReference. Aber 341x "The referenced script (Unknown) on this Behaviour is missing!" (Pack-Prefabs mit geloeschten Demo-Scripts) + 9 Platz-Warnungen (Haus/Wrack weggelassen).
 - Fix: LevelBuilderEditor.RemoveMissingScripts entfernt leere Missing-Script-Komponenten aus allen Level-Roots (Janis_Level unberuehrt), beim Editor-Start/Szenen-Oeffnen + nach Levelbau, speichert Szene. Bau-Version 2026122703 (Szene baut sich neu, Backup vorher). Haus-/Wrack-Platzmeldungen Log statt LogWarning.

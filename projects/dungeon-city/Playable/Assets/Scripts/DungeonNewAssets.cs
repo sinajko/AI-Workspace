@@ -1004,6 +1004,11 @@ public class HeroAnimDriver : MonoBehaviour
     // Native Clips des Modells (Generic-Rig, z.B. Quaternius
     // Warrior): kein Humanoid-Avatar bauen, Animator generisch.
     public bool nativeClips;
+    // Nur der Spieler reagiert auf Mausklick-Angriff. NPCs
+    // (Questgeber/Vendor) nutzen denselben Treiber fuer Idle,
+    // duerfen aber nicht mitschlagen (Janis, 27.12. 00:38:
+    // "warum schlagen die npc auch wenn ich schlage?").
+    public bool isPlayer;
     Animator animator;
     PlayableGraph graph;
     AnimationMixerPlayable mixer;
@@ -1014,10 +1019,13 @@ public class HeroAnimDriver : MonoBehaviour
 
     public void Init(Animator anim, AnimationClip idle,
                      AnimationClip walk, AnimationClip run,
-                     AnimationClip attack, bool native = false)
+                     AnimationClip attack, bool native = false,
+                     bool player = false)
     {
         animator = anim; idleClip = idle; walkClip = walk;
-        runClip = run; attackClip = attack; nativeClips = native;
+        runClip = run; nativeClips = native; isPlayer = player;
+        // NPCs bekommen gar keinen Angriffs-Clip.
+        attackClip = player ? attack : null;
     }
 
     void Start()
@@ -1066,7 +1074,8 @@ public class HeroAnimDriver : MonoBehaviour
         smoothSpeed = Mathf.Lerp(smoothSpeed,
                                  Mathf.Min(speed, 10f), dt * 8f);
         if (!graph.IsValid() || !mixer.IsValid()) return;
-        if (Input.GetMouseButtonDown(0) && attackClip != null)
+        if (isPlayer && Input.GetMouseButtonDown(0) &&
+            attackClip != null)
         {
             attackT = 0f;
             pAttack.SetTime(0);

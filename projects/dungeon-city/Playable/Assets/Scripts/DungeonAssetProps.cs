@@ -822,7 +822,8 @@ public static class DungeonAssetProps
                     LoadClip(DoubleLIdleFbx),
                     LoadClip("Assets/DoubleL/FBX Unity/One Hand Up/Movement/Walk/Base/InPlace/1Hand_Up_Walk_A_F_InPlace.fbx"),
                     LoadClip("Assets/DoubleL/FBX Unity/One Hand Up/Movement/Run/Base/InPlace/1Hand_Up_Run_A_F_InPlace.fbx"),
-                    LoadClip("Assets/DoubleL/FBX Unity/One Hand Up/Attack_A/InPlace/1Hand_Up_Attack_A_1_InPlace.fbx"));
+                    LoadClip("Assets/DoubleL/FBX Unity/One Hand Up/Attack_A/InPlace/1Hand_Up_Attack_A_1_InPlace.fbx"),
+                    false, true);
             }
             Debug.Log("Dungeon City: Held als echtes Modell " +
                       "(Cyborg-Pawn + DoubleL-Animationen).");

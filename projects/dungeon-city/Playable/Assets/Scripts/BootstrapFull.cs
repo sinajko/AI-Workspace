@@ -138,7 +138,7 @@ public class BootstrapFull : MonoBehaviour
         body.transform.SetParent(p.transform, false);
         body.transform.localPosition = new Vector3(0, -1, 0);
         bool modelHero = DungeonExternalHero.TryBuild(
-            body.transform, 2.0f, heroPink, heroVisor);
+            body.transform, 2.0f, heroPink, heroVisor, true);
 #if UNITY_EDITOR
         if (!modelHero)
             modelHero = DungeonAssetProps.TryBuildHeroModel(

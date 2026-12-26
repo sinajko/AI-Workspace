@@ -17,8 +17,11 @@ using UnityEngine;
 // (Generic-Rig, kein Humanoid-Avatar noetig).
 public static class DungeonExternalHero
 {
+    // isPlayer=false: NPC (Questgeber/Vendor) - nur Idle,
+    // keine Axt, kein Glow-Ring, kein Angriff (Janis 27.12.).
     public static bool TryBuild(Transform parent, float height,
-                                Color accent, Color visor)
+                                Color accent, Color visor,
+                                bool isPlayer = false)
     {
         try
         {
@@ -108,7 +111,7 @@ public static class DungeonExternalHero
             // Skalen-Kompensation, damit die Axt Weltgroesse hat,
             // egal in welchen Einheiten das FBX importiert wurde.
             Transform armR = FindBone(hero.transform, "LowerArm.R");
-            if (armR != null)
+            if (isPlayer && armR != null)
             {
                 var axePivot = new GameObject("HeroAxe");
                 axePivot.transform.SetParent(armR, false);
@@ -119,8 +122,8 @@ public static class DungeonExternalHero
                 DungeonAxe.Build(axePivot.transform, s, accent);
             }
 
-            // Boden-Glow-Ring wie bisher (Zielmarkierung).
-            for (int i = 0; i < 24; i++)
+            // Boden-Glow-Ring wie bisher (Zielmarkierung, nur Spieler).
+            for (int i = 0; isPlayer && i < 24; i++)
             {
                 float a = i * Mathf.PI * 2f / 24f;
                 var seg = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -153,10 +156,17 @@ public static class DungeonExternalHero
             if (idle != null)
             {
                 var driver = hero.AddComponent<HeroAnimDriver>();
-                driver.Init(animator, idle, walk, run, attack, true);
+                driver.Init(animator, idle,
+                            isPlayer ? walk : null,
+                            isPlayer ? run : null,
+                            isPlayer ? attack : null,
+                            true, isPlayer);
             }
-            Debug.Log("Dungeon City: Held als Mann mit Ruestung " +
-                      "(Quaternius Warrior, CC0, eigene Animationen).");
+            Debug.Log(isPlayer
+                ? "Dungeon City: Held als Mann mit Ruestung " +
+                  "(Quaternius Warrior, CC0, eigene Animationen)."
+                : "Dungeon City: NPC als Mann mit Ruestung " +
+                  "(nur Idle, schlaegt nicht mit).");
             return true;
         }
         catch { return false; }
