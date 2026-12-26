@@ -427,7 +427,7 @@ public static class ReturnalBiome
             // Zentren etwas zurueckgesetzt: Frontkante hinter den
             // Lichterketten-Masten (z=19,4/25,6), Laternen passen
             // zwischen Haus und Strassenrand.
-            var pos = new Vector3(x, 0f, northSide ? 29.4f : 15.6f);
+            var pos = new Vector3(x, 0f, northSide ? 18.9f : 5.1f); // an Sued-Querachse z=12 statt alter Avenue
             bool free = true;
             float hc = foot * 0.5f - 0.3f;
             foreach (float dx in new[] { -hc, 0f, hc })
@@ -3626,8 +3626,8 @@ public static class ReturnalBiome
     // Weg (z = 22,5 ± 3,5), Balken in 6,2 m Höhe darüber.
     static void AlienArch(Transform parent, float centerX, System.Random rng)
     {
-        Vector3 a = new Vector3(centerX, 0f, 19f);
-        Vector3 b = new Vector3(centerX, 0f, 26f);
+        Vector3 a = new Vector3(centerX, 0f, 8.5f);
+        Vector3 b = new Vector3(centerX, 0f, 15.5f);
         if (!LandmarkSpotFree(a, 1.0f) || !LandmarkSpotFree(b, 1.0f)) return;
         var g = new GameObject("AlienArch");
         g.transform.SetParent(parent, false);
@@ -3642,7 +3642,7 @@ public static class ReturnalBiome
             Part(t, PrimitiveType.Cube, "ArchPillar", p + new Vector3(0f, 3.4f, 0f),
                 new Vector3(1.15f, 6.2f, 1.15f), stone, true);
             // Glyphen am Säulenfuß, zur Straße hin.
-            float face = p.z < 22.5f ? 0.60f : -0.60f;
+            float face = p.z < 12f ? 0.60f : -0.60f;
             for (int row = 0; row < 4; row++)
                 Part(t, PrimitiveType.Cube, "ArchGlyph",
                     p + new Vector3(0f, 1.1f + row * 0.55f, face),
@@ -3651,16 +3651,16 @@ public static class ReturnalBiome
             GlowMushroomsAt(t, p + new Vector3(-0.9f, 0f, 0.6f), rng);
         }
         // Balken mit großem Kreis-Loch in der Mitte.
-        Part(t, PrimitiveType.Cube, "ArchBeam", new Vector3(centerX, 6.7f, 22.5f),
+        Part(t, PrimitiveType.Cube, "ArchBeam", new Vector3(centerX, 6.7f, 12f),
             new Vector3(1.2f, 1.1f, 9.2f), stone, false);
         foreach (float side in new[] { -0.62f, 0.62f })
         {
             var ring = Part(t, PrimitiveType.Cylinder, "ArchRing",
-                new Vector3(centerX + side, 6.7f, 22.5f),
+                new Vector3(centerX + side, 6.7f, 12f),
                 new Vector3(1.7f, 0.10f, 1.7f), glow, false, true);
             ring.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
             var hole = Part(t, PrimitiveType.Cylinder, "ArchHole",
-                new Vector3(centerX + side * 1.04f, 6.7f, 22.5f),
+                new Vector3(centerX + side * 1.04f, 6.7f, 12f),
                 new Vector3(1.25f, 0.10f, 1.25f),
                 new Color(0.01f, 0.01f, 0.02f), false, true);
             hole.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
@@ -3669,7 +3669,7 @@ public static class ReturnalBiome
         // hoch genug für Auto und Kamera).
         for (int i = 0; i < 6; i++)
         {
-            float z = 19.6f + i * 1.15f;
+            float z = 9.1f + i * 1.15f;
             float len = 0.8f + (float)rng.NextDouble() * 1.1f;
             Part(t, PrimitiveType.Cylinder, "ArchVine",
                 new Vector3(centerX + (float)rng.NextDouble() * 0.6f - 0.3f,

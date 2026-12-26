@@ -73,10 +73,7 @@ public static class DungeonWorld
             ScrapPile(t, new Vector3(8f, 0f, 34f), rng);
             ScrapPile(t, new Vector3(32f, 0f, 8.5f), rng);
             ScrapPile(t, new Vector3(48f, 0f, 40f), rng);
-            // End-Platz der Hauptstraße vor Haus 2: Stein-Scheibe
-            // mit Runen-Ring, damit das hintere Ende der Welt ein
-            // Ziel ist und nicht einfach aufhört.
-            EndPlaza(t, new Vector3(49.8f, 0f, 27.5f));
+            // End-Platz der alten Avenue entfernt (Janis, 26.12. 23:38).
         }
     }
 
@@ -101,19 +98,7 @@ public static class DungeonWorld
         var rng = new System.Random(4711);
 
         // Platz-Scheibe unter dem Verbinder-Weg.
-        var disc = Part(t, PrimitiveType.Cylinder, "WorldGatePlaza",
-            new Vector3(57f, 0.025f, 30f), new Vector3(8.4f, 0.05f, 8.4f),
-            new Color(0.30f, 0.27f, 0.24f), false);
-        var discMat = DungeonAssetProps.CobbleMaterial(3, new Vector2(3f, 3f),
-            new Color(0.88f, 0.82f, 0.72f));
-        if (discMat == null)
-            discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
-        if (discMat != null)
-        {
-            if (discMat.HasProperty("_BaseColor")) discMat.SetColor("_BaseColor", new Color(0.85f, 0.78f, 0.68f));
-            if (discMat.HasProperty("_Color")) discMat.SetColor("_Color", new Color(0.85f, 0.78f, 0.68f));
-            disc.GetComponent<Renderer>().material = discMat;
-        }
+        // Tor-Platz-Scheibe entfernt (Janis, 26.12. 23:38) - nur der Verbinder-Weg bleibt.
         // Runen-Ring auf dem Platz (Wegführung durchs Tor).
         // Runen-Ring entfernt (Janis, 26.12. 22:32: „runray").
 
@@ -159,19 +144,7 @@ public static class DungeonWorld
         root.transform.SetParent(parent, false);
         Transform t = root.transform;
         float gz = 57f;
-        var disc = Part(t, PrimitiveType.Cylinder, "WorldNorthGatePlaza",
-            new Vector3(gateX, 0.025f, gz), new Vector3(8.4f, 0.05f, 8.4f),
-            new Color(0.30f, 0.27f, 0.24f), false);
-        var discMat = DungeonAssetProps.CobbleMaterial(7, new Vector2(3f, 3f),
-            new Color(0.88f, 0.82f, 0.72f));
-        if (discMat == null)
-            discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
-        if (discMat != null)
-        {
-            if (discMat.HasProperty("_BaseColor")) discMat.SetColor("_BaseColor", new Color(0.85f, 0.78f, 0.68f));
-            if (discMat.HasProperty("_Color")) discMat.SetColor("_Color", new Color(0.85f, 0.78f, 0.68f));
-            disc.GetComponent<Renderer>().material = discMat;
-        }
+        // Tor-Platz-Scheibe entfernt (Janis, 26.12. 23:38) - nur der Verbinder-Weg bleibt.
         // Runen-Ring entfernt (Janis, 26.12. 22:32: „runray").
         GatePillar(t, new Vector3(gateX - 7f, 0f, gz));
         GatePillar(t, new Vector3(gateX + 7f, 0f, gz));
@@ -249,25 +222,17 @@ public static class DungeonWorld
             pos + new Vector3(1.25f, 1.65f, 0f), new Vector3(0.18f, 0.18f, 0.1f), ColdGlow, false, true);
     }
 
-    // Hauptstraßen-Verlauf je Halle (lokal) – muss zu ArenaRooms
-    // passen (Spawn-Abzweig + erstes Ring-Segment + Avenue).
+    // Weg-Verlauf je Halle fuer Laternen/Randsteine: Sued-
+    // Querachse des eingezeichneten Netzes (z=12) plus Ost-
+    // Laengsachse zum Tor (47,27). Alte Avenue ist weg
+    // (Janis, 26.12. 23:38).
     static Vector3[] MainRoadPoints(bool east)
     {
-        return east
-            ? new[]
-            {
-                new Vector3(7f, 0f, 27f), new Vector3(10f, 0f, 21.5f),
-                new Vector3(20f, 0f, 22.5f), new Vector3(34f, 0f, 22.5f),
-                new Vector3(44f, 0f, 24.5f), new Vector3(47f, 0f, 27f),
-                new Vector3(49.5f, 0f, 27.5f),
-            }
-            : new[]
-            {
-                new Vector3(1f, 0f, 1f), new Vector3(6.9f, 0f, 12f),
-                new Vector3(16.8f, 0f, 11f), new Vector3(20f, 0f, 22.5f),
-                new Vector3(34f, 0f, 22.5f), new Vector3(44f, 0f, 24.5f),
-                new Vector3(47f, 0f, 27f),
-            };
+        return new[]
+        {
+            new Vector3(7f, 0f, 12f), new Vector3(47f, 0f, 12f),
+            new Vector3(47f, 0f, 27f),
+        };
     }
 
     // Laternen an der Hauptstraße: alle 11 m, Seite wechselt.
@@ -315,7 +280,7 @@ public static class DungeonWorld
         {
             var root = new GameObject("WorldLanternString");
             root.transform.SetParent(parent, false);
-            root.transform.localPosition = new Vector3(x, 0f, 22.5f);
+            root.transform.localPosition = new Vector3(x, 0f, 12f);
             var sway = root.AddComponent<WindSway>();
             sway.amplitude = 0.7f;
             sway.phase = x * 0.8f;
@@ -379,7 +344,7 @@ public static class DungeonWorld
             foreach (float side in new[] { -1f, 1f })
             {
                 if ((idx + (side > 0 ? 1 : 0)) % 3 == 2) continue;
-                float z = 22.5f + side * 3.55f;
+                float z = 12f + side * 3.55f;
                 float h = 3.4f + (float)rng.NextDouble() * 1.8f;
                 Color c = neon[idx % neon.Length];
                 // Halterung zur Hausfront + Schildtafel quer.
@@ -440,7 +405,7 @@ public static class DungeonWorld
         {
             foreach (float side in new[] { -1f, 1f })
             {
-                float z = 22.5f + side * 3.9f;
+                float z = 12f + side * 3.9f;
                 Part(parent, PrimitiveType.Cube, "StrayAcUnit",
                     new Vector3(x + 1.2f, 2.6f, z),
                     new Vector3(0.9f, 0.7f, 0.35f),
@@ -456,7 +421,7 @@ public static class DungeonWorld
                 poster.transform.localRotation = Quaternion.Euler(
                     0f, 0f, (float)rng.NextDouble() * 8f - 4f);
                 Vector3 edge = new Vector3(x + 2f, 0f,
-                                           22.5f + side * 3.05f);
+                                           12f + side * 3.05f);
                 if (!LampSpotFree(edge)) continue;
                 int kind = (int)(x + (side > 0 ? 1 : 0)) % 3;
                 if (kind == 0)
@@ -492,7 +457,7 @@ public static class DungeonWorld
         {
             foreach (float side in new[] { -1f, 1f })
             {
-                Vector3 mp = new Vector3(mx, 0f, 22.5f + side * 3.3f);
+                Vector3 mp = new Vector3(mx, 0f, 12f + side * 3.3f);
                 if (!LampSpotFree(mp)) continue;
                 for (int i = 0; i < 4; i++)
                 {

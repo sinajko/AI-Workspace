@@ -1,3 +1,10 @@
+## Dungeon City – Nur eingezeichnete Wege (26.12.2026, 23:38 Uhr)
+- Janis: „ok jetzt mach die alten wege weg und lass nurnoch die von mir eingezeichneten." Entfernt: alter Ring, alte Hauptstrassen-Avenue (z=22,5), Markt-Abzweig, alte Abzweige (Safe Room/Level-2-Bogen), Tor-Platz-Scheiben (Ost/Nord) und End-Platz-Scheibe.
+- Bleibt nur das Netz je Halle: Sued-/Nord-Querachse (z=12/42), Laengsachsen x=10/17/47, Mittelachse x=27 jetzt durchgehend 12..42 (Safe Room/Questgeber daneben), Diagonalen, D-Schleife Osten. Anschluesse: Ost-Verbinder 47,27 -> 70,27 auf Ost-Laengsachse, Nord-Verbinder ab (27,42), Spawn-Abzweig (1,1)->(7,12) nur Suedwest (Spawn/Auto ans Netz).
+- Haeuserzeile + Stray-Deko (Schilder/Kabel/Lichterketten/Laternen/Randsteine) + Torbogen von alter Avenue an Sued-Querachse z=12 verlegt (Haeuser z=5,1/18,9, Terrain-Plateaus mitgezogen). Wege folgen Terrain, Bruecken an Fluss-Kreuzungen, Props meiden Wege per IsOnPath (nur noch Netz-Segmente).
+- Balance/Janis_Level unberuehrt. Nur statische Checks, kein Unity-Lauf.
+- Test: Play -> START, nur Netz-Wege sichtbar (kein Ring, keine Avenue z=22,5), Spawn/Auto aufs Netz, Tore/Bruecken, Haeuser an Sued-Querachse.
+
 # Aufgaben – SINJAI Workspace
 
 Stand: 26.12.2026

@@ -412,12 +412,12 @@ public static class DungeonHeight
     {
         // Endplatz + Avenue-Haeuser: Plateau auf Basishoehe.
         new FlatSpot(49.5f, 27.5f, 4f, 10f, true),
-        new FlatSpot(22f, 15.6f, 4f, 9.5f, true),
-        new FlatSpot(28.5f, 15.6f, 4f, 9.5f, true),
-        new FlatSpot(35f, 15.6f, 4f, 9.5f, true),
-        new FlatSpot(22f, 29.4f, 4f, 9.5f, true),
-        new FlatSpot(36f, 29.4f, 4f, 9.5f, true),
-        new FlatSpot(41f, 29.4f, 4f, 9.5f, true),
+        new FlatSpot(22f, 5.1f, 4f, 9.5f, true),
+        new FlatSpot(28.5f, 5.1f, 4f, 9.5f, true),
+        new FlatSpot(35f, 5.1f, 4f, 9.5f, true),
+        new FlatSpot(22f, 18.9f, 4f, 9.5f, true),
+        new FlatSpot(36f, 18.9f, 4f, 9.5f, true),
+        new FlatSpot(41f, 18.9f, 4f, 9.5f, true),
         // Nord-Tor-Route: Plateau statt Senke.
         new FlatSpot(28f, 47f, 3.5f, 9f, true),
         // Lava-Tuempel + Quell-Becken: unten flach.

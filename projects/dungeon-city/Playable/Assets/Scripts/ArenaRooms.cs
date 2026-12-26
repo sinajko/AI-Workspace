@@ -178,7 +178,7 @@ public static class ArenaRooms
             doorW1a, doorW1b, doorW2a, doorW2b,
             doorE1a, doorE1b, doorE2a, doorE2b,
             doorS1a, doorS1b, doorS2a, doorS2b,
-            minX, minZ, maxX, maxZ, openEast, openWest);
+            minX, minZ, maxX, maxZ, openEast, openWest, openNorth);
         return rooms;
     }
 
@@ -187,126 +187,30 @@ public static class ArenaRooms
         return new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
     }
 
-    // Steinwege (DungeonPaths): ein Ring durch alle 6 Zonen –
-    // Hauptroute, kein Raum isoliert, keine Sackgasse – plus
-    // Abzweige zum Spawn, zum Safe Room und zum Level-2-Bogen.
-    // Der Ring folgt dem Zonen-Graphen (R0–R1–R2–R5–R4–R3–R0);
-    // die Wegpunkte an den alten Trennlinien (x = 17/37, z = 27)
-    // sind heute nur noch Kurvenpunkte auf offenem Boden – dort
-    // standen früher die Türen in den Trennwänden. Wo der Ring
-    // einen Fluss kreuzt, baut ReturnalBiome eine Holzbrücke
-    // (siehe dort) – der Weg selbst läuft geradeaus weiter, die
-    // Brücke liegt darüber.
-    // Die alten Teich-Umwege sind raus (keine Seen mehr), die
-    // Wegpunkte sind nur noch sanfte Kurven durch die Räume.
-    // Hauptweg (Janis, 26.12.: "Ein Weg, der von vorne bis hinten
-    // durchgeht"): Eine breitere Hauptstraße (3,4 m statt 2,4 m)
-    // läuft vom Spawn durch die Halle bis zum Durchgang bzw. ans
-    // hintere Ende der Ost-Halle. Sie nutzt den Spawn-Abzweig und
-    // das erste Ring-Segment in Hauptweg-Breite (keine doppelte
-    // Strecke) und läuft dann als Avenue bei z=22,5 südlich am
-    // Safe Room vorbei nach Osten – mit Markt-Abzweig zum Safe
-    // Room (West-Halle). Ring und übrige Abzweige sind die
-    // Nebenwege. Avenue-Route per Skript geprüft: Abstand zu
-    // Türmen/Häusern/Lava/Sonderstellen überall > Hauptweg-Halbe,
-    // Fluss-Kreuzungen fast rechtwinklig (Brücken wie beim Ring).
+    // Wege: NUR Janis' eingezeichnetes Netz (26.12. 23:05
+    // Zeichnung, 23:38: "mach die alten wege weg und lass
+    // nurnoch die von mir eingezeichneten"). Alter Ring, alte
+    // Hauptstrassen-Avenue (z=22,5), Markt-Abzweig und alte
+    // Abzweige (Safe Room/Level-2-Bogen) sind entfernt.
+    // Netz je Halle: Sued-/Nord-Querachse, Laengsachsen,
+    // Mittelachse durchgehend (Safe Room/Questgeber an der
+    // Mittelachse), Diagonalen, D-Schleife Osten. Anschluesse:
+    // Ost-Tor ueber Laengsachse x=47 (Verbinder 47,27 -> 70,27
+    // auf die Ost-Laengsachse), Nord-Tor ueber Nord-Querachse
+    // (27,42, NorthConnectors), Spawn-Abzweig nur in der
+    // Suedwest-Halle (openEast + openNorth) von (1,1) ans Netz.
+    // Fluss-Kreuzungen bekommen Bruecken (FindCrossings sieht
+    // die Segmente, weil sie vor ReturnalBiome.Water stehen).
     static void BuildPaths(Transform parent, Room[] rooms,
         float divX1, float divX2, float divZ,
         float doorW1a, float doorW1b, float doorW2a, float doorW2b,
         float doorE1a, float doorE1b, float doorE2a, float doorE2b,
         float doorS1a, float doorS1b, float doorS2a, float doorS2b,
         float minX, float minZ, float maxX, float maxZ,
-        bool openEast, bool openWest)
+        bool openEast, bool openWest, bool openNorth)
     {
         if (rooms == null || rooms.Length < 6) return;
-        Vector3 c0 = RoomCenter(rooms[0]);
-        Vector3 c1 = RoomCenter(rooms[1]);
-        Vector3 c2 = RoomCenter(rooms[2]);
-        Vector3 c3 = RoomCenter(rooms[3]);
-        Vector3 c4 = RoomCenter(rooms[4]);
-        Vector3 c5 = RoomCenter(rooms[5]);
-
-        Vector3[] loop = new Vector3[]
-        {
-            c0,
-            new Vector3(divX1, 0f, (doorW1a + doorW1b) * 0.5f), // ehem. Tür West 1 (heute offener Boden)
-            new Vector3(c1.x, 0f, c1.z + 7f), // Raum 1: sanfte Kurve nach Norden
-            new Vector3(divX2, 0f, (doorE1a + doorE1b) * 0.5f), // ehem. Tür Ost 1 (heute offener Boden)
-            c2,
-            new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // ehem. Tür Süd 2 (heute offener Boden)
-            new Vector3(c5.x - 7f, 0f, c5.z - 10f), // Raum 5: Kurve nach Südwesten
-            new Vector3(divX2, 0f, (doorE2a + doorE2b) * 0.5f), // ehem. Tür Ost 2 (heute offener Boden)
-            c4,
-            new Vector3(divX1, 0f, (doorW2a + doorW2b) * 0.5f), // ehem. Tür West 2 (heute offener Boden)
-            // Raum 3: Kurve nach Norden, dann runter zur Süd-Tür.
-            new Vector3(c3.x + 5f, 0f, c3.z + 10f),
-            new Vector3(c3.x - 3f, 0f, c3.z + 10f),
-            new Vector3(c3.x - 3f, 0f, c3.z - 8f),
-            new Vector3((doorS1a + doorS1b) * 0.5f, 0f, divZ), // ehem. Tür Süd 1 (heute offener Boden)
-        };
         var segs = new System.Collections.Generic.List<DungeonPaths.Segment>();
-        for (int i = 0; i < loop.Length; i++)
-        {
-            // Erstes Ring-Segment (c0 -> West-Türpunkt) ist Teil der
-            // Hauptstraße – breiter gebaut statt doppelt gelegt.
-            float w = i == 0 ? DungeonPaths.MainRoadWidth : DungeonPaths.PathWidth;
-            segs.Add(new DungeonPaths.Segment(loop[i], loop[(i + 1) % loop.Length], w));
-        }
-        // Abzweige: Spawn (0,0), Safe Room (Arenamitte + 4 m nach
-        // Süden, wie FloorController/LevelBuilderEditor), Level-2-Bogen.
-        // Der Spawn-Abzweig ist der Anfang der Hauptstraße.
-        segs.Add(new DungeonPaths.Segment(c0, new Vector3(1f, 0f, 1f), DungeonPaths.MainRoadWidth));
-        segs.Add(new DungeonPaths.Segment(c4,
-            new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f + 4f)));
-        segs.Add(new DungeonPaths.Segment(c4, new Vector3(CaveLevel.Entrance.x, 0f, CaveLevel.Entrance.z)));
-
-        // Hauptstraßen-Avenue. West-Halle (openEast oder Einzel-
-        // Halle): ab dem West-Türpunkt (Ende des breiten Ring-
-        // Segments) nach Nordosten auf die Avenue-Höhe z=22,5, dann
-        // geradeaus nach Osten, über den Ostfluss (Brücke) bis zum
-        // Verbinder-Anfang (47,27) am Durchgang. Ost-Halle
-        // (openWest): ab dem Verbinder-Ende (7,27) auf die Avenue,
-        // über beide Flüsse (Brücken) bis zum End-Platz (49,5,27,5)
-        // vor Haus 2 an der Ostwand – das hintere Ende der Welt.
-        Vector3[] avenue = openWest
-            ? new Vector3[]
-            {
-                new Vector3((doorS1a + doorS1b) * 0.5f, 0f, divZ), // (7,27) Verbinder-Ende
-                new Vector3(10f, 0f, 21.5f),
-                new Vector3(20f, 0f, 22.5f),
-                new Vector3(34f, 0f, 22.5f),
-                new Vector3(44f, 0f, 24.5f),
-                new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // (47,27) Ring-Knoten
-                new Vector3(49.5f, 0f, 27.5f), // End-Platz vor Haus 2
-            }
-            : new Vector3[]
-            {
-                new Vector3(divX1, 0f, (doorW1a + doorW1b) * 0.5f), // (16,8,11) Ring-Knoten
-                new Vector3(20f, 0f, 22.5f),
-                new Vector3(34f, 0f, 22.5f),
-                new Vector3(44f, 0f, 24.5f),
-                new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // (47,27) Verbinder-Anfang
-            };
-        for (int i = 0; i < avenue.Length - 1; i++)
-            segs.Add(new DungeonPaths.Segment(avenue[i], avenue[i + 1], DungeonPaths.MainRoadWidth));
-        if (!openWest)
-        {
-            // Markt-Abzweig: von der Avenue zum Safe Room (nur
-            // West-Halle – dort stehen Questgeber, Vendor, Wache).
-            segs.Add(new DungeonPaths.Segment(
-                new Vector3(27f, 0f, 22.5f), new Vector3(27f, 0f, 28.5f)));
-        }
-        // Wege-NETZ wie Janis' Zeichnung (26.12. 23:05, rote
-        // Linien ueber der Uebersicht): kein einzelner Ring
-        // mehr, sondern Strassennetz je Halle – Sued- und
-        // Nord-Querachse, West-/Mittel-/Ost-Laengsachsen,
-        // Querverbindungen und D-Schleife im Osten. Alle
-        // Segmente laufen ueber DungeonPaths (Pflasterplatten,
-        // Terrain-Lift in DungeonHeight.Apply) und kreuzen
-        // Fluesse nur mit Bruecke (FindCrossings sieht sie,
-        // weil sie vor ReturnalBiome.Water registriert sind).
-        // Tore bleiben offen: Achsen enden an Ring-Knoten
-        // (7/47, 12/42), nichts blockiert Durchgaenge.
         var net = new[]
         {
             // Querachsen Sued/Nord (Bruecken ueber beide Fluesse).
@@ -316,10 +220,9 @@ public static class ArenaRooms
             new[] { new Vector3(10f, 0f, 12f), new Vector3(10f, 0f, 42f) },
             new[] { new Vector3(17f, 0f, 12f), new Vector3(17f, 0f, 42f) },
             new[] { new Vector3(47f, 0f, 12f), new Vector3(47f, 0f, 42f) },
-            // Mittelachse: Avenue -> Suedquerachse und
-            // Markt -> Nordquerachse (Safe Room bleibt frei).
-            new[] { new Vector3(27f, 0f, 12f), new Vector3(27f, 0f, 22.5f) },
-            new[] { new Vector3(27f, 0f, 28.5f), new Vector3(27f, 0f, 42f) },
+            // Mittelachse durchgehend Sued->Nord (Safe Room/
+            // Questgeber liegen daneben bei 24..27, 30..31).
+            new[] { new Vector3(27f, 0f, 12f), new Vector3(27f, 0f, 42f) },
             // Diagonalen wie in der Zeichnung (Bloecke teilen).
             new[] { new Vector3(10f, 0f, 42f), new Vector3(17f, 0f, 27f) },
             new[] { new Vector3(17f, 0f, 12f), new Vector3(27f, 0f, 22.5f) },
@@ -330,8 +233,16 @@ public static class ArenaRooms
             new[] { new Vector3(48f, 0f, 32f), new Vector3(48f, 0f, 38f) },
             new[] { new Vector3(48f, 0f, 38f), new Vector3(44f, 0f, 42f) },
         };
-        foreach (var s in net)
-            segs.Add(new DungeonPaths.Segment(s[0], s[1]));
+        foreach (var n in net)
+            segs.Add(new DungeonPaths.Segment(n[0], n[1]));
+        // Spawn-Abzweig nur Suedwest: vom Spawn (0,0)/Auto
+        // (5,2/1,8) an die Sued-Querachse (Zeichnung: Linien
+        // laufen in die Ecke). Breiter, damit das Auto drauf
+        // aufs Netz kommt.
+        if (openEast && openNorth)
+            segs.Add(new DungeonPaths.Segment(
+                new Vector3(1f, 0f, 1f), new Vector3(7f, 0f, 12f),
+                DungeonPaths.MainRoadWidth));
         DungeonPaths.EastHallPaths = openWest;
         DungeonPaths.BuildSegmentList(parent, segs);
     }

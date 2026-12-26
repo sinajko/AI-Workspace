@@ -503,7 +503,7 @@ public class FloorController : MonoBehaviour
     // West-Ring (47,27) -> Durchgang-Mitte (57,30) -> Ost-Ring (67,27).
     public static readonly Vector3 ConnectorA = new Vector3(47f, 0f, 27f);
     public static readonly Vector3 ConnectorMid = new Vector3(57f, 0f, 30f);
-    public static readonly Vector3 ConnectorB = new Vector3(67f, 0f, 27f);
+    public static readonly Vector3 ConnectorB = new Vector3(70f, 0f, 27f); // ans Ost-Netz (Laengsachse x=10 lokal)
 
     public int floorIndex = 1;
     public int totalFloors = 5;
