@@ -601,30 +601,224 @@ public static class ReturnalBiome
         return tex;
     }
 
-    static Material SurfaceMaterial(SurfaceKind kind, Color tint, Vector2 tiling)
+    // ===== EINE Textur fuer alle Haeuser (Janis, 2026-12-26) =====
+    // Wie beim Boden: statt vieler Einzel-Texturen/Materialien pro
+    // Wand/Dach/Fenster gibt es EINEN prozedural gemalten Atlas
+    // (1024x1024, 4x4 Regionen a 256 px): Putz, Stein, Holz,
+    // Schindeln, Ziegel, warmes/dunkles/Teal-Fenster, Tuer, Rahmen,
+    // Fundament, Fensterladen. Jedes Haus-Teil zeigt per UV-Remap
+    // auf seine Region; die Stilfarbe toent dieselbe Textur
+    // (Material-Varianten teilen sich die eine Textur). Fenster
+    // leuchten warm: Emission-Map ist derselbe Atlas, nur die
+    // Fenster-Region wird abgetastet. Ruinen nutzen dieselbe
+    // Textur, nur dunkler getoent + dunkle Fenster-Region.
+    enum HouseRegion
     {
-        string key = kind + "|" +
-            Mathf.RoundToInt(tint.r * 255f) + "," + Mathf.RoundToInt(tint.g * 255f) + "," +
-            Mathf.RoundToInt(tint.b * 255f) + "|" +
-            tiling.x.ToString("0.00") + "x" + tiling.y.ToString("0.00");
+        Plaster, Stone, Wood, Shingle, Brick,
+        WindowWarm, WindowDark, WindowTeal,
+        Door, Trim, Foundation, Shutter,
+    }
+
+    static Texture2D HouseAtlasTex;
+
+    static Texture2D HouseAtlas()
+    {
+        if (HouseAtlasTex != null) return HouseAtlasTex;
+        const int size = 1024, cell = 256;
+        var tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+        tex.name = "DungeonHouseAtlas_OneTexture";
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        tex.anisoLevel = 4;
+        var pixels = new Color[size * size];
+        for (int i = 0; i < pixels.Length; i++)
+            pixels[i] = new Color(0.5f, 0.5f, 0.5f, 1f);
+
+        // Regionen 0-4: die bisherigen Oberflaechen-Strukturen
+        // (Graustufen, werden mit der Stilfarbe multipliziert).
+        var kinds = new[]
+        {
+            SurfaceKind.Plaster, SurfaceKind.Stone, SurfaceKind.Wood,
+            SurfaceKind.Shingle, SurfaceKind.Brick,
+        };
+        for (int r = 0; r < kinds.Length; r++)
+        {
+            Color[] src = SurfaceTexture(kinds[r]).GetPixels();
+            int ox = (r % 4) * cell, oy = (r / 4) * cell;
+            for (int y = 0; y < cell; y++)
+                for (int x = 0; x < cell; x++)
+                    pixels[(oy + y) * size + ox + x] = src[y * cell + x];
+        }
+
+        // Fenster-Regionen: Rahmen, Kreuz, Glas (warm/dunkel/teal).
+        PaintWindowRegion(pixels, size, cell, (int)HouseRegion.WindowWarm,
+            new Color(1.0f, 0.72f, 0.34f), new Color(0.85f, 0.45f, 0.16f));
+        PaintWindowRegion(pixels, size, cell, (int)HouseRegion.WindowDark,
+            new Color(0.10f, 0.13f, 0.18f), new Color(0.04f, 0.05f, 0.08f));
+        PaintWindowRegion(pixels, size, cell, (int)HouseRegion.WindowTeal,
+            new Color(0.20f, 0.85f, 0.85f), new Color(0.06f, 0.45f, 0.50f));
+
+        // Tuer: Holzbohlen, zwei Fuellungen, Griff.
+        {
+            int r = (int)HouseRegion.Door;
+            int ox = (r % 4) * cell, oy = (r / 4) * cell;
+            Color[] wood = SurfaceTexture(SurfaceKind.Wood).GetPixels();
+            for (int y = 0; y < cell; y++)
+                for (int x = 0; x < cell; x++)
+                {
+                    float v = wood[y * cell + x].r;
+                    Color c = new Color(v, v, v, 1f);
+                    bool panel = (x > 34 && x < 222) &&
+                        ((y > 140 && y < 228) || (y > 28 && y < 112));
+                    bool panelEdge = panel && (x < 44 || x > 212 ||
+                        (y > 140 && y < 150) || (y > 218 && y < 228) ||
+                        (y > 28 && y < 38) || (y > 102 && y < 112));
+                    if (panelEdge) c = new Color(0.30f, 0.30f, 0.30f, 1f);
+                    else if (panel) c = new Color(v * 0.82f, v * 0.82f, v * 0.82f, 1f);
+                    float dx = x - 214f, dy = y - 126f;
+                    if (dx * dx + dy * dy < 90f)
+                        c = new Color(0.95f, 0.78f, 0.38f, 1f);
+                    pixels[(oy + y) * size + ox + x] = c;
+                }
+        }
+
+        // Rahmen/Balken: helles Holz. Fundament: dunkler Stein.
+        // Fensterladen: waagerechte Lamellen.
+        PaintDerivedRegion(pixels, size, cell, (int)HouseRegion.Trim,
+            SurfaceKind.Wood, 1.05f);
+        PaintDerivedRegion(pixels, size, cell, (int)HouseRegion.Foundation,
+            SurfaceKind.Stone, 0.62f);
+        {
+            int r = (int)HouseRegion.Shutter;
+            int ox = (r % 4) * cell, oy = (r / 4) * cell;
+            for (int y = 0; y < cell; y++)
+                for (int x = 0; x < cell; x++)
+                {
+                    float v = y % 28 < 5 ? 0.34f
+                        : 0.72f + SurfaceNoise(x / 6, y / 6, 61) * 0.18f;
+                    if (x < 14 || x > 242) v *= 0.55f;
+                    pixels[(oy + y) * size + ox + x] = new Color(v, v, v, 1f);
+                }
+        }
+
+        tex.SetPixels(pixels);
+        tex.Apply(true);
+        HouseAtlasTex = tex;
+        return tex;
+    }
+
+    static void PaintWindowRegion(Color[] pixels, int size, int cell,
+        int region, Color glassTop, Color glassBottom)
+    {
+        int ox = (region % 4) * cell, oy = (region / 4) * cell;
+        for (int y = 0; y < cell; y++)
+            for (int x = 0; x < cell; x++)
+            {
+                Color c;
+                bool frame = x < 22 || x > 234 || y < 22 || y > 234;
+                bool cross = Mathf.Abs(x - 128) < 9 || Mathf.Abs(y - 128) < 9;
+                if (frame || cross)
+                {
+                    float v = 0.78f + SurfaceNoise(x / 5, y / 5, 71) * 0.10f;
+                    c = new Color(v, v * 0.94f, v * 0.82f, 1f);
+                }
+                else
+                {
+                    float t = y / (float)cell;
+                    c = Color.Lerp(glassBottom, glassTop, t);
+                    float sheen = SurfaceNoise(x / 9, y / 9, 73) * 0.08f;
+                    c = new Color(
+                        Mathf.Clamp01(c.r + sheen),
+                        Mathf.Clamp01(c.g + sheen),
+                        Mathf.Clamp01(c.b + sheen), 1f);
+                }
+                pixels[(oy + y) * size + ox + x] = c;
+            }
+    }
+
+    static void PaintDerivedRegion(Color[] pixels, int size, int cell,
+        int region, SurfaceKind kind, float mul)
+    {
+        int ox = (region % 4) * cell, oy = (region / 4) * cell;
+        Color[] src = SurfaceTexture(kind).GetPixels();
+        for (int y = 0; y < cell; y++)
+            for (int x = 0; x < cell; x++)
+            {
+                float v = Mathf.Clamp01(src[y * cell + x].r * mul);
+                pixels[(oy + y) * size + ox + x] = new Color(v, v, v, 1f);
+            }
+    }
+
+    // Material auf der einen Haus-Textur. tint toent die
+    // Graustufen-Regionen; glow = Emission aus demselben Atlas
+    // (Fenster/Schild), dafuer tint weiss lassen.
+    static Material HouseAtlasMaterial(Color tint, bool glow)
+    {
+        string key = "atlas|" +
+            Mathf.RoundToInt(tint.r * 255f) + "," +
+            Mathf.RoundToInt(tint.g * 255f) + "," +
+            Mathf.RoundToInt(tint.b * 255f) + "|" + (glow ? "glow" : "plain");
         Material mat;
         if (HouseMaterials.TryGetValue(key, out mat) && mat != null) return mat;
-        mat = DungeonCityVisuals.CreateMaterial(tint);
+        mat = DungeonCityVisuals.CreateMaterial(tint, glow);
         if (mat == null) return null;
-        mat.name = "DungeonHouse_" + key;
-        Texture2D tex = SurfaceTexture(kind);
+        mat.name = "DungeonHouseOneTexture_" + key;
+        Texture2D tex = HouseAtlas();
         if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
         if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
-        mat.mainTextureScale = tiling;
+        mat.mainTextureScale = Vector2.one;
+        mat.mainTextureOffset = Vector2.zero;
         if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.08f);
         if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+        if (glow)
+        {
+            if (mat.HasProperty("_EmissionMap"))
+                mat.SetTexture("_EmissionMap", tex);
+            if (mat.HasProperty("_EmissionColor"))
+                mat.SetColor("_EmissionColor", new Color(1.15f, 1.15f, 1.15f));
+            mat.EnableKeyword("_EMISSION");
+        }
         HouseMaterials[key] = mat;
         return mat;
     }
 
-    static GameObject PartSurface(Transform parent, PrimitiveType type, string name,
-        Vector3 pos, Vector3 scale, SurfaceKind kind, Color tint, bool keepCollider,
-        Vector2 tiling)
+    // UVs eines Primitivs auf eine Atlas-Region legen. tiling
+    // wiederholt die Struktur INNERHALB der Region (fract),
+    // kleiner Rand gegen Farbbluten aus Nachbarregionen.
+    static void RemapUvToRegion(GameObject go, HouseRegion region, Vector2 tiling)
+    {
+        var filter = go.GetComponent<MeshFilter>();
+        if (filter == null || filter.sharedMesh == null) return;
+        Mesh mesh = Object.Instantiate(filter.sharedMesh);
+        Vector2[] uv = mesh.uv;
+        float cellU = 0.25f;
+        float ox = (int)region % 4 * cellU;
+        float oy = (int)region / 4 * cellU;
+        float inset = 0.004f;
+        for (int i = 0; i < uv.Length; i++)
+        {
+            float fx = uv[i].x * Mathf.Max(0.05f, tiling.x);
+            float fy = uv[i].y * Mathf.Max(0.05f, tiling.y);
+            fx -= Mathf.Floor(fx);
+            fy -= Mathf.Floor(fy);
+            uv[i] = new Vector2(
+                ox + inset + fx * (cellU - inset * 2f),
+                oy + inset + fy * (cellU - inset * 2f));
+        }
+        mesh.uv = uv;
+        filter.sharedMesh = mesh;
+    }
+
+    static Material SurfaceMaterial(SurfaceKind kind, Color tint, Vector2 tiling)
+    {
+        // Eine Textur fuer alles: nur noch Toenung, kein eigenes
+        // Textur-/Tiling-Material mehr pro Oberflaeche.
+        return HouseAtlasMaterial(tint, false);
+    }
+
+    static GameObject PartAtlas(Transform parent, PrimitiveType type, string name,
+        Vector3 pos, Vector3 scale, HouseRegion region, Color tint,
+        bool keepCollider, Vector2 tiling, bool glow = false)
     {
         var go = GameObject.CreatePrimitive(type);
         go.name = name;
@@ -632,9 +826,19 @@ public static class ReturnalBiome
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
         if (!keepCollider) DungeonCityVisuals.DestroyObject(go.GetComponent<Collider>());
-        Material mat = SurfaceMaterial(kind, tint, tiling);
+        RemapUvToRegion(go, region, tiling);
+        Material mat = HouseAtlasMaterial(tint, glow);
         if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
         return go;
+    }
+
+    static GameObject PartSurface(Transform parent, PrimitiveType type, string name,
+        Vector3 pos, Vector3 scale, SurfaceKind kind, Color tint, bool keepCollider,
+        Vector2 tiling)
+    {
+        // SurfaceKind-Reihenfolge = erste fuenf Atlas-Regionen.
+        return PartAtlas(parent, type, name, pos, scale,
+            (HouseRegion)(int)kind, tint, keepCollider, tiling);
     }
 
     // Hausnummer als kleines Holzschild mit Messing-Zahl.
@@ -983,6 +1187,7 @@ public static class ReturnalBiome
             new Vector3(0.8f, 0.98f, -d * 0.5f - 0.14f),
             new Vector3(0.98f, 1.96f, 0.10f),
             SurfaceKind.Wood, style.door, true, new Vector2(0.8f, 1.6f));
+        RemapUvToRegion(door, HouseRegion.Door, new Vector2(1f, 1f));
         if (ruined) door.transform.localRotation = Quaternion.Euler(0f, 0f, 6f);
         Part(tr, PrimitiveType.Sphere, "TowerDoorKnob",
             new Vector3(0.48f, 0.98f, -d * 0.5f - 0.24f),
@@ -1233,6 +1438,7 @@ public static class ReturnalBiome
             basePos + new Vector3(0f, 1.0f, 0.14f),
             new Vector3(0.96f, 2.0f, 0.10f),
             SurfaceKind.Wood, style.door, true, new Vector2(0.8f, 1.7f));
+        RemapUvToRegion(leaf, HouseRegion.Door, new Vector2(1f, 1f));
         if (ruined) leaf.transform.localRotation = Quaternion.Euler(0f, 0f, 7f);
         foreach (float py in new[] { 0.55f, 1.42f })
             Part(tr, PrimitiveType.Cube, "HouseDoorPanel",
@@ -1284,6 +1490,16 @@ public static class ReturnalBiome
     // Satteldach als Prisma (First entlang x): Schindel-Schraegen
     // plus Holz-Giebel als zweites Submesh, damit das Haus von
     // oben und von unten sofort als Haus liest.
+    static Vector2 AtlasUv(HouseRegion region, float fx, float fy)
+    {
+        float cellU = 0.25f, inset = 0.004f;
+        fx -= Mathf.Floor(fx);
+        fy -= Mathf.Floor(fy);
+        return new Vector2(
+            (int)region % 4 * cellU + inset + fx * (cellU - inset * 2f),
+            (int)region / 4 * cellU + inset + fy * (cellU - inset * 2f));
+    }
+
     static GameObject RoofPrism(Transform parent, string name, Vector3 pos,
         float w, float d, float h, Color color, bool keepCollider)
     {
@@ -1303,14 +1519,31 @@ public static class ReturnalBiome
             new Vector3(-hw, 0f, -hd), new Vector3(hw, 0f, -hd),
             new Vector3(hw, 0f, hd), new Vector3(-hw, 0f, hd),
             new Vector3(-hw, h, 0f), new Vector3(hw, h, 0f),
+            // Giebel/Unterseite mit eigenen Verts (Holz-Region).
+            new Vector3(-hw, 0f, -hd), new Vector3(hw, 0f, -hd),
+            new Vector3(hw, 0f, hd), new Vector3(-hw, 0f, hd),
+            new Vector3(-hw, h, 0f), new Vector3(hw, h, 0f),
         };
         var mesh = new Mesh();
         mesh.name = name;
         mesh.vertices = verts;
+        // UVs direkt in den einen Haus-Atlas: Schraegen zeigen auf
+        // die Schindel-Region (3), Giebel auf Holz (2). Wiederholung
+        // ueber fract-artige Skalierung innerhalb der Region.
         mesh.uv = new[]
         {
-            new Vector2(0f, 0f), new Vector2(w, 0f), new Vector2(w, d),
-            new Vector2(0f, d), new Vector2(0f, d * 0.5f), new Vector2(w, d * 0.5f),
+            AtlasUv(HouseRegion.Shingle, 0f, 0f),
+            AtlasUv(HouseRegion.Shingle, w * 0.55f, 0f),
+            AtlasUv(HouseRegion.Shingle, w * 0.55f, d * 0.55f),
+            AtlasUv(HouseRegion.Shingle, 0f, d * 0.55f),
+            AtlasUv(HouseRegion.Shingle, 0f, d * 0.28f),
+            AtlasUv(HouseRegion.Shingle, w * 0.55f, d * 0.28f),
+            AtlasUv(HouseRegion.Wood, 0f, 0f),
+            AtlasUv(HouseRegion.Wood, w * 0.4f, 0f),
+            AtlasUv(HouseRegion.Wood, w * 0.4f, d * 0.4f),
+            AtlasUv(HouseRegion.Wood, 0f, d * 0.4f),
+            AtlasUv(HouseRegion.Wood, 0f, d * 0.2f),
+            AtlasUv(HouseRegion.Wood, w * 0.4f, d * 0.2f),
         };
         mesh.subMeshCount = 2;
         mesh.SetTriangles(new[]
@@ -1320,18 +1553,18 @@ public static class ReturnalBiome
         }, 0);
         mesh.SetTriangles(new[]
         {
-            0, 3, 4,            // Giebel links
-            1, 5, 2,            // Giebel rechts
-            0, 1, 2, 0, 2, 3,   // Unterseite
+            6, 9, 10,           // Giebel links
+            7, 11, 8,           // Giebel rechts
+            6, 7, 8, 6, 8, 9,   // Unterseite
         }, 1);
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         go.AddComponent<MeshFilter>().sharedMesh = mesh;
         var renderer = go.AddComponent<MeshRenderer>();
-        Material shingle = SurfaceMaterial(SurfaceKind.Shingle, color,
-            new Vector2(0.55f, 0.55f));
-        Material gable = SurfaceMaterial(SurfaceKind.Wood, gableColor,
-            new Vector2(0.8f, 0.8f));
+        // Beide Dach-Materialien teilen sich die eine Haus-Textur,
+        // nur die Toenung unterscheidet Schindeln und Giebel.
+        Material shingle = HouseAtlasMaterial(color, false);
+        Material gable = HouseAtlasMaterial(gableColor, false);
         if (shingle != null && gable != null)
             renderer.sharedMaterials = new[] { shingle, gable };
         if (keepCollider) go.AddComponent<MeshCollider>().sharedMesh = mesh;
@@ -1440,15 +1673,23 @@ public static class ReturnalBiome
         Vector3 framePos = front
             ? new Vector3(pos.x, pos.y, pos.z - 0.03f * Mathf.Sign(pos.z))
             : new Vector3(pos.x - 0.03f * Mathf.Sign(pos.x), pos.y, pos.z);
-        Part(tr, PrimitiveType.Cube, "WindowFrame", framePos, frameScale,
-            new Color(0.72f, 0.66f, 0.54f), false);
-        Part(tr, PrimitiveType.Cube, "Window", pos, scale, c, false, lit);
+        PartAtlas(tr, PrimitiveType.Cube, "WindowFrame", framePos, frameScale,
+            HouseRegion.Trim, new Color(0.72f, 0.66f, 0.54f), false,
+            new Vector2(1f, 1f));
+        // Glas aus derselben einen Textur: warm/dunkel/teal-Region,
+        // leuchtend ueber Emission desselben Atlas.
+        HouseRegion glass = !lit ? HouseRegion.WindowDark
+            : (c.b > 0.6f && c.r < 0.4f) ? HouseRegion.WindowTeal
+            : HouseRegion.WindowWarm;
+        PartAtlas(tr, PrimitiveType.Cube, "Window", pos, scale,
+            glass, Color.white, false, new Vector2(1f, 1f), lit);
         // Fensterbank immer, Laeden/Blumen nur im Haus-Stil.
         Vector3 sillPos = pos + new Vector3(0f, -scale.y * 0.5f - 0.10f, 0f);
-        Part(tr, PrimitiveType.Cube, "WindowSill", sillPos,
+        PartAtlas(tr, PrimitiveType.Cube, "WindowSill", sillPos,
             front ? new Vector3(scale.x + 0.30f, 0.11f, 0.30f)
                   : new Vector3(0.30f, 0.11f, scale.z + 0.30f),
-            new Color(0.58f, 0.55f, 0.50f), false);
+            HouseRegion.Foundation, new Color(0.85f, 0.82f, 0.76f), false,
+            new Vector2(1f, 0.4f));
         if (houseStyle && front)
         {
             Color shutterColor = shutter.a > 0.01f
@@ -1460,7 +1701,8 @@ public static class ReturnalBiome
                     pos + new Vector3(side * (scale.x * 0.5f + 0.24f), 0f,
                         -0.02f * Mathf.Sign(pos.z)),
                     new Vector3(0.34f, scale.y + 0.08f, 0.07f),
-                    SurfaceKind.Wood, shutterColor, false, new Vector2(0.4f, 1f));
+                    SurfaceKind.Wood, shutterColor, false, new Vector2(1f, 1f));
+                RemapUvToRegion(panel, HouseRegion.Shutter, new Vector2(1f, 1f));
                 if (ruined)
                     panel.transform.localRotation = Quaternion.Euler(0f, 0f, side * 10f);
             }

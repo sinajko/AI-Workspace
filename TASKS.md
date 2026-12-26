@@ -189,6 +189,13 @@ Janis: „Mach einfach an dem weiter und guck mal wegen dem Hausdesign nochmal, 
 
 - [ ] Einfach Play drücken (Play baut frisch aus dem Code), durch die West-Stadt laufen und mit dem Auto fahren, dann V für Ego: (1) Code-Häuser, Türme und die 3 Veridian-Häuser wirken wie eine Stadt (Stein/Holz/Putz, Schindeldächer, warme Fenster, Fensterläden/Blumenkästen, Hausnummern, Laternen, Schornsteinrauch)? (2) Vorgärten mit Zaun/Tor vor den Häusern, Tor offen, Zaun fest (nicht durchlaufen/durchfahren), Wege/Brücken/Tor/Spawn/Quest/Auto-Strecke frei? (3) Veridian-Häuser stehen jetzt wirklich da (2 an der Westwand, 1 Südost-Ecke), Front zur Straße, Füße auf dem Boden, nicht im Turm/Weg? (4) Ost-Halle: Ruinen und umgekipptes Gebäude gleiche Bauart wie West, nur kaputt (Trümmer, Brandspuren, kaputte Zäune, Ranken, Leuchtpilze)? (5) Nichts pink, nichts schwebt/sinkt, FPS ok, keine roten Console-Fehler?
 
-## Dungeon City – YouTube-Video (26.12.2026)
+## Nächster Schritt – Returnal-Leveldesign prüfen (26.12.2026, 18:11 Uhr)
 
-- [ ] 2-Minuten-Video ansehen und freigeben: `your_files/dungeon-city-video/dungeon-city-video.mp4` (1920×1080, 2:02 Min.). Stimme, Bilder, Musik prüfen. Upload auf YouTube @Sinajko erst nach Janis' ausdrücklichem Ja. Details: `projects/youtube/dungeon-city-video-2026-12-26.md`.
+Janis: „schau dir auch mal bitte returnal an .. und dann unser level design :) bau das mal schöhn :)" Gebaut, Details in STATUS.md „Dungeon City – Returnal-Leveldesign".
+
+- [ ] Einfach Play drücken: (1) Dunkle Alien-Monolithen mit leuchtenden Kreis-Löchern und Glyphen an Ecken/Rändern, von Spawn/Hauptstraße aus sichtbar, fest (nicht durchlaufen), nichts auf Wegen? (2) Torbogen über der Hauptstraße (West + Ost), Durchfahrt mit Auto frei, Ranken/Glühkugeln hängen darüber? (3) Statuen-Fragment mit leuchtendem Auge + schiefer Mast mit Kabeln? (4) Schwebende Kristalle + Sporen in der Luft, Glyphen-Steine an den Rändern, Leucht-Adern im Boden? (5) West grün-blau wie überwucherte Ruinen, Ost rot wie Wüste (roter Boden/Nebel, Magenta-Licht), Stimmung wechselt beim Durchs-Tor-Laufen? (6) V Ego: sieht es von unten aus wie Returnal? FPS ok, keine roten Console-Fehler?
+
+## Häuser: eine Textur (Janis, 2026-12-26 18:14 Uhr)
+- [x] Code-Häuser West + Ruinen Ost + Türme: EINE prozedurale Atlas-Textur (1024x1024) statt vieler Einzel-Texturen – Putz/Stein/Holz/Schindeln/Ziegel, warmes/dunkles/Teal-Fenster, Tür, Rahmen, Fundament, Fensterladen in einer Textur; Teile zeigen per UV-Remap auf ihre Region, Stilfarbe tönt dieselbe Textur, Fenster-Glow über Emission desselben Atlas.
+- [ ] Janis-Test: Play – Häuser sehen aus wie vorher (Fenster warm leuchtend), Ruinen dunkel, keine pinken Flächen, FPS ok.
+- Hinweis: Veridian-Prefabs behalten ihre Pack-Materialien (ohne Eingriff in Pack-Assets nicht auf eine Textur zu bringen), bleiben farblich angeglichen.
