@@ -1,3 +1,4 @@
+- [ ] Keine fliegenden Objekte pruefen (Janis 27.12. 00:21): Play + Bearbeiten-Ansicht, keine schwebenden Kristalle/Sporen/Gluehwuermchen/Voegel/Staub. Details STATUS.md oben.
 - [ ] Editor-Ansicht = Play-Stand pruefen (Janis 27.12. 00:20 alte Wege in Bearbeiten-Ansicht): Unity-Fenster anklicken, Editor baut Szene selbst neu + speichert, neue saubere Wege auch in Bearbeiten-Ansicht, Janis_Level unveraendert. Details STATUS.md oben.
 - [ ] Wege sauber pruefen (Janis 27.12. 00:18 "die wege sind immernoch kacke"): Play -> START, Wege als sauberer Waldboden in Bodentextur, exakt Zeichnungs-Linien, weiche Kanten, keine Flecken/Stoesse/Baender, komplett frei. Details STATUS.md oben.
 - [ ] NOTFALL "alles weg" (Janis 27.12. 00:16): Play -> START GAME, Ladebalken laeuft durch alle 4 Hallen, Console "Halle fertig" x4 + "Level fertig gebaut", Welt da, Wege frei. Details STATUS.md oben.

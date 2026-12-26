@@ -240,8 +240,8 @@ public static class ReturnalBiome
         }
         FlushGrassBlades(parent);
         // SunRays entfernt (Janis, 26.12. 22:32: „runray").
-        // More glow: drifting fireflies + glowing cracks on the floor.
-        Fireflies(parent, rng);
+        // Fliegende Objekte komplett raus (Janis, 27.12. 00:21):
+        // keine Gluehwuermchen/Sporen/Splitter mehr in der Luft.
         // GlowRunes entfernt (Janis, 26.12. 22:32: „runray").
         // Moos ist in die Boden-Textur eingemalt (Ost-Halle
         // dunkler) – keine flachen Moos-Scheiben mehr.
@@ -3528,42 +3528,6 @@ public static class ReturnalBiome
         if (LandmarkSpotFree(mastSpot, 1.8f))
             AlienMast(t, mastSpot, rng);
 
-        // Schwebende Kristall-Splitter über der Halle (langsam
-        // driftend, kein Collider) + Sporen-Wolken in der Luft.
-        for (int i = 0; i < 8; i++)
-        {
-            Vector3 p = new Vector3(4f + (float)rng.NextDouble() * 49f,
-                3.2f + (float)rng.NextDouble() * 3.2f,
-                4f + (float)rng.NextDouble() * 49f);
-            var shard = Part(t, PrimitiveType.Cube, "FloatingShard", p,
-                new Vector3(0.35f, 1.5f, 0.35f), AlienGlow(), false, true);
-            shard.transform.localRotation = Quaternion.Euler(
-                (float)rng.NextDouble() * 50f - 25f,
-                (float)rng.NextDouble() * 180f,
-                (float)rng.NextDouble() * 50f - 25f);
-            var drift = shard.AddComponent<FireflyDrift>();
-            drift.phase = (float)rng.NextDouble() * 6.28f;
-            drift.speed = 0.12f + (float)rng.NextDouble() * 0.12f;
-        }
-        for (int c = 0; c < 4; c++)
-        {
-            Vector3 center = new Vector3(6f + (float)rng.NextDouble() * 45f,
-                1.2f + (float)rng.NextDouble() * 1.6f,
-                6f + (float)rng.NextDouble() * 45f);
-            for (int i = 0; i < 8; i++)
-            {
-                Vector3 p = center + new Vector3(
-                    (float)rng.NextDouble() * 3f - 1.5f,
-                    (float)rng.NextDouble() * 1.2f - 0.6f,
-                    (float)rng.NextDouble() * 3f - 1.5f);
-                var spore = Part(t, PrimitiveType.Sphere, "Spore", p,
-                    new Vector3(0.09f, 0.09f, 0.09f), AlienGlow(), false, true);
-                var drift = spore.AddComponent<FireflyDrift>();
-                drift.phase = (float)rng.NextDouble() * 6.28f;
-                drift.speed = 0.25f + (float)rng.NextDouble() * 0.3f;
-            }
-        }
-
         // Glyphen-Steine an den Rändern: kleine Steinplatten mit
         // leuchtenden Schrift-Zeilen (eigenes Muster, keine
         // Original-Glyphen), wie Wegweiser einer toten Kultur.
@@ -3803,28 +3767,6 @@ public static class ReturnalBiome
         }
         if (rng.NextDouble() < 0.6f)
             GlowMushroomsAt(t, new Vector3(0.6f, 0f, 0.4f), rng);
-    }
-
-    static void Fireflies(Transform parent, System.Random rng)
-    {
-        // Drifting glow motes in the air, so the whole arena shimmers.
-        for (int i = 0; i < 70; i++)
-        {
-            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 54f,
-                1f + (float)rng.NextDouble() * 2.5f,
-                1f + (float)rng.NextDouble() * 54f);
-            double roll = rng.NextDouble();
-            // West warm (Bernstein/Grün, Stadt), Ost kalt (Cyan/
-            // Türkis, Wildnis) – kein Pink/Lila mehr.
-            Color glow = EastHall
-                ? (roll < 0.5 ? new Color(0.05f, 0.42f, 0.52f) : new Color(0.06f, 0.42f, 0.36f))
-                : (roll < 0.5 ? new Color(0.10f, 0.45f, 0.22f) : new Color(1f, 0.85f, 0.4f));
-            var mote = Part(parent, PrimitiveType.Sphere, "Firefly",
-                p, new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
-            var drift = mote.AddComponent<FireflyDrift>();
-            drift.phase = (float)rng.NextDouble() * 6.28f;
-            drift.speed = 0.3f + (float)rng.NextDouble() * 0.5f;
-        }
     }
 
     static void GlowRunes(Transform parent, System.Random rng)

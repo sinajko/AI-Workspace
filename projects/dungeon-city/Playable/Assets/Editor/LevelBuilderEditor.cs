@@ -444,7 +444,7 @@ public static class LevelBuilderEditor
         // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm,
         // echte Veridian-Häuser in der West-Stadt.
         DungeonAssetProps.PlaceMimicTraps(parent, east);
-        DungeonAssetProps.PlaceBirdFlocks(parent, east);
+        // Keine Vogelschwaerme mehr (Janis, 27.12. 00:21: fliegende Objekte raus).
         DungeonAssetProps.PlaceVeridianHouses(parent, east);
         DungeonAssetProps.PlaceAlienCacti(parent, east, seed);
         DungeonAssetProps.PlaceNewWorldAssets(parent, east, openSouth, seed);

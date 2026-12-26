@@ -1977,47 +1977,12 @@ public static class DungeonAssetProps
 
     // Vogelschwärme (Zacxophone Birds, URP): kreisen über der
     // Halle. Gemessen auf ~7 m Schwarmbreite skaliert.
+    // Vogelschwaerme entfernt (Janis, 27.12. 00:21: fliegende
+    // Objekte komplett raus). No-Op, falls noch referenziert.
     public static void PlaceBirdFlocks(Transform parent, bool east)
     {
-        try
-        {
-            var prefab = LoadPrefab(BirdsPrefab);
-            if (prefab == null) return;
-            var flock = PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
-            if (flock == null) flock = Object.Instantiate(prefab, parent);
-            flock.name = "PackVogelschwarm";
-            flock.transform.localPosition = new Vector3(27f, 16f, 27f);
-            Bounds lb = LocalBounds(parent, flock);
-            float width = Mathf.Max(lb.size.x, lb.size.z);
-            if (width > 0.1f)
-                flock.transform.localScale = Vector3.one * (7f / width);
-            foreach (var col in flock.GetComponentsInChildren<Collider>())
-                DungeonCityVisuals.DestroyObject(col);
-            DungeonMaterialFix.FixUnder(flock);
-            var driver = flock.AddComponent<BirdFlock>();
-            driver.center = new Vector3(27f, 0f, 27f);
-            driver.radius = east ? 20f : 24f;
-            driver.height = east ? 18f : 15f;
-            driver.angularSpeed = east ? -0.045f : 0.055f;
-            driver.phase = east ? 2.1f : 0.4f;
-        }
-        catch { }
     }
 
-    // Echte Häuser (Veridian BuildingBuilder) in der West-Stadt.
-    // Hausdesign-Pass (Janis, 26.12. 17:02 Uhr): Die alten Plätze
-    // (6,44)/(6,16)/(48,44) waren falsch – zwei wurden von der
-    // Weg-Prüfung (IsOnPath mit 4,5 m Margin um die Mitte) still
-    // verworfen, das dritte stand im Turm (51,45). Jetzt drei
-    // echte Straßenplätze, geometrisch gegen Wege/Flüsse/Türme/
-    // Süd-Häuser/Sonderstellen geprüft: zwei an der Westwand
-    // (Front nach Osten zum Weg), eins in der Südost-Ecke (Front
-    // nach Norden). Gemessen auf ~6,4–6,8 m Grundfläche, Bounds-
-    // Mitte exakt auf dem Platz, Füße y=0, Pack-Collider bleiben
-    // (kein zweiter Voll-Box-Collider mehr), Materialien auf den
-    // gemeinsamen Hausstil abgestimmt (warme Fenster, Holz-
-    // schindeln), Vorgarten mit Zaun/Tor/Laterne/Hausnummer wie
-    // bei den Code-Häusern. Nur West-Halle, Ost bleibt Ruinen.
     public static void PlaceVeridianHouses(Transform parent, bool east)
     {
         if (east) return;

@@ -25,7 +25,7 @@ public class DungeonPolish : MonoBehaviour
         instance = go.AddComponent<DungeonPolish>();
         instance.followTarget = player;
         instance.BuildSky();
-        instance.BuildDust();
+        // Keine schwebenden Sporen/Staub mehr (Janis, 27.12. 00:21).
     }
 
     void BuildSky()
@@ -123,43 +123,6 @@ public class DungeonPolish : MonoBehaviour
             if (mat != null) renderer.sharedMaterial = mat;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             ps.Play();
-        }
-        catch { }
-    }
-
-    // Schwebende Sporen/Staub um den Spieler (Returnal-Luft).
-    void BuildDust()
-    {
-        try
-        {
-            var go = new GameObject("AmbientDust");
-            go.transform.SetParent(transform, false);
-            dust = go.AddComponent<ParticleSystem>();
-            var main = dust.main;
-            main.loop = true;
-            main.startLifetime = 6f;
-            main.startSpeed = 0.22f;
-            main.startSize = 0.045f;
-            main.maxParticles = 220;
-            main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(0.08f, 0.40f, 0.44f, 0.35f),
-                new Color(0.16f, 0.52f, 0.36f, 0.45f));
-            main.simulationSpace = ParticleSystemSimulationSpace.World;
-            var emission = dust.emission;
-            emission.rateOverTime = 26f;
-            var shape = dust.shape;
-            shape.shapeType = ParticleSystemShapeType.Box;
-            shape.scale = new Vector3(34f, 7f, 34f);
-            var velocity = dust.velocityOverLifetime;
-            velocity.enabled = true;
-            velocity.x = new ParticleSystem.MinMaxCurve(-0.18f, 0.18f);
-            velocity.y = new ParticleSystem.MinMaxCurve(-0.05f, 0.16f);
-            velocity.z = new ParticleSystem.MinMaxCurve(-0.18f, 0.18f);
-            var renderer = dust.GetComponent<ParticleSystemRenderer>();
-            Material mat = ShotFX.GlowMaterial(Color.white, 1.4f, 0.7f);
-            if (mat != null) renderer.sharedMaterial = mat;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            dust.Play();
         }
         catch { }
     }

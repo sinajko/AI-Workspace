@@ -919,7 +919,7 @@ public class FloorController : MonoBehaviour
         // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm
         // über der Halle, echte Veridian-Häuser in den West-Städten.
         DungeonAssetProps.PlaceMimicTraps(parent, east);
-        DungeonAssetProps.PlaceBirdFlocks(parent, east);
+        // Keine Vogelschwaerme mehr (Janis, 27.12. 00:21: fliegende Objekte raus).
         DungeonAssetProps.PlaceVeridianHouses(parent, east);
         // Zweite Asset-Runde (16:59): Alien-Kakteen-Gruppen.
         DungeonAssetProps.PlaceAlienCacti(parent, east, seed);
@@ -1112,20 +1112,19 @@ public class FloorController : MonoBehaviour
         if (contentRoot == null) return;
         foreach (Transform t in contentRoot.GetComponentsInChildren<Transform>(true))
         {
-            if (t.name == "Firefly" && t.GetComponent<FireflyDrift>() == null)
-            {
-                var drift = t.gameObject.AddComponent<FireflyDrift>();
-                drift.phase = Random.Range(0f, 6.28f);
-                drift.speed = Random.Range(0.3f, 0.8f);
-            }
-            else if (t.name == "SunRay" ||
+            if (t.name == "SunRay" ||
                      t.name == "WorldNorthGateBeamL" ||
                      t.name == "WorldNorthGateBeamR" ||
                      t.name == "StrayPipe" ||
                      t.name == "MossMound" ||
                      t.name == "CliffMoss" ||
                      t.name == "RuinWallMoss" ||
-                     t.name == "ForestPath")
+                     t.name == "ForestPath" ||
+                     t.name == "FloatingShard" ||
+                     t.name == "Spore" ||
+                     t.name == "Firefly" ||
+                     t.name == "PackVogelschwarm" ||
+                     t.name == "AmbientDust")
             {
                 // Strahlen entfernt (Janis, 26.12. 22:33: „sunray ist
                 // ja immernoch da"): Alte SunRay-Sprites und Nord-Tor-

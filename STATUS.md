@@ -1,3 +1,8 @@
+## Dungeon City – Fliegende Objekte komplett raus (27.12.2026, 00:21 Uhr)
+- Janis: "es gibt irgentwie 100000 fliegende objekte entferne diese mal die brauchen wir snih"
+- Entfernt: schwebende Kristall-Splitter (FloatingShard) + Sporen-Wolken je Halle, 70 Gluehwuermchen je Halle, Vogelschwaerme (PlaceBirdFlocks No-Op, Aufrufe raus), schwebende Sporen/Staub um Spieler (AmbientDust). Alte Objekte aus gespeicherter Szene werden beim Play geloescht, Editor-Bau-Version 2026122702 (Szene baut sich selbst neu). Bleibt: Licht, kurze Effekte (Schuesse, Blitze, Feuer), Loot, FloatingText, Mond/Sterne, Regen.
+- Nur statische Checks. Test: Play -> START + Bearbeiten-Ansicht, nichts fliegt/schwebt mehr.
+
 ## Dungeon City – Editor-Ansicht automatisch Play-Stand (27.12.2026, 00:20 Uhr)
 - Janis: "in der bearbeiten ansicht sind die wege noch die alten". Ursache: gespeicherte Szene war alter Bau-Stand, Play baut immer frisch, Editor nicht.
 - Fix: Bau-Version in LevelData (CurrentBuildVersion 2026122701, bei sichtbaren Level-Aenderungen erhoehen). LevelBuilderEditor prueft beim Start/Szenen-Oeffnen/Script-Reload: Szene aelter als Code -> Level automatisch neu bauen + speichern + alle Hallen zeigen, kein Klick noetig. Janis_Level immer unberuehrt, Hand-Aenderungen nur dort sicher.
