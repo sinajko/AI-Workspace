@@ -246,6 +246,15 @@ public static class LevelBuilderEditor
             maxZ += FloorController.HalfWidth;
         }
 
+        // Hoehen-Terrain (Janis, 26.12. 23:00) auch in der
+        // gespeicherten Szene: Boden-Hoehen-Mesh + alles aufs
+        // Gelaende gehoben, je Halle (Verbinder/Torplaetze
+        // haengen unter dem West-Root in Welt-Koordinaten).
+        DungeonHeight.Apply(root.transform);
+        if (eastRoot != null) DungeonHeight.Apply(eastRoot.transform);
+        if (northWestRoot != null) DungeonHeight.Apply(northWestRoot.transform);
+        if (northEastRoot != null) DungeonHeight.Apply(northEastRoot.transform);
+
         // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
         // eingemalt, Janis 26.12.) – Wege beider Hallen und der
         // Verbinder stehen jetzt, die Textur wird mit der Szene

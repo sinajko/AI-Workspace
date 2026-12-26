@@ -168,12 +168,17 @@ public class PlayerController : MonoBehaviour
     void Awake(){ cc = GetComponent<CharacterController>(); }
     void Update(){
         if (DrivableCar.IsDriving) return;
-        // Failsafe (Janis, 26.12. 22:24): Root unter 0,55 m heisst
-        // Fuesse unter -0,45 m, also durch den Boden gefallen
-        // (deckt auch y < -5 ab) - zurueck zum Spawn statt
-        // endlos zu fallen. Nur auf der grossen Ebene; der alte
-        // Zwei-Ebenen-Modus hat legitime Raeume unter y=0.
-        if (FloorController.OneBigLevel && transform.position.y < 0.55f)
+        // Failsafe (Janis, 26.12. 22:24): Root deutlich unter
+        // der Terrainhoehe heisst durch den Boden gefallen -
+        // zurueck zum Spawn statt endlos zu fallen. Hoehen-
+        // Terrain (23:00): Senken bis -0,9 m sind legitim,
+        // darum gegen DungeonHeight pruefen statt fest 0,55.
+        // Nur auf der grossen Ebene; der alte Zwei-Ebenen-
+        // Modus hat legitime Raeume unter y=0.
+        if (FloorController.OneBigLevel &&
+            transform.position.y <
+                DungeonHeight.HeightAtWorld(transform.position.x,
+                    transform.position.z) + 0.55f)
         {
             cc.enabled = false;
             transform.position = SafeSpawn;

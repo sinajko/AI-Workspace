@@ -136,18 +136,27 @@ public class GridPathfinder3D : MonoBehaviour
             {
                 int index = ToIndex(x, z);
                 Vector3 center = CellCenter(x, z, 0f);
-                Vector3 rayStart = center + Vector3.up * groundRayHeight;
+                // Hoehen-Terrain (Janis, 26.12. 23:00): Ray ueber
+                // der Terrainhoehe starten, sonst fehlen Huegel
+                // im Grid (Gegner wuerden dort nicht spawnen/
+                // laufen). Das Terrain-Mesh (DungeonGround) ist
+                // der Boden – nicht die tiefste Flaeche (alte
+                // Logik fuer flachen Boden + Daecher darueber).
+                float terrainY = DungeonHeight.HeightAtWorld(center.x, center.z);
+                float rayHeight = Mathf.Max(groundRayHeight, terrainY + 3f);
+                Vector3 rayStart = center + Vector3.up * rayHeight;
                 int hitCount = Physics.RaycastNonAlloc(
                     rayStart,
                     Vector3.down,
                     GroundHits,
-                    groundRayHeight + groundRayDepth,
+                    rayHeight + groundRayDepth,
                     groundMask,
                     QueryTriggerInteraction.Ignore);
 
                 bool hasGround = false;
                 RaycastHit groundHit = new RaycastHit();
                 float lowestGroundY = float.PositiveInfinity;
+                bool hasTerrain = false;
                 for (int h = 0; h < hitCount; h++)
                 {
                     Collider hitCollider = GroundHits[h].collider;
@@ -155,7 +164,14 @@ public class GridPathfinder3D : MonoBehaviour
                     if (hitCollider.CompareTag("Player")) continue;
                     if (hitCollider.GetComponentInParent<EnemyAI>() != null ||
                         hitCollider.GetComponentInParent<BossController>() != null) continue;
-                    if (GroundHits[h].point.y < lowestGroundY)
+                    if (hitCollider.gameObject.name == "DungeonGround")
+                    {
+                        groundHit = GroundHits[h];
+                        hasGround = true;
+                        hasTerrain = true;
+                        continue;
+                    }
+                    if (!hasTerrain && GroundHits[h].point.y < lowestGroundY)
                     {
                         lowestGroundY = GroundHits[h].point.y;
                         groundHit = GroundHits[h];
@@ -180,6 +196,10 @@ public class GridPathfinder3D : MonoBehaviour
                     {
                         Collider obstacle = ObstacleHits[o];
                         if (obstacle == null || obstacle.CompareTag("Player")) continue;
+                        // Terrain-Mesh ist Boden, kein Hindernis
+                        // (Hang oberhalb der Zelle wuerde sonst
+                        // jede Hangzelle blockieren).
+                        if (obstacle.gameObject.name == "DungeonGround") continue;
                         if (obstacle.GetComponentInParent<Health>() != null) continue;
                         blocked = true;
                         break;
@@ -240,6 +260,18 @@ public class GridPathfinder3D : MonoBehaviour
             {
                 Vector2Int next = current + Directions[d];
                 if (!IsInside(next) || !IsWalkable(next)) continue;
+                // Steigungsgrenze (Hoehen-Terrain): Gegner
+                // klettern keine Klippen, sie routen ueber
+                // Rampen/Wege. Max. Terrain-Steigung ca.
+                // 0,73 m/m, Grenze 0,85 (diagonal 1,2).
+                if (groundHeights != null)
+                {
+                    float dh = Mathf.Abs(
+                        groundHeights[ToIndex(next.x, next.y)] -
+                        groundHeights[ToIndex(current.x, current.y)]);
+                    bool diag = next.x != current.x && next.y != current.y;
+                    if (dh > (diag ? 1.2f : 0.85f)) continue;
+                }
 
                 bool diagonal = next.x != current.x && next.y != current.y;
                 if (diagonal && (!IsWalkable(new Vector2Int(current.x, next.y)) ||
@@ -307,6 +339,18 @@ public class GridPathfinder3D : MonoBehaviour
             {
                 Vector2Int next = current + Directions[d];
                 if (!IsInside(next) || !IsWalkable(next)) continue;
+                // Steigungsgrenze (Hoehen-Terrain): Gegner
+                // klettern keine Klippen, sie routen ueber
+                // Rampen/Wege. Max. Terrain-Steigung ca.
+                // 0,73 m/m, Grenze 0,85 (diagonal 1,2).
+                if (groundHeights != null)
+                {
+                    float dh = Mathf.Abs(
+                        groundHeights[ToIndex(next.x, next.y)] -
+                        groundHeights[ToIndex(current.x, current.y)]);
+                    bool diag = next.x != current.x && next.y != current.y;
+                    if (dh > (diag ? 1.2f : 0.85f)) continue;
+                }
                 bool diagonal = next.x != current.x && next.y != current.y;
                 if (diagonal && (!IsWalkable(new Vector2Int(current.x, next.y)) ||
                                  !IsWalkable(new Vector2Int(next.x, current.y)))) continue;

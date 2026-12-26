@@ -78,7 +78,8 @@ public class BootstrapFull : MonoBehaviour
         hud.floor = floor;
 
         // Quest giver near the safe room + rain and thunderstorm.
-        QuestGiver.Ensure(new Vector3(24f, 0f, 30f));
+        QuestGiver.Ensure(new Vector3(24f,
+            DungeonHeight.HeightAtWorld(24f, 30f), 30f));
         DungeonWeather.Ensure();
         // Visual-Polish (Janis 26.12. 20:20): Himmel (seine
         // Skybox), Mond, Sterne, schwebende Sporen.

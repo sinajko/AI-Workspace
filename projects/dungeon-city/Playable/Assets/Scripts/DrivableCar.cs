@@ -60,7 +60,8 @@ public class DrivableCar : MonoBehaviour
         // Neben der Hauptstrasse beim Spawn, Front Richtung
         // Strassenverlauf (Nordost). Abstand zur Wegmitte
         // ca. 3 m - der Weg bleibt komplett frei.
-        transform.position = new Vector3(5.2f, 0f, 1.8f);
+        transform.position = new Vector3(5.2f,
+            DungeonHeight.HeightAtWorld(5.2f, 1.8f), 1.8f);
         transform.rotation = Quaternion.Euler(0f, 28f, 0f);
 
         Color paint = new Color(0.08f, 0.32f, 0.38f);

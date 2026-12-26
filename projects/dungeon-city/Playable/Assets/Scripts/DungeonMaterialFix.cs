@@ -108,10 +108,25 @@ public static class DungeonMaterialFix
         if (mat.GetTag("RenderPipeline", false, "") == "UniversalPipeline")
             return false;
         if (!shader.isSupported) return true;
-        // Bekannte Built-in-Shader ohne URP-Pass -> umstellen.
-        // Alles andere ist ein unterstützter Custom-Shader eines
-        // Packs und bleibt, wie es ist.
-        return IsBuiltInShader(name);
+        if (IsBuiltInShader(name)) return true;
+        // Janis' Uebersichts-Bild 26.12. 23:05: grosse PINK
+        // Flaechen (Backdrop-Felsen oben links) + pinke Flecken
+        // in der Map, obwohl der Fix lief. Ursache: Custom-/
+        // Shadergraph-Shader neuer Packs (TerrainDemo/Holotna/
+        // Vegetation u. a.) heissen nicht wie Built-in-Shader,
+        // sind "supported", haben aber keinen URP-Pass -> pink.
+        // Darum jetzt: Jeder Shader ohne URP-Tag wird auf URP
+        // Lit umgestellt (Farbe/Textur/Custom-Properties nimmt
+        // Convert mit) – AUSSER echte Vegetations-Shader mit
+        // _TopColor/_BottomColor (Idyllic-Blaetter, die laufen
+        // in URP und wuerden sonst weiss).
+        if (HasVegetationProperties(mat)) return false;
+        string lower = name.ToLowerInvariant();
+        if (lower.Contains("vegetation") || lower.Contains("leaf") ||
+            lower.Contains("leaves") || lower.Contains("grass") ||
+            lower.Contains("wind"))
+            return false;
+        return true;
     }
 
     static bool IsBuiltInShader(string name)

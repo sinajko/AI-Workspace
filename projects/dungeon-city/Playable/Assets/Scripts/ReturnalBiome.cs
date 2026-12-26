@@ -304,7 +304,10 @@ public static class ReturnalBiome
         // Torbogen über der Hauptstraße, Statuen-Fragment,
         // schwebende Kristalle, Sporen in der Luft. Nur
         // Inspiration, keine Original-Assets/Namen.
-        BuildHills(parent, rng);
+        // Deko-Huegel/Plateau (BuildHills) sind raus: Das
+        // Terrain selbst ist jetzt uneben (DungeonHeight,
+        // Janis 26.12. 23:00) – Kugeln auf Huegeln waeren
+        // doppelt und wuerden im Gelaende versinken.
         BuildAlienLandmarks(parent, rng);
         BuildOvergrowth(parent, rng);
     }

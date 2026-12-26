@@ -4,6 +4,12 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Wege-Netz + Pink/Zacken pruefen (26.12.2026, 23:05 Uhr)
+- [ ] Play -> START + Editor-Uebersicht (Alle Hallen zeigen): Wege als Netz wie rote Zeichnung (Querachsen Sued/Nord, Laengsachsen, Diagonalen, D-Schleife Ost je Halle), Pflaster folgt Terrain-Hoehen, Bruecken wo Wege Fluesse kreuzen, Tore offen. NICHTS pink (auch nicht oben links aussen), keine schwarzen Zacken aussen. Terrain-Hoehen wie 23:00-Eintrag. Details STATUS.md oben.
+
+## Naechster Schritt – Hoehen-Terrain pruefen (26.12.2026, 23:00 Uhr)
+- [ ] Play -> START: Terrain nicht mehr eben – vom Spawn Huegel/Senken sichtbar, Hauptstrasse steigt auf ca. 1-1,5 m und faellt zu Bruecken ab. Huegel hochlaufen (Kamera folgt Hoehe), in Senke runter (kein Teleport), Auto Rampen hoch, Gegner laufen Huegel hoch/runter ohne Schweben/Versinken, Loot/Truhen auf Boden, Haeuser/Props nicht schwebend, Tore/Fluesse/Bruecken ok, Console „Hoehen-Terrain aktiv“, FPS/Konsole ok. Details STATUS.md oben.
+
 ## Naechster Schritt – Held Mann mit Ruestung + Selbst-Audit pruefen (26.12.2026, 22:50 Uhr)
 - [ ] Play -> START: Held ist Mann mit Ruestung (Quaternius Warrior, CC0), laeuft/rennt/schlaegt mit eigenen Animationen, Neon-Axt in der Hand statt Schwert, Cyan-Visier, Mantel-Schuerze, dunkler Trailer-Tint. Console „Held als Mann mit Ruestung“. Kein Start-Banner mehr. Wasserfaelle an Nord-Klippen, mehr/groessere Pfuetzen auf Hauptstrasse. V = Ego unveraendert. Details STATUS.md oben.
 

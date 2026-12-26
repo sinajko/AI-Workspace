@@ -296,6 +296,42 @@ public static class ArenaRooms
             segs.Add(new DungeonPaths.Segment(
                 new Vector3(27f, 0f, 22.5f), new Vector3(27f, 0f, 28.5f)));
         }
+        // Wege-NETZ wie Janis' Zeichnung (26.12. 23:05, rote
+        // Linien ueber der Uebersicht): kein einzelner Ring
+        // mehr, sondern Strassennetz je Halle – Sued- und
+        // Nord-Querachse, West-/Mittel-/Ost-Laengsachsen,
+        // Querverbindungen und D-Schleife im Osten. Alle
+        // Segmente laufen ueber DungeonPaths (Pflasterplatten,
+        // Terrain-Lift in DungeonHeight.Apply) und kreuzen
+        // Fluesse nur mit Bruecke (FindCrossings sieht sie,
+        // weil sie vor ReturnalBiome.Water registriert sind).
+        // Tore bleiben offen: Achsen enden an Ring-Knoten
+        // (7/47, 12/42), nichts blockiert Durchgaenge.
+        var net = new[]
+        {
+            // Querachsen Sued/Nord (Bruecken ueber beide Fluesse).
+            new[] { new Vector3(7f, 0f, 12f), new Vector3(47f, 0f, 12f) },
+            new[] { new Vector3(7f, 0f, 42f), new Vector3(47f, 0f, 42f) },
+            // Laengsachsen West/Mitte-West/Ost.
+            new[] { new Vector3(10f, 0f, 12f), new Vector3(10f, 0f, 42f) },
+            new[] { new Vector3(17f, 0f, 12f), new Vector3(17f, 0f, 42f) },
+            new[] { new Vector3(47f, 0f, 12f), new Vector3(47f, 0f, 42f) },
+            // Mittelachse: Avenue -> Suedquerachse und
+            // Markt -> Nordquerachse (Safe Room bleibt frei).
+            new[] { new Vector3(27f, 0f, 12f), new Vector3(27f, 0f, 22.5f) },
+            new[] { new Vector3(27f, 0f, 28.5f), new Vector3(27f, 0f, 42f) },
+            // Diagonalen wie in der Zeichnung (Bloecke teilen).
+            new[] { new Vector3(10f, 0f, 42f), new Vector3(17f, 0f, 27f) },
+            new[] { new Vector3(17f, 0f, 12f), new Vector3(27f, 0f, 22.5f) },
+            new[] { new Vector3(37f, 0f, 42f), new Vector3(47f, 0f, 32f) },
+            // D-Schleife Osten (Zeichnung): Bogen oestlich der
+            // Mittelachse, Bruecke ueber den Ostfluss.
+            new[] { new Vector3(44f, 0f, 27f), new Vector3(48f, 0f, 32f) },
+            new[] { new Vector3(48f, 0f, 32f), new Vector3(48f, 0f, 38f) },
+            new[] { new Vector3(48f, 0f, 38f), new Vector3(44f, 0f, 42f) },
+        };
+        foreach (var s in net)
+            segs.Add(new DungeonPaths.Segment(s[0], s[1]));
         DungeonPaths.EastHallPaths = openWest;
         DungeonPaths.BuildSegmentList(parent, segs);
     }

@@ -671,6 +671,12 @@ public class FloorController : MonoBehaviour
             CaveLevel.Build(contentRoot, floorSeed);
         }
 
+        // Hoehen-Terrain (Janis, 26.12. 23:00: Terrain war
+        // immer noch gleich eben): Boden wird Hoehen-Mesh,
+        // alles Gebaute wird aufs Gelaende gehoben. Vor der
+        // Boden-Textur, damit sie auf dem Gitter landet.
+        DungeonHeight.Apply(contentRoot);
+
         // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
         // eingemalt) – erst jetzt, weil die Weg-Segmente beider
         // Hallen + Verbinder bekannt sein müssen.
@@ -697,6 +703,9 @@ public class FloorController : MonoBehaviour
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
                                      generator.height * generator.tileSize * 0.5f);
+        // Sonderraeume auf Terrainhoehe (Safe Room ist flache
+        // Senke, Boss/Truhe/Stacheln folgen dem Gelaende).
+        center.y = DungeonHeight.HeightAtWorld(center.x, center.z);
         if (floorIndex % 5 == 0)
             specialRooms.BuildBossArena(center);
         else if (floorIndex % 3 == 0)
