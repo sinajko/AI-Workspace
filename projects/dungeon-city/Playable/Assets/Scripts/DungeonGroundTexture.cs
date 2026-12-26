@@ -189,7 +189,7 @@ public static class DungeonGroundTexture
         // Wie viel Wiese an dieser Stelle: Grundwert je Halle,
         // große Flecken über Macro/Medium, Park-Boost, Erde frisst
         // die Wiese an Wegen/Gebäuden weg.
-        float meadow = Mathf.Lerp(0.97f, 0.74f, east)
+        float meadow = Mathf.Lerp(0.72f, 0.62f, east)
                        + (macro - 0.5f) * 0.30f
                        + (medium - 0.5f) * 0.24f
                        + boost * 0.35f;
@@ -198,18 +198,21 @@ public static class DungeonGroundTexture
         // Gras-Farben (dunkel, entsättigt – kein Neon-Grün).
         // Biom 1 einheitlich: Ost bleibt gruen ueberwuchert,
         // nur waermer/trockener - kein roter Wuesten-Boden mehr.
+        // Biom-1-Transformation (Janis 22:18: "immernoch gleich"):
+        // kein helles Wiesen-Gruen mehr, sondern dunkler
+        // ueberwucherter Stein/Moos-Boden wie Overgrown Ruins.
         Color grassDark = Color.Lerp(
-            new Color(0.030f, 0.135f, 0.040f),
-            new Color(0.045f, 0.115f, 0.038f), east);
+            new Color(0.010f, 0.052f, 0.022f),
+            new Color(0.014f, 0.048f, 0.020f), east);
         Color grassMid = Color.Lerp(
-            new Color(0.055f, 0.340f, 0.060f),
-            new Color(0.075f, 0.270f, 0.055f), east);
+            new Color(0.022f, 0.115f, 0.038f),
+            new Color(0.028f, 0.098f, 0.034f), east);
         Color grassLight = Color.Lerp(
-            new Color(0.130f, 0.470f, 0.085f),
-            new Color(0.150f, 0.360f, 0.075f), east);
+            new Color(0.045f, 0.200f, 0.060f),
+            new Color(0.055f, 0.168f, 0.052f), east);
         Color dry = Color.Lerp(
-            new Color(0.235f, 0.300f, 0.095f),
-            new Color(0.260f, 0.230f, 0.085f), east);
+            new Color(0.070f, 0.095f, 0.045f),
+            new Color(0.082f, 0.082f, 0.040f), east);
 
         Color grass = Color.Lerp(grassDark, grassMid,
                                  Mathf.Clamp01(medium * 0.65f + detail * 0.45f));
@@ -223,16 +226,16 @@ public static class DungeonGroundTexture
 
         // Erde / Stadt-Boden.
         Color soilDark = Color.Lerp(
-            new Color(0.085f, 0.062f, 0.042f),
-            new Color(0.100f, 0.068f, 0.042f), east);
+            new Color(0.028f, 0.034f, 0.028f),
+            new Color(0.034f, 0.036f, 0.028f), east);
         Color soilMid = Color.Lerp(
-            new Color(0.170f, 0.118f, 0.070f),
-            new Color(0.215f, 0.135f, 0.072f), east);
+            new Color(0.062f, 0.072f, 0.055f),
+            new Color(0.074f, 0.074f, 0.054f), east);
         Color soil = Color.Lerp(soilDark, soilMid,
                                 Mathf.Clamp01(detail * 0.6f + micro * 0.5f));
         // Steinige Stellen in der Erde.
-        soil = Color.Lerp(soil, new Color(0.150f, 0.145f, 0.128f),
-                          Mathf.Clamp01((detail - 0.66f) * 2.4f) * 0.6f);
+        soil = Color.Lerp(soil, new Color(0.085f, 0.095f, 0.080f),
+                          Mathf.Clamp01((detail - 0.52f) * 2.4f) * 0.75f);
 
         Color col = Color.Lerp(soil, grass, meadow);
 
@@ -261,7 +264,7 @@ public static class DungeonGroundTexture
         {
             float flower = Hash01(Mathf.FloorToInt(x * 17f),
                                   Mathf.FloorToInt(z * 17f), seed + 97);
-            if (flower > 0.992f)
+            if (flower > 0.9985f)
                 col = flower > 0.996f
                     ? new Color(0.75f, 0.72f, 0.55f)
                     : new Color(0.72f, 0.58f, 0.18f);

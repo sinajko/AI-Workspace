@@ -175,16 +175,16 @@ public static class DungeonExternalBuildings
                     c = ruined ? new Color(0.10f, 0.11f, 0.14f)
                                : new Color(0.16f, 0.19f, 0.26f);
                 else if (n.Contains("plaster") || n.Contains("beige"))
-                    c *= ruined ? 0.35f : 0.62f;
+                    c *= ruined ? 0.22f : 0.38f;
                 else if (n.Contains("stone"))
-                    c *= ruined ? 0.45f : 0.75f;
+                    c *= ruined ? 0.30f : 0.48f;
                 else if (n.Contains("wood"))
-                    c *= ruined ? 0.40f : 0.70f;
+                    c *= ruined ? 0.26f : 0.44f;
                 else
-                    c *= ruined ? 0.55f : 0.85f;
+                    c *= ruined ? 0.36f : 0.55f;
                 // Biom-1-Angleich: gruener/gedaempfter, damit
                 // Quaternius/Kenney/Code-Haeuser eine Welt sind.
-                c = new Color(c.r * 0.86f, c.g * 0.98f, c.b * 0.90f, 1f);
+                c = new Color(c.r * 0.72f, c.g * 0.95f, c.b * 0.78f, 1f);
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
                 if (m.HasProperty("_Color")) m.SetColor("_Color", c);
                 mats[i] = m;

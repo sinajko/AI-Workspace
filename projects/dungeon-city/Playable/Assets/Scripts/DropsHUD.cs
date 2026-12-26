@@ -558,9 +558,9 @@ public class DungeonHUD : MonoBehaviour
             GUI.Box(new Rect(bx - 10f, by - 8f, bw + 20f, 84f), GUIContent.none);
             GUI.color = Color.white;
             GUI.Label(new Rect(bx, by, bw, 34f),
-                "MAP DOPPELT SO GROSS!", centerStyle);
+                "BIOM 1: OVERGROWN RUINS", centerStyle);
             GUI.Label(new Rect(bx, by + 38f, bw, 30f),
-                "Neue Nord-Hallen – folge den Leucht-Säulen durchs Nord-Tor (oben)",
+                "Neuer Look aktiv – dunkle Ruinen, Nebel, Teal-Glühen",
                 centerSmallStyle);
         }
 

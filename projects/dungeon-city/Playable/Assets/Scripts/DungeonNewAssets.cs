@@ -714,6 +714,25 @@ public class CyborgRpgIdle : MonoBehaviour
         };
         var skeleton = new List<SkeletonBone>();
         var human = new List<HumanBone>();
+        // Log-Warnung 26.12. 22:18: "Hips bone parent 'root'
+        // must be included in the HumanDescription Skeleton".
+        // Elternkette der Huefte (root) mit ins Skelett nehmen,
+        // sonst schlaegt BuildHumanAvatar fehl/warnt.
+        if (bones.TryGetValue("pelvis", out var pelvisBone))
+        {
+            var chain = new List<Transform>();
+            for (var up = pelvisBone.parent; up != null && up != root; up = up.parent)
+                chain.Add(up);
+            chain.Reverse();
+            foreach (var up in chain)
+                skeleton.Add(new SkeletonBone
+                {
+                    name = up.name,
+                    position = up.localPosition,
+                    rotation = up.localRotation,
+                    scale = up.localScale,
+                });
+        }
         foreach (var pair in map)
         {
             if (!bones.TryGetValue(pair[1], out var bone)) return null;

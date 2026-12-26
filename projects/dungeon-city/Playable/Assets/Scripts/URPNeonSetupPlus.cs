@@ -17,9 +17,9 @@ public class URPNeonSetupPlus : MonoBehaviour
 
     [Header("Color Adjustments")]
     public bool enableColor = true;
-    [Range(-2f, 2f)] public float postExposure = 0.4f;
-    [Range(-100f, 100f)] public float contrast = 10f;
-    public Color colorFilter = new Color(0.95f, 1.0f, 1.1f);
+    [Range(-2f, 2f)] public float postExposure = 0.05f;
+    [Range(-100f, 100f)] public float contrast = 24f;
+    public Color colorFilter = new Color(0.80f, 1.06f, 0.92f); // Biom 1: gruen-teal
 
     void Start(){ try { EnsurePipelineAsset(); SetupURPVolume(); } catch (System.Exception e) { Debug.LogWarning("Dungeon City: URP-Setup fehlgeschlagen (kein Bloom): " + e.Message); } }
 
@@ -119,7 +119,7 @@ public class URPNeonSetupPlus : MonoBehaviour
             SetColor(ca, "colorFilter", colorFilter);
             // Sättigung rauf (Polish 26.12.): Neon-Farben knallen
             // wie im Trailer, ohne dass Schatten absaufen.
-            SetFloat(ca, "saturation", 14f);
+            SetFloat(ca, "saturation", -6f);
         }
         // Tonemapping Neutral (Licht-Pass 26.12.): Lichter und Neon
         // brennen nicht mehr hart auf Weiss aus, Farben bleiben
@@ -138,7 +138,7 @@ public class URPNeonSetupPlus : MonoBehaviour
         // der URP-Version, wird er einfach übersprungen.
         AddEffect(profileType, prof, "Vignette", new System.Collections.Generic.Dictionary<string, float>
         {
-            { "intensity", 0.34f }, { "smoothness", 0.55f }
+            { "intensity", 0.46f }, { "smoothness", 0.55f }
         });
         AddEffect(profileType, prof, "ChromaticAberration", new System.Collections.Generic.Dictionary<string, float>
         {
@@ -174,10 +174,19 @@ public class URPNeonSetupPlus : MonoBehaviour
     // Das Volume blieb leer: kein Bloom, keine Color Adjustments.
     static void AddToProfile(System.Type profileType, object profile, System.Type componentType, object component)
     {
+        // ACHTUNG (Log 26.12. 22:18): VolumeProfile hat ZWEI
+        // generische Add-Methoden: Add<T>(bool) und Add<T>(T).
+        // Die erste gefundene war Add<T>(bool) -> Bloom liess
+        // sich nicht in Boolean umwandeln, das ganze Volume
+        // (Bloom/Farben/Vignette) lief nie. Nur die Methode
+        // nehmen, deren Parameter der generische Typ selbst ist.
         System.Reflection.MethodInfo add = null;
         foreach (var m in profileType.GetMethods())
         {
-            if (m.Name == "Add" && m.IsGenericMethodDefinition) { add = m; break; }
+            if (m.Name != "Add" || !m.IsGenericMethodDefinition) continue;
+            var ps = m.GetParameters();
+            if (ps.Length == 1 && ps[0].ParameterType.IsGenericParameter)
+            { add = m; break; }
         }
         if (add == null) return;
         add.MakeGenericMethod(componentType).Invoke(profile, new object[]{ component });

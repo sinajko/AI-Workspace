@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Biom-1-Transformation sichtbar pruefen (26.12.2026, 22:18 Uhr)
+- [ ] Play -> START: Banner "BIOM 1: OVERGROWN RUINS" muss kommen (Beweis neuer Code). Vom Spawn aus: dunkler Moos/Stein-Boden statt Wiese, dichter gruener Nebel, dunkle Haeuser/Baeume, grosse Ruinenwaende/Monolithen/Torbogen, Teal-Glow + warmes Fensterlicht, Post/Bloom aktiv. Alle 4 Hallen, Wege/Tore frei, FPS/Konsole ok, keine AvatarBuilder-Warnung mehr. Details STATUS.md oben.
+
 ## Naechster Schritt – Biom-1-Design einheitlich pruefen (26.12.2026, 22:14 Uhr)
 - [ ] Play -> START, alle 4 Hallen: eine ueberwucherte Ruinen-Welt wie Returnal Biom 1 (Ruinenwaende mit Kreis-Loechern, Moos, Boden-Nebel, Teal-Glow dosiert, warmes Fenster-/Laternenlicht), Ost nur waermer statt rot/Magenta, nichts pink/hellblau, Wege/Tore/Fluesse frei, FPS/Konsole ok. Details STATUS.md oben.
 

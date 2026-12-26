@@ -493,7 +493,7 @@ public static class ReturnalBiome
                     shutter = new Color(0.42f, 0.14f, 0.12f),
                     door = new Color(0.48f, 0.16f, 0.12f),
                     roof = new Color(0.30f, 0.19f, 0.12f),
-                    sign = new Color(0.35f, 1f, 0.45f) };
+                    sign = new Color(0.10f, 0.52f, 0.46f) };
                 break;
             case 2:
                 st = new HouseStyle { facadeKind = SurfaceKind.Plaster,
@@ -535,9 +535,9 @@ public static class ReturnalBiome
         // Trailer-Look (Janis, 26.12. 21:30 Uhr): Nachtstadt wie
         // im Video – dunkle Stein-/Fachwerkhaeuser, dunkle
         // Schieferdaecher, keine hellen Pastellfassaden.
-        st.facade = Darken(st.facade, 0.58f);
-        st.trim = Darken(st.trim, 0.62f);
-        st.roof = new Color(0.13f, 0.15f, 0.20f);
+        st.facade = Darken(st.facade, 0.30f); // Biom 1: dunkler Stein
+        st.trim = Darken(st.trim, 0.36f);
+        st.roof = new Color(0.045f, 0.085f, 0.070f); // moosiger Schiefer
         if (ruined)
         {
             st.facade = Darken(st.facade, 0.48f);
@@ -1847,7 +1847,7 @@ public static class ReturnalBiome
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = BiomeMoodZone.WestFog;
-        RenderSettings.fogDensity = 0.0135f;
+        RenderSettings.fogDensity = 0.020f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         if (GameObject.Find("BiomeMoodZone") == null)
         {
@@ -1860,9 +1860,9 @@ public static class ReturnalBiome
         // das Licht kommt jetzt gleichmäßig von Sonne + Ambient
         // (beide etwas angehoben, damit es gleich hell bleibt).
         RenderSettings.ambientSkyColor = BiomeMoodZone.WestSky;
-        RenderSettings.ambientEquatorColor = new Color(0.16f, 0.20f, 0.19f);
-        RenderSettings.ambientGroundColor = new Color(0.07f, 0.09f, 0.07f);
-        RenderSettings.ambientIntensity = 1f;
+        RenderSettings.ambientEquatorColor = new Color(0.07f, 0.13f, 0.11f);
+        RenderSettings.ambientGroundColor = new Color(0.025f, 0.045f, 0.035f);
+        RenderSettings.ambientIntensity = 0.85f;
 
         // Sonne von oben: vorhandene „Sun" aus der Szene nehmen
         // oder anlegen, damit es immer ein Hauptlicht gibt.
@@ -1873,7 +1873,7 @@ public static class ReturnalBiome
         sunLight.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
         sunLight.color = BiomeMoodZone.WestSun;
-        sunLight.intensity = 1.30f;
+        sunLight.intensity = 0.82f;
         sunLight.shadows = LightShadows.Soft;
         sunLight.shadowStrength = 0.55f;
         sunLight.shadowBias = 0.05f;
@@ -3186,7 +3186,7 @@ public static class ReturnalBiome
         int placed = 0;
         foreach (var spot in candidates)
         {
-            if (placed >= 6) break;
+            if (placed >= 10) break;
             if (!LandmarkSpotFree(spot, 2.6f)) continue;
             if (!IsPlotFree(spot, 2.4f, 1.0f)) continue;
             float rotY = Mathf.Atan2(28f - spot.x, 28f - spot.z) * Mathf.Rad2Deg
@@ -3202,13 +3202,13 @@ public static class ReturnalBiome
         Material fogMat = FogBankMaterial();
         if (fogMat != null)
         {
-            for (int i = 0; i < 18; i++)
+            for (int i = 0; i < 34; i++)
             {
-                Vector3 p = new Vector3(3f + (float)rng.NextDouble() * 51f, 0.38f,
+                Vector3 p = new Vector3(3f + (float)rng.NextDouble() * 51f, 0.55f,
                                         3f + (float)rng.NextDouble() * 51f);
                 if (NearSpecial(p)) continue;
                 var bank = Part(t, PrimitiveType.Sphere, "GroundFogBank", p,
-                    new Vector3(6f + (float)rng.NextDouble() * 6f, 0.75f,
+                    new Vector3(9f + (float)rng.NextDouble() * 8f, 1.15f,
                                 3f + (float)rng.NextDouble() * 3f),
                     Color.white, false, true);
                 bank.GetComponent<Renderer>().material = fogMat;
@@ -3223,13 +3223,13 @@ public static class ReturnalBiome
         // der gruene Teppich, der in Biom 1 alles verbindet.
         Color mossDark = new Color(0.020f, 0.115f, 0.045f);
         Color mossLight = new Color(0.045f, 0.210f, 0.075f);
-        for (int i = 0; i < 36; i++)
+        for (int i = 0; i < 80; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f,
                                     2f + (float)rng.NextDouble() * 53f);
             if (NearSpecial(p) || NearRiver(p, 0.6f) ||
                 DungeonPaths.IsOnPath(p, 0.9f)) continue;
-            float ms = 0.7f + (float)rng.NextDouble() * 1.1f;
+            float ms = 1.1f + (float)rng.NextDouble() * 1.8f;
             var mound = Part(t, PrimitiveType.Sphere, "MossMound",
                 p + new Vector3(0f, 0.10f * ms, 0f),
                 new Vector3(ms, 0.34f * ms, ms * 0.85f),
@@ -3239,7 +3239,7 @@ public static class ReturnalBiome
             if (i % 3 == 0) Mushroom(t, p + new Vector3(0.5f, 0f, 0.3f), rng);
         }
         // Kleine Teal-Glow-Spitzen im Gras (dosiert).
-        for (int i = 0; i < 20; i++)
+        for (int i = 0; i < 48; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f,
                                     2f + (float)rng.NextDouble() * 53f);
@@ -3264,8 +3264,8 @@ public static class ReturnalBiome
         Transform t = g.transform;
         Color stone = AlienStone();
         Color glow = AlienGlow();
-        float w = 4.2f + (float)rng.NextDouble() * 1.4f;
-        float h = 2.6f + (float)rng.NextDouble() * 1.6f;
+        float w = 6.5f + (float)rng.NextDouble() * 2.5f;
+        float h = 4.2f + (float)rng.NextDouble() * 2.4f;
 
         Part(t, PrimitiveType.Cube, "RuinWallBase", new Vector3(0f, 0.25f, 0f),
             new Vector3(w + 0.5f, 0.5f, 1.3f), stone, true);
@@ -3310,8 +3310,8 @@ public static class ReturnalBiome
     static Material FogBankMaterial()
     {
         if (fogBankMat != null) return fogBankMat;
-        Color c = EastHall ? new Color(0.30f, 0.36f, 0.32f, 0.13f)
-                           : new Color(0.26f, 0.38f, 0.38f, 0.13f);
+        Color c = EastHall ? new Color(0.22f, 0.34f, 0.28f, 0.24f)
+                           : new Color(0.18f, 0.36f, 0.32f, 0.24f);
         var m = DungeonCityVisuals.CreateMaterial(c, true);
         if (m == null) return null;
         // URP Unlit transparent schalten (Built-in-Fallback inklusive).
@@ -3365,7 +3365,7 @@ public static class ReturnalBiome
         {
             if (!LandmarkSpotFree(s, 2.0f)) continue;
             float rotY = Mathf.Atan2(28f - s.x, 28f - s.z) * Mathf.Rad2Deg;
-            float h = 7f + (float)rng.NextDouble() * 3f;
+            float h = 10f + (float)rng.NextDouble() * 4f;
             AlienMonolith(t, s, rotY, h, rng);
         }
 
@@ -3374,6 +3374,7 @@ public static class ReturnalBiome
         // darüber, Ranken und Glühkugeln hängen herunter.
         // Durchfahrt bleibt komplett frei (Auto + Gegner).
         AlienArch(t, EastHall ? 30f : 23f, rng);
+        AlienArch(t, EastHall ? 46f : 9f, rng); // Biom-1-Vista nahe Spawn
 
         // Statuen-Fragment: gebrochene Säule mit Kopf, halb im
         // Boden versunken, ein leuchtendes Auge.
@@ -4493,12 +4494,12 @@ public class RiverSparkle : MonoBehaviour
 // Spieler steht. Ego-Modus behält seinen dünneren Nebel.
 public class BiomeMoodZone : MonoBehaviour
 {
-    public static readonly Color WestFog = new Color(0.020f, 0.050f, 0.045f);
-    public static readonly Color EastFog = new Color(0.045f, 0.052f, 0.042f);
-    public static readonly Color WestSky = new Color(0.24f, 0.34f, 0.36f);
-    public static readonly Color EastSky = new Color(0.30f, 0.33f, 0.31f);
-    public static readonly Color WestSun = new Color(0.90f, 1f, 0.94f);
-    public static readonly Color EastSun = new Color(0.98f, 0.90f, 0.80f);
+    public static readonly Color WestFog = new Color(0.012f, 0.045f, 0.038f);
+    public static readonly Color EastFog = new Color(0.020f, 0.048f, 0.036f);
+    public static readonly Color WestSky = new Color(0.10f, 0.20f, 0.19f);
+    public static readonly Color EastSky = new Color(0.13f, 0.20f, 0.17f);
+    public static readonly Color WestSun = new Color(0.62f, 0.92f, 0.78f);
+    public static readonly Color EastSun = new Color(0.78f, 0.90f, 0.72f);
 
     Transform player;
     Light sun;
@@ -4533,18 +4534,18 @@ public class BiomeMoodZone : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = Color.Lerp(WestFog, EastFog, blend);
-        float density = Mathf.Lerp(0.0135f, 0.0128f, blend);
+        float density = Mathf.Lerp(0.020f, 0.019f, blend);
         if (FirstPersonMode.IsActive) density = Mathf.Min(density, 0.0075f);
         RenderSettings.fogDensity = density;
         RenderSettings.ambientSkyColor = Color.Lerp(WestSky, EastSky, blend);
         RenderSettings.ambientEquatorColor = Color.Lerp(
-            new Color(0.16f, 0.20f, 0.19f), new Color(0.19f, 0.20f, 0.17f), blend);
+            new Color(0.07f, 0.13f, 0.11f), new Color(0.09f, 0.13f, 0.10f), blend);
         RenderSettings.ambientGroundColor = Color.Lerp(
-            new Color(0.07f, 0.09f, 0.07f), new Color(0.09f, 0.09f, 0.07f), blend);
+            new Color(0.025f, 0.045f, 0.035f), new Color(0.035f, 0.045f, 0.032f), blend);
         if (sun != null)
         {
             sun.color = Color.Lerp(WestSun, EastSun, blend);
-            sun.intensity = Mathf.Lerp(1.30f, 1.22f, blend);
+            sun.intensity = Mathf.Lerp(0.82f, 0.78f, blend);
         }
     }
 }

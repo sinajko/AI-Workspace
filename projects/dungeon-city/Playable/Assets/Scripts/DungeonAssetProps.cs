@@ -300,9 +300,9 @@ public static class DungeonAssetProps
                 // die endlich wieder grün sind") – dunkles
                 // Dungeon-Grün, aber nicht fast schwarz, nicht
                 // gelb, nicht giftgrün.
-                clone.SetColor("_TopColor", new Color(0.055f, 0.26f, 0.085f));
+                clone.SetColor("_TopColor", new Color(0.018f, 0.115f, 0.040f));
                 if (clone.HasProperty("_BottomColor"))
-                    clone.SetColor("_BottomColor", new Color(0.030f, 0.15f, 0.055f));
+                    clone.SetColor("_BottomColor", new Color(0.012f, 0.070f, 0.028f));
                 // Falls der Shader zusätzlich _Color/_BaseColor
                 // multipliziert: Weiß dort würde die Blätter
                 // aufhellen/auswaschen – auf Grün setzen.
