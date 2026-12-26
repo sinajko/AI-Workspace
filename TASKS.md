@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Echte Gebaeude-Modelle pruefen (26.12.2026, 21:32 Uhr)
+- [ ] Play -> START: Sued-Haeuser + Turm-Plaetze sind echte Quaternius-Modelle (CC0), Fenster warm, Ost dunkle Ruinen, Kenney-Laternen/Banner dran, nichts pink, Wege/Tore frei. Details STATUS.md oben.
+
 ## Die eine Aufgabe – Dungeon City in Unity testen
 
 - [x] `projects/dungeon-city/Playable/` auf dem Windows-PC in Unity 2022.3.20f1 öffnen, kompilieren und im Play Mode testen. Play-Test am 25.12.2026 bestanden ("Es funktioniert", kein Fehler in der Console).

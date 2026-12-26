@@ -326,15 +326,32 @@ public static class ReturnalBiome
         // Kaputte Gebäude in der Ost-Halle (Janis, 26.12.): ein
         // paar Türme sind eingestürzt/schief, Fenster dunkel,
         // Trümmer am Fuß. West bleibt die bewohnte Stadt.
+        // Echte Gebaeude-Modelle (Quaternius CC0, Janis 21:32):
+        // jeder zweite Turm-Platz bekommt ein echtes Modell
+        // (Bell_Tower/Mill/Inn/...), Front zur Hallenmitte.
+        // Fehlen die Assets, bleibt der Code-Turm.
+        int extIdx = 0;
         for (int i = 0; i < 6; i++)
-            Tower(parent, new Vector3(6f + i * 9f, 0f, 51f), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)],
-                east && (i == 1 || i == 4));
+        {
+            var tp = new Vector3(6f + i * 9f, 0f, 51f);
+            bool ruinedT = east && (i == 1 || i == 4);
+            if (i % 2 == 0 && DungeonExternalBuildings.TryPlace(parent,
+                    DungeonExternalBuildings.TowerHouses[extIdx++ % DungeonExternalBuildings.TowerHouses.Length],
+                    tp, 180f, 8.5f, 8f, ruinedT, rng)) continue;
+            Tower(parent, tp, 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedT);
+        }
         foreach (float z in new float[] { 8f, 17f, 36f, 45f })
         {
-            Tower(parent, new Vector3(51f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)],
-                east && z == 36f);
-            Tower(parent, new Vector3(6f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)],
-                east && z == 17f);
+            bool ruinedE = east && z == 36f;
+            if (!DungeonExternalBuildings.TryPlace(parent,
+                    DungeonExternalBuildings.TowerHouses[extIdx++ % DungeonExternalBuildings.TowerHouses.Length],
+                    new Vector3(51f, 0f, z), -90f, 8f, 8f, ruinedE, rng))
+                Tower(parent, new Vector3(51f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedE);
+            bool ruinedW = east && z == 17f;
+            if (!DungeonExternalBuildings.TryPlace(parent,
+                    DungeonExternalBuildings.TowerHouses[extIdx++ % DungeonExternalBuildings.TowerHouses.Length],
+                    new Vector3(6f, 0f, z), 90f, 8f, 8f, ruinedW, rng))
+                Tower(parent, new Vector3(6f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedW);
         }
         // South edge: low houses only. The camera looks from the
         // south, so tall towers there would hide the player. Die
@@ -344,11 +361,14 @@ public static class ReturnalBiome
         // Drehung mehr). Ost-Halle: kaputt, bei x=36 liegt ein
         // Gebäude richtig umgekippt auf der Seite. West-Halle:
         // bewohnt, nur x=45 ist eine Ruine (vereinzelt kaputt).
+        int southIdx = 0;
         foreach (float x in new float[] { 8.3f, 18f, 36f, 45.7f })
         {
             if (east && x == 36f)
                 ToppledHouse(parent, new Vector3(x, 0f, 2f), rng);
-            else
+            else if (!DungeonExternalBuildings.TryPlace(parent,
+                    DungeonExternalBuildings.SouthHouses[southIdx++ % DungeonExternalBuildings.SouthHouses.Length],
+                    new Vector3(x, 0f, 2f), 0f, 6.2f, 7.6f, east || x > 45f, rng))
                 MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng,
                     east || x > 45f, 0f);
         }

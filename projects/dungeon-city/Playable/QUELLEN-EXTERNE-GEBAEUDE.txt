@@ -1,0 +1,35 @@
+Externe Gebaeude-Assets – Quellen und Lizenzen
+==============================================
+Stand: 26.12.2026, besorgt auf Janis' Wunsch („besorge sie
+sir im internet"). Nur kostenlose Assets mit klarer Lizenz.
+
+1. Quaternius – „LowPoly Medieval Village Pack"
+   - Modelle: House_1, House_2, House_3, House_4, Inn,
+     Blacksmith, Bell_Tower, Mill, Sawmill, Stable (FBX)
+   - Quelle: https://opengameart.org/content/lowpoly-medieval-village-pack
+     (Original: https://quaternius.com/packs/medievalvillage.html)
+   - Lizenz: CC0 1.0 Universal (Public Domain)
+     https://creativecommons.org/publicdomain/zero/1.0/
+   - Frei fuer persoenliche und kommerzielle Spiele, keine
+     Namensnennung noetig (Credit an Quaternius ist nett).
+
+2. Kenney – „Fantasy Town Kit 2.0"
+   - Modelle: chimney, lantern, banner-red, banner-green,
+     wall-broken, fence-broken, cart, pillar-stone (FBX)
+     + Textures/colormap.png
+   - Quelle: https://opengameart.org/content/fantasy-town-kit
+     (Original: https://kenney.nl/assets/fantasy-town-kit)
+   - Lizenz: CC0 1.0 Universal (Public Domain)
+     https://creativecommons.org/publicdomain/zero/1.0/
+   - Frei fuer persoenliche und kommerzielle Spiele, keine
+     Namensnennung noetig (Credit an Kenney ist nett).
+
+Ablage auf Janis' PC:
+Assets/Resources/ExternalBuildings/Quaternius/*.fbx
+Assets/Resources/ExternalBuildings/Kenney/*.fbx
+Assets/Resources/ExternalBuildings/Kenney/Textures/colormap.png
+
+Die Binaer-Assets liegen NICHT im GitHub-Repo (nur Code +
+diese Notiz), damit das Repo schlank bleibt. Einbau-Code:
+Assets/Scripts/DungeonExternalBuildings.cs – fehlen die
+Assets, baut das Spiel automatisch die Code-Haeuser.
