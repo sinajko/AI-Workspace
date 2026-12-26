@@ -257,3 +257,9 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 ## Axt neu – klassische Streitaxt (Janis, 2026-12-26 20:43 Uhr)
 - [x] Sichel-Doppelklinge/Orbit-Splitter verworfen („sieht nichma aus wie ne axt"). DungeonAxe.cs neu: Holzstiel + Lederwicklung, eine große breite Klinge mit geschwungener Schneide (extrudiertes Profil), Hammer-Rückseite, Auge + Keil, Neon nur Akzent (Cyan-Schneide, Pink-Linie in der Klinge, kleiner Kern im Kopf), Trail dezent, Partikel sparsam. Held/Ego/Loot gleicher Bau, Animation/Balance unverändert.
 - [ ] Janis-Test: Play → START, schlagen (Top-Down), V Ego und schlagen – sieht jetzt aus wie eine Axt?
+
+## Nächster Schritt – Wege geiler + alle Häuser im Play Mode prüfen (26.12.2026, 21:23 Uhr)
+
+Janis: „bau die wege geiler .. und denk an die häuser alle.." Details in STATUS.md „Dungeon City – Wege geiler + alle Häuser (26.12.2026)".
+
+- [ ] Play → START (kein Level-Neubau nötig): (1) Hauptstraße abfahren – leuchtende Runen-Linien am Rand (Cyan West, Magenta Ost), Fugen, Pfützen mit Glanz, Kanaldeckel? (2) Nebenwege/Verbinder/Tor-Plätze gleicher Look, alles befahrbar, nichts steht im Weg? (3) Häuser in allen 4 Hallen: Neon-Traufkante, Türlaternen, Steinplatten zur Tür, Moos-Sockel, Hängekörbe – auch Veridian + Holzhütte, Ruinen dunkel/kaputt aber lesbar? (4) Nichts pink, keine schwebenden Teile, FPS/Konsole ok?

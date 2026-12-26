@@ -43,6 +43,9 @@ public static class DungeonPaths
     // Hauptstraße: sichtbar breiter als die Nebenwege (2,4 m),
     // damit man sie als durchgehende Hauptroute erkennt.
     public const float MainRoadWidth = 3.4f;
+    // Ost-Halle (Crimson): Runen-Linien Magenta statt Cyan.
+    // ArenaRooms.Build setzt das vor dem Wegbau.
+    public static bool EastHallPaths;
 
     public struct Segment
     {
@@ -192,6 +195,7 @@ public static class DungeonPaths
         // bisherige Plane-Streifen (siehe unten).
         if (DungeonAssetProps.TryBuildPath(parent, a, b, mid, rot, dir, perp, len, width, curbMat))
         {
+            BuildPathPolish(parent, a, b, mid, rot, dir, perp, len, width);
             Segments.Add(new Segment(a, b, width));
             return;
         }
@@ -217,6 +221,7 @@ public static class DungeonPaths
         }
 
         BuildCodeCurbs(parent, mid, rot, perp, len, width, curbMat);
+        BuildPathPolish(parent, a, b, mid, rot, dir, perp, len, width);
 
         Segments.Add(new Segment(a, b, width));
     }
@@ -238,5 +243,99 @@ public static class DungeonPaths
             curb.transform.localScale = new Vector3(0.25f, 0.16f, len);
             if (curbMat != null) curb.GetComponent<Renderer>().material = curbMat;
         }
+    }
+
+    // Wege geiler (Janis, 26.12. 21:23): Trailer-Details auf jedem
+    // Segment, egal ob Pack-Platten oder Plane-Fallback – leuchtende
+    // Runen-Linien am Rand (Cyan West, Magenta Ost/Crimson) mit
+    // Runen-Strichen, dunkle Fugen quer alle ~3 m (Platten-Gefuehl),
+    // Pfützen mit Glanz und auf der Hauptstraße Kanaldeckel.
+    // Alles flach ohne Collider: befahrbar, Pfadfinder merkt nichts,
+    // keine Deko steht im Weg. Materialien werden gecacht.
+    static Material runeCyanMat, runeMagentaMat, jointMat, puddleMat, manholeMat;
+    static Material PolishMat(ref Material cache, Color color, bool unlit, float smoothness)
+    {
+        if (cache != null) return cache;
+        cache = DungeonCityVisuals.CreateMaterial(color, unlit);
+        if (cache != null && cache.HasProperty("_Smoothness"))
+            cache.SetFloat("_Smoothness", smoothness);
+        if (cache != null && cache.HasProperty("_Metallic"))
+            cache.SetFloat("_Metallic", smoothness > 0.6f ? 0.55f : 0.05f);
+        return cache;
+    }
+
+    static void FlatPart(Transform parent, PrimitiveType type, string name,
+        Vector3 pos, Quaternion rot, Vector3 scale, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        DungeonCityVisuals.DestroyObject(go.GetComponent<Collider>());
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localRotation = rot;
+        go.transform.localScale = scale;
+        if (mat != null) go.GetComponent<Renderer>().material = mat;
+        var r = go.GetComponent<Renderer>();
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = true;
+    }
+
+    static void BuildPathPolish(Transform parent, Vector3 a, Vector3 b,
+        Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp,
+        float len, float width)
+    {
+        bool east = EastHallPaths || mid.x >= 60f;
+        bool main = width > PathWidth + 0.1f;
+        Material rune = east
+            ? PolishMat(ref runeMagentaMat, new Color(1.6f, 0.25f, 1.3f), true, 0.2f)
+            : PolishMat(ref runeCyanMat, new Color(0.2f, 1.5f, 1.7f), true, 0.2f);
+        Material joint = PolishMat(ref jointMat, new Color(0.07f, 0.07f, 0.08f), false, 0.25f);
+        Material puddle = PolishMat(ref puddleMat, new Color(0.05f, 0.10f, 0.16f), false, 0.95f);
+        Material manhole = PolishMat(ref manholeMat, new Color(0.16f, 0.16f, 0.18f), false, 0.7f);
+
+        // Runen-Linien knapp innerhalb der Bordsteine.
+        float inset = width * 0.5f - 0.20f;
+        for (int side = -1; side <= 1; side += 2)
+            FlatPart(parent, PrimitiveType.Cube, "PathRuneLine",
+                mid + perp * (side * inset) + new Vector3(0f, 0.055f, 0f),
+                rot, new Vector3(0.07f, 0.025f, Mathf.Max(0.4f, len - 0.25f)), rune);
+
+        var rng = new System.Random((int)(a.x * 977f + a.z * 131f + b.x * 17f + b.z * 7f));
+        // Runen-Striche + Fugen entlang des Segments.
+        for (float d = 1.6f; d < len - 0.6f; d += 3.1f)
+        {
+            Vector3 p = a + dir * d;
+            p.y = 0.045f;
+            FlatPart(parent, PrimitiveType.Cube, "PathJoint", p, rot,
+                new Vector3(width - 0.30f, 0.018f, 0.09f), joint);
+            int side = rng.NextDouble() < 0.5 ? -1 : 1;
+            FlatPart(parent, PrimitiveType.Cube, "PathRuneTick",
+                p + perp * (side * inset) + new Vector3(0f, 0.012f, 0f), rot,
+                new Vector3(0.30f, 0.025f, 0.08f), rune);
+        }
+        // Pfützen: flache glänzende Scheiben, versetzt zur Mitte.
+        int puddles = Mathf.Clamp((int)(len / 11f), 0, 4);
+        for (int i = 0; i < puddles; i++)
+        {
+            float d = (float)(0.15 + 0.7 * rng.NextDouble()) * len;
+            float off = (float)(rng.NextDouble() - 0.5) * (width - 1.1f);
+            Vector3 p = a + dir * d + perp * off;
+            p.y = 0.05f;
+            float r = 0.45f + (float)rng.NextDouble() * 0.45f;
+            FlatPart(parent, PrimitiveType.Cylinder, "PathPuddle", p, rot,
+                new Vector3(r * 2f, 0.016f, r * 1.35f), puddle);
+        }
+        // Kanaldeckel nur auf der Hauptstraße.
+        if (main)
+            for (float d = 6f; d < len - 2f; d += 14f)
+            {
+                Vector3 p = a + dir * d + perp * ((rng.NextDouble() < 0.5 ? -1f : 1f) * width * 0.22f);
+                p.y = 0.05f;
+                FlatPart(parent, PrimitiveType.Cylinder, "PathManhole", p, rot,
+                    new Vector3(0.68f, 0.03f, 0.68f), manhole);
+                FlatPart(parent, PrimitiveType.Cylinder, "PathManholeRing",
+                    p + new Vector3(0f, 0.012f, 0f), rot,
+                    new Vector3(0.44f, 0.03f, 0.44f), joint);
+            }
     }
 }

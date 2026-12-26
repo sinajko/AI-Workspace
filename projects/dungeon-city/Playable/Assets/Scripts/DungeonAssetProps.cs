@@ -1695,9 +1695,62 @@ public static class DungeonAssetProps
                 ReturnalBiome.BuildFrontGarden(parent, frontCenter, front,
                     halfWidth + 0.25f, i == 2 ? 1.25f : 1.55f, 0f,
                     false, numbers[i], rng);
+                PackHousePolish(parent, frontCenter, front);
             }
             catch { }
         }
+    }
+
+
+    // Alle Häuser geiler (Janis, 26.12. 21:23): Finish-Pass auch
+    // für Pack-Häuser (Veridian, Holzhütte) – warme Türlaternen,
+    // Steinplatten zur Tür, Hängekörbe. Keine Collider, keine
+    // echten Lichter, Front bleibt zur Straße.
+    static void PackHousePolish(Transform parent, Vector3 frontCenter, Vector3 front)
+    {
+        try
+        {
+            Vector3 right = Vector3.Cross(Vector3.up, front).normalized;
+            float rotY = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
+            Material lantern = DungeonCityVisuals.CreateMaterial(
+                new Color(1f, 0.72f, 0.32f), true);
+            Material stone = DungeonCityVisuals.CreateMaterial(
+                new Color(0.55f, 0.53f, 0.48f));
+            Material leaf = DungeonCityVisuals.CreateMaterial(
+                new Color(0.10f, 0.30f, 0.14f));
+            foreach (float sx in new[] { -1.05f, 1.05f })
+            {
+                var lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                lamp.name = "PackHouseLantern";
+                DungeonCityVisuals.DestroyObject(lamp.GetComponent<Collider>());
+                lamp.transform.SetParent(parent, false);
+                lamp.transform.localPosition = frontCenter + right * sx
+                    + front * 0.42f + new Vector3(0f, 2.22f, 0f);
+                lamp.transform.localScale = new Vector3(0.24f, 0.30f, 0.24f);
+                if (lantern != null) lamp.GetComponent<Renderer>().material = lantern;
+                var basket = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                basket.name = "PackHouseBasket";
+                DungeonCityVisuals.DestroyObject(basket.GetComponent<Collider>());
+                basket.transform.SetParent(parent, false);
+                basket.transform.localPosition = frontCenter + right * (sx * 2.2f)
+                    + front * 0.34f + new Vector3(0f, 2.85f, 0f);
+                basket.transform.localScale = new Vector3(0.42f, 0.34f, 0.42f);
+                if (leaf != null) basket.GetComponent<Renderer>().material = leaf;
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                var slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                slab.name = "PackHouseStepSlab";
+                DungeonCityVisuals.DestroyObject(slab.GetComponent<Collider>());
+                slab.transform.SetParent(parent, false);
+                slab.transform.localPosition = frontCenter
+                    + front * (0.85f + i * 0.78f) + new Vector3(0f, 0.045f, 0f);
+                slab.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+                slab.transform.localScale = new Vector3(1.15f, 0.09f, 0.62f);
+                if (stone != null) slab.GetComponent<Renderer>().material = stone;
+            }
+        }
+        catch { }
     }
 
     // Grundriss-Prüfung für ein Veridian-Haus: Arena-Grenzen,
@@ -2061,6 +2114,8 @@ public static class DungeonAssetProps
                               225f, 5.2f, true, "PackHolzhütte", 3.2f);
                 var cabin = parent.Find("PackHolzhütte");
                 if (cabin != null) HarmonizeVeridianMaterials(cabin.gameObject);
+                PackHousePolish(parent, new Vector3(43.9f, 0f, 43.9f),
+                    new Vector3(-0.707f, 0f, -0.707f));
             }
         }
         else

@@ -296,6 +296,7 @@ public static class ArenaRooms
             segs.Add(new DungeonPaths.Segment(
                 new Vector3(27f, 0f, 22.5f), new Vector3(27f, 0f, 28.5f)));
         }
+        DungeonPaths.EastHallPaths = openWest;
         DungeonPaths.BuildSegmentList(parent, segs);
     }
 

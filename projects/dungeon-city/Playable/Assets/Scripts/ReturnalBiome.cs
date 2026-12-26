@@ -1314,6 +1314,7 @@ public static class ReturnalBiome
                 new Vector3(0.52f - i * 0.10f, 0.10f, 0.05f),
                 ruined ? new Color(0.08f, 0.08f, 0.08f) : new Color(1f, 0.92f, 0.72f),
                 false, !ruined);
+        HousePolish(tr, w, d, height, -1f, ruined, neon);
     }
 
     // Kleines Haus an der Südkante (und in der Höhle).
@@ -1452,6 +1453,7 @@ public static class ReturnalBiome
             BuildFrontGarden(tr, new Vector3(0f, 0f, d * 0.5f + 0.22f),
                 Vector3.forward, w * 0.5f + 0.30f, 1.75f, -0.8f,
                 ruined, 0, rng);
+        HousePolish(tr, w, d, height, 1f, ruined, style.sign);
     }
 
     // Tür an einer Frontwand (lokal +z = aussen): Rahmen, Blatt
@@ -3698,6 +3700,76 @@ public static class ReturnalBiome
         BuildFrontGarden(t, new Vector3(0f, 0f, d * 0.5f + 0.28f),
             Vector3.forward, w * 0.5f + 0.35f, ruined ? 1.55f : 1.95f,
             0f, ruined, 0, rng);
+        HousePolish(t, w, d, h, 1f, ruined, style.sign);
+    }
+
+
+    // Alle Häuser geiler (Janis, 26.12. 21:23): gemeinsamer
+    // Finish-Pass für Türme, Blockhäuser und große Häuser in
+    // allen 4 Hallen – Neon-Traufkante an der Front (Trailer-
+    // Akzent, flackert dezent), zwei Türlaternen, Steinplatten
+    // vom Gartentor zur Tür, Moos-Sockel und Hängekörbe mit
+    // Blumen. Ruinen: Neon dunkel/kaputt, kein Licht, Platten
+    // verrutscht. frontSign: +1 Front lokal +z, -1 Front -z.
+    // Eine Haus-Textur bleibt, keine neuen echten Lichter,
+    // keine Collider (Platten flach, Laternen an der Wand).
+    static void HousePolish(Transform t, float w, float d, float h,
+        float frontSign, bool ruined, Color neon)
+    {
+        float fz = frontSign * (d * 0.5f + 0.16f);
+        // Neon-Traufkante über der Front.
+        var trim = Part(t, PrimitiveType.Cube, "HouseNeonTrim",
+            new Vector3(0f, h - 0.28f, fz),
+            new Vector3(w + 0.10f, 0.09f, 0.09f),
+            ruined ? Darken(neon, 0.22f) : neon, false, !ruined);
+        if (!ruined) trim.AddComponent<NeonFlicker>();
+        // Türlaternen links/rechts der Tür (nur Glow, kein Licht).
+        foreach (float sx in new[] { -1.05f, 1.05f })
+        {
+            Part(t, PrimitiveType.Cube, "HouseLanternArm",
+                new Vector3(sx, 2.42f, frontSign * (d * 0.5f + 0.22f)),
+                new Vector3(0.07f, 0.07f, 0.44f),
+                new Color(0.14f, 0.11f, 0.08f), false);
+            Part(t, PrimitiveType.Sphere, "HouseDoorLantern",
+                new Vector3(sx, 2.22f, frontSign * (d * 0.5f + 0.42f)),
+                new Vector3(0.24f, 0.30f, 0.24f),
+                ruined ? new Color(0.09f, 0.09f, 0.09f)
+                       : new Color(1f, 0.72f, 0.32f), false, !ruined);
+        }
+        // Steinplatten vom Tor zur Tür (flach, begehbar).
+        for (int i = 0; i < 3; i++)
+        {
+            var slab = PartSurface(t, PrimitiveType.Cube, "HouseStepSlab",
+                new Vector3(ruined ? (i - 1) * 0.22f : 0f, 0.045f,
+                    frontSign * (d * 0.5f + 0.85f + i * 0.78f)),
+                new Vector3(1.15f, 0.09f, 0.62f),
+                SurfaceKind.Stone, new Color(0.55f, 0.53f, 0.48f),
+                false, new Vector2(1f, 0.6f));
+            if (ruined)
+                slab.transform.localRotation = Quaternion.Euler(0f, (i - 1) * 14f, 0f);
+        }
+        // Moos-Sockel an der Front (Returnal-Bewuchs).
+        Part(t, PrimitiveType.Cube, "HouseMossBase",
+            new Vector3(0f, 0.16f, frontSign * (d * 0.5f + 0.05f)),
+            new Vector3(w + 0.06f, 0.32f, 0.10f),
+            ruined ? new Color(0.04f, 0.16f, 0.09f)
+                   : new Color(0.07f, 0.24f, 0.12f), false);
+        // Hängekörbe mit Blumen an den Front-Ecken.
+        if (!ruined)
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                Part(t, PrimitiveType.Sphere, "HouseHangingBasket",
+                    new Vector3(sx * (w * 0.5f - 0.35f), 2.85f,
+                        frontSign * (d * 0.5f + 0.34f)),
+                    new Vector3(0.42f, 0.34f, 0.42f),
+                    new Color(0.10f, 0.30f, 0.14f), false);
+                Part(t, PrimitiveType.Sphere, "HouseBasketFlower",
+                    new Vector3(sx * (w * 0.5f - 0.35f), 3.02f,
+                        frontSign * (d * 0.5f + 0.34f)),
+                    new Vector3(0.30f, 0.18f, 0.30f),
+                    sx < 0f ? new Color(0.85f, 0.40f, 0.30f)
+                            : new Color(0.95f, 0.75f, 0.32f), false, true);
+            }
     }
 
     // Fenster mit Rahmen, Sprosse, Fensterbank, Laeden und
