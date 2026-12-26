@@ -91,8 +91,11 @@ public class DungeonGenerator : MonoBehaviour
         // Erde-Textur malt DungeonGroundTexture nach dem Bau
         // beider Hallen auf diese Fläche (West/Ost = je eine
         // Hälfte derselben 2048x1024-Textur). Bis dahin trägt sie
-        // das Theme-Material als Platzhalter. MeshCollider bleibt,
-        // damit Pfadfinder/Spieler den Boden wie bisher finden.
+        // das Theme-Material als Platzhalter. Darunter ein 1 m
+        // dicker BoxCollider (Oberkante y=0) statt der duennen
+        // Mesh-Flaeche: Vier Hallen = fester Boden unter der
+        // ganzen 120x120-Map, kein Durchfallen an Naehten,
+        // Toren, Bruecken oder Plateau (Janis, 26.12. 22:24).
         float minX = -tileSize * 0.5f;
         float minZ = -tileSize * 0.5f;
         float maxX = width * tileSize - tileSize * 0.5f;
@@ -119,7 +122,11 @@ public class DungeonGenerator : MonoBehaviour
         if (theme != null && theme.groundMat != null)
             renderer.sharedMaterial = theme.groundMat;
         renderer.receiveShadows = true;
-        ground.AddComponent<MeshCollider>().sharedMesh = mesh;
+        var groundCollider = ground.AddComponent<BoxCollider>();
+        groundCollider.center = new Vector3(
+            (minX + maxX) * 0.5f, -0.5f, (minZ + maxZ) * 0.5f);
+        groundCollider.size = new Vector3(
+            maxX - minX, 1f, maxZ - minZ);
     }
     void BuildCorridors(){ var cells=new HashSet<Vector2Int>(); for(int y=0;y<height;y+=2) for(int x=0;x<width;x++) cells.Add(new Vector2Int(x,y)); for(int x=0;x<width;x+=3) for(int y=0;y<height;y++) if (SeedRNG.Chance(0.4f)) cells.Add(new Vector2Int(x,y)); foreach(var c in cells) PlaceTile(c.x,c.y); }
     void BuildMaze(){ bool[,] carved=new bool[width,height]; System.Action<int,int> carve=null; carve=(cx,cy)=>{ carved[cx,cy]=true; var dirs=new System.Collections.Generic.List<Vector2Int>{Vector2Int.up,Vector2Int.right,Vector2Int.down,Vector2Int.left};

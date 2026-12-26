@@ -136,8 +136,10 @@ public class WaveManager : MonoBehaviour
         if (bossWave) DungeonHUD.ShowBossCard();
         // Wellen-Sound (Janis, 26.12.): kurzer dunkler Sting bei
         // jeder Welle, Boss-Gebrüll statt Sting bei der Boss-Welle.
-        if (bossWave) DungeonAudio.PlayBossRoar();
-        else DungeonAudio.PlayWaveStart();
+        // Boss-Gebruell kommt positionsgenau beim SpawnBoss
+        // (nur hoerbar, wenn der Boss in der Naehe ist) statt
+        // global vom Spawn aus (Janis, 26.12. 22:24).
+        if (!bossWave) DungeonAudio.PlayWaveStart();
         int count = bossWave ? 1 : 6 + currentWave * 2;
         alive = count;
         waveKillTarget = count;
@@ -435,6 +437,7 @@ public class WaveManager : MonoBehaviour
         drops.itemDropChance = 1f;
         boss.AddComponent<BossController>();
         BindDeath(boss);
+        DungeonAudio.PlayBossRoar(bossPos + Vector3.up * 1.6f);
     }
 
     // countsTowardWave=false für Trickle- und Elite-Nachschub: Nur die
@@ -706,8 +709,7 @@ public class FloorController : MonoBehaviour
         float mapWidth = generator.width * generator.tileSize * (OneBigLevel ? 2f : 1f);
         float mapHeight = generator.height * generator.tileSize * (OneBigLevel ? 2f : 1f);
         Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
-        if (playerTransform != null)
-            playerTransform.position = new Vector3(0f, 1f, 0f);
+        PlacePlayerAtSpawn(playerTransform);
 
         pathfinder.Configure(
             new Vector3(-generator.tileSize * 0.5f, 0f, -generator.tileSize * 0.5f),
@@ -758,6 +760,19 @@ public class FloorController : MonoBehaviour
     // um HalfWidth nach Osten geschoben (wie früher Level 2 nach
     // unten). Gebaut wird vor dem Pfadfinder-Grid-Rebuild, damit
     // Gegner um die festen Props herum laufen.
+    // Spieler sicher auf den Spawn setzen: CharacterController
+    // kurz aus, damit das Teleportieren ihn nicht in den Boden
+    // klemmt; Root 1,05 m = Fuesse 5 cm ueber y=0, er setzt
+    // weich auf (Janis, 26.12. 22:24: durch Boden gefallen).
+    private static void PlacePlayerAtSpawn(Transform playerTransform)
+    {
+        if (playerTransform == null) return;
+        var controller = playerTransform.GetComponent<CharacterController>();
+        if (controller != null) controller.enabled = false;
+        playerTransform.position = new Vector3(0f, 1.05f, 0f);
+        if (controller != null) controller.enabled = true;
+    }
+
     private ArenaRooms.Room[] BuildHalf(Transform parent, DungeonGenerator gen, int seed,
         bool openEast, bool openWest, bool openNorth, bool openSouth,
         bool east, bool skipEastHouse, bool mainHall)
@@ -943,8 +958,7 @@ public class FloorController : MonoBehaviour
             floorRooms[i] = new ArenaRooms.Room { valid = true, min = level.roomMins[i], max = level.roomMaxs[i] };
 
         Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
-        if (playerTransform != null)
-            playerTransform.position = new Vector3(0f, 1f, 0f);
+        PlacePlayerAtSpawn(playerTransform);
 
         pathfinder.Configure(new Vector3(level.minX, 0f, level.minZ),
             level.mapCellsX, level.mapCellsZ, level.cellSize);

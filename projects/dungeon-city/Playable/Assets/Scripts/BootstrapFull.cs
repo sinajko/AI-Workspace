@@ -105,7 +105,7 @@ public class BootstrapFull : MonoBehaviour
         // so the visual sits one unit below the root at y = 1.
         var p = new GameObject("Player");
         p.tag = "Player";
-        p.transform.position = new Vector3(0, 1, 0);
+        p.transform.position = new Vector3(0f, 1.05f, 0f);
         // Hero look from the key art: dark armor with a long coat, pink
         // glowing neon axe, cyan visor glasses and a gun on the back.
         Color heroArmor = new Color(0.13f, 0.13f, 0.15f);
@@ -116,7 +116,17 @@ public class BootstrapFull : MonoBehaviour
         body.transform.localPosition = new Vector3(0, -1, 0);
         HumanoidBuilder.AddBackGun(body, heroPink);
         var cc = p.AddComponent<CharacterController>();
-        cc.height = 2.2f; cc.center = Vector3.zero; cc.radius = 0.45f;
+        cc.height = 2.2f; cc.radius = 0.45f;
+        // Root steht 1 m ueber den Fuessen: Capsule-Boden muss
+        // bei Root+0,1-1,1 = Fuessen liegen. Mit Center (0,0,0)
+        // steckte er 0,1 m IM Boden (Janis, 26.12. 22:24:
+        // "ich starte und falle durch den boden") - die duenne
+        // Boden-Mesh konnte den eingeklemmten Controller dann
+        // nach unten herausdruecken. Spawn 5 cm ueber Boden.
+        cc.center = new Vector3(0f, 0.1f, 0f);
+        cc.skinWidth = 0.08f;
+        cc.stepOffset = 0.35f;
+        cc.slopeLimit = 55f;
         var pc = p.AddComponent<PlayerController>(); pc.moveSpeed = moveSpeed;
         p.AddComponent<PlayerAim>();
 

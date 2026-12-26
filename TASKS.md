@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Boden + Monster-Audio pruefen (26.12.2026, 22:24 Uhr)
+- [ ] Play -> START: Held steht auf dem Boden, faellt nicht durch. Stehen bleiben, laufen, springen, ueber Bruecke/Plateau/Tore. Monster erst hoeren, wenn sie nah sind, nicht alle auf einmal am Spawn. Details STATUS.md oben.
+
 ## Naechster Schritt – Nebel richtig pruefen (26.12.2026, 22:22 Uhr)
 - [ ] Play -> START: Banner "BIOM 1: OVERGROWN RUINS" bleibt. Nebel jetzt neutrales Grau-Blau statt gruen, Stadt/Haeuser klar sichtbar, Ferne weich weg. Boden-Nebel weiche geschichtete Schwaden mit Drift, Wege lesbar. V = Ego, Nebel reduziert. Alle 4 Hallen, FPS/Konsole ok. Details STATUS.md oben.
 

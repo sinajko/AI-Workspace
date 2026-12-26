@@ -42,7 +42,7 @@ public static class ShotFX
     {
         Runner().SpawnBolt(from, direction, 13.5f, 42f, EnemyColor, true, damage, null);
         MuzzleFlash(from, EnemyColor);
-        DungeonAudio.PlayEnemyShot();
+        DungeonAudio.PlayEnemyShot(from);
     }
 
     public static void MuzzleFlash(Vector3 pos, Color color)

@@ -29,7 +29,7 @@ public class EnemyDropEmitter : MonoBehaviour
 
     private void Drop()
     {
-        DungeonAudio.PlayDeath(isBoss);
+        DungeonAudio.PlayDeath(isBoss, transform.position + Vector3.up * 0.8f);
         Vector3 position = transform.position + Vector3.up * 0.5f;
         if (xpAmount > 0)
             SpawnPickup(position + Vector3.left * 0.35f, PickupKind.Experience, xpAmount, 0, null, transform.parent);

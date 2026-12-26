@@ -37,6 +37,10 @@ public class EnemyAI : MonoBehaviour
     private void Awake()
     {
         pathFollower = GetComponent<EnemyPathFollower3D>();
+        // Growl-Timer gestaffelt starten, sonst knurren alle
+        // Gegner der Welle im selben Frame los (Janis, 26.12.
+        // 22:24: "man hoert alle Monster auf einmal").
+        nextGrowlTime = Time.time + Random.Range(2.5f, 9f);
     }
 
     private float nextPlayerSearchTime;
@@ -79,8 +83,9 @@ public class EnemyAI : MonoBehaviour
         // Enemies growl every few seconds when the player is near.
         if (Time.time >= nextGrowlTime)
         {
-            nextGrowlTime = Time.time + Random.Range(3f, 7f);
-            if (distSq < 18f * 18f) DungeonAudio.PlayGrowl();
+            nextGrowlTime = Time.time + Random.Range(5f, 10f);
+            if (distSq < 16f * 16f)
+                DungeonAudio.PlayGrowl(transform.position + Vector3.up * 1f);
         }
 
         // Aggro only when the player comes close; stay aggroed until he
@@ -282,7 +287,7 @@ public class BossController : MonoBehaviour
 
     private System.Collections.IEnumerator AOE()
     {
-        DungeonAudio.PlayBossRoar();
+        DungeonAudio.PlayBossRoar(transform.position + Vector3.up * 1.6f);
         GameObject indicator = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         Object.Destroy(indicator.GetComponent<Collider>());
         indicator.transform.position = transform.position + Vector3.up * 0.06f;
@@ -322,7 +327,7 @@ public class BossController : MonoBehaviour
         if (player == null || dashing) yield break;
 
         dashing = true;
-        DungeonAudio.PlayBossRoar();
+        DungeonAudio.PlayBossRoar(transform.position + Vector3.up * 1.6f);
         pathFollower.StopFollowing();
         Vector3 direction = player.position - transform.position;
         direction.y = 0f;

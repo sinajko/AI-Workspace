@@ -34,6 +34,16 @@ public class DungeonAudio : MonoBehaviour
     // Quelle aus dem Pool (Round-Robin).
     AudioSource[] pool;
     int poolNext;
+    // Monster-Sounds laufen ueber einen eigenen 3D-Pool an der
+    // Position des Monsters (Janis, 26.12. 22:24: "doof auch
+    // das man alle Monster auf einmal hoert"). Vorher spielte
+    // alles 2D/global aus dem Pool am Ursprung - jedes Knurren
+    // der ganzen Welle war am Spawn gleich laut.
+    AudioSource[] positionalPool;
+    int positionalNext;
+    Transform playerTransform;
+    static float lastGrowlAt = -10f;
+    static readonly List<float> growlEnds = new List<float>();
     AudioSource music;
     AudioSource rainLoop;
     AudioSource motorLoop;
@@ -57,6 +67,19 @@ public class DungeonAudio : MonoBehaviour
         {
             instance.pool[i] = go.AddComponent<AudioSource>();
             instance.pool[i].playOnAwake = false;
+            instance.pool[i].spatialBlend = 0f; // UI/Spieler: 2D
+        }
+        instance.positionalPool = new AudioSource[8];
+        for (int i = 0; i < instance.positionalPool.Length; i++)
+        {
+            var voice = new GameObject("MonsterAudio" + i);
+            voice.transform.SetParent(go.transform, false);
+            var src = voice.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.spatialBlend = 0.9f; // 3D: Richtung + Distanz
+            src.rolloffMode = AudioRolloffMode.Logarithmic;
+            src.dopplerLevel = 0f;
+            instance.positionalPool[i] = src;
         }
         instance.music = go.AddComponent<AudioSource>();
         instance.music.loop = true;
@@ -80,15 +103,22 @@ public class DungeonAudio : MonoBehaviour
     // da ist. Gibt true zurück bei Erfolg, sonst false (dann greift
     // der synthetisierte Fallback). Resources.Load meldet fehlende
     // Dateien nicht im Log.
-    static bool PlayReal(string name, float volume, float pitchMin = 1f, float pitchMax = 1f)
+    static AudioClip TryGetRealClip(string name)
     {
-        if (realMissing.Contains(name)) return false;
+        if (realMissing.Contains(name)) return null;
         if (!realCache.TryGetValue(name, out var clip) || clip == null)
         {
             clip = Resources.Load<AudioClip>(SfxFolder + name);
-            if (clip == null) { realMissing.Add(name); return false; }
+            if (clip == null) { realMissing.Add(name); return null; }
             realCache[name] = clip;
         }
+        return clip;
+    }
+
+    static bool PlayReal(string name, float volume, float pitchMin = 1f, float pitchMax = 1f)
+    {
+        AudioClip clip = TryGetRealClip(name);
+        if (clip == null) return false;
         PlayClip(clip, volume, Random.Range(pitchMin, pitchMax));
         return true;
     }
@@ -96,6 +126,77 @@ public class DungeonAudio : MonoBehaviour
     static void PlaySynth(string key, System.Func<float[]> build, float volume, float pitchMin = 1f, float pitchMax = 1f)
     {
         PlayClip(GetOrBuild(key, build), volume, Random.Range(pitchMin, pitchMax));
+    }
+
+    // Lautstaerke-Faktor nach Spieler-Distanz: 1 bis minDistance,
+    // weich auf 0 bei maxDistance, darueber unhoerbar (-1).
+    // Zusaetzlich zur 3D-Abschwaechung der Quelle, weil der
+    // AudioListener an der Top-Down-Kamera haengt (ca. 16 m
+    // vom Helden) und die Reichweite zum Helden zaehlen soll.
+    static float DistanceFactor(Vector3 position, float minDistance, float maxDistance)
+    {
+        Ensure();
+        if (instance == null) return -1f;
+        if (instance.playerTransform == null)
+        {
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player != null) instance.playerTransform = player.transform;
+        }
+        Vector3 reference = instance.playerTransform != null
+            ? instance.playerTransform.position
+            : (Camera.main != null ? Camera.main.transform.position : position);
+        float distance = Vector3.Distance(reference, position);
+        if (distance >= maxDistance) return -1f;
+        if (distance <= minDistance) return 1f;
+        float t = 1f - (distance - minDistance) / (maxDistance - minDistance);
+        return t * t * (3f - 2f * t);
+    }
+
+    // Monster-Sound an seiner Position spielen. Hoechstens 8
+    // gleichzeitig (Pool-Groesse); ist alles belegt, faellt der
+    // Sound aus statt sich zu stapeln (Boss darf verdraengen).
+    static bool PlayClipAt(AudioClip clip, Vector3 position, float volume,
+        float pitch, float minDistance, float maxDistance, float factor,
+        bool priority = false)
+    {
+        if (clip == null || factor <= 0f) return false;
+        Ensure();
+        if (instance == null || instance.positionalPool == null) return false;
+        AudioSource chosen = null;
+        for (int i = 0; i < instance.positionalPool.Length; i++)
+        {
+            int index = (instance.positionalNext + i) % instance.positionalPool.Length;
+            if (!instance.positionalPool[index].isPlaying)
+            {
+                chosen = instance.positionalPool[index];
+                instance.positionalNext = (index + 1) % instance.positionalPool.Length;
+                break;
+            }
+        }
+        if (chosen == null)
+        {
+            if (!priority) return false;
+            chosen = instance.positionalPool[instance.positionalNext];
+            instance.positionalNext =
+                (instance.positionalNext + 1) % instance.positionalPool.Length;
+            chosen.Stop();
+        }
+        chosen.transform.position = position;
+        chosen.pitch = pitch;
+        // min/max der Quelle auf Kamera-Distanz abgestimmt,
+        // die harte Reichweite macht DistanceFactor oben.
+        chosen.minDistance = Mathf.Max(6f, minDistance + 6f);
+        chosen.maxDistance = maxDistance + 18f;
+        chosen.PlayOneShot(clip, volume * factor);
+        return true;
+    }
+
+    static AudioClip MonsterClip(string realName, string synthKey,
+        System.Func<float[]> build, out bool isReal)
+    {
+        AudioClip clip = TryGetRealClip(realName);
+        isReal = clip != null;
+        return isReal ? clip : GetOrBuild(synthKey, build);
     }
 
     // ---- Kampf ----
@@ -130,33 +231,57 @@ public class DungeonAudio : MonoBehaviour
     }
 
     // Gegner-Bolzen: tiefer, dreckiger als der Spieler-Schuss.
-    public static void PlayEnemyShot()
+    // Nur in der Naehe hoerbar (max. 24 m zum Helden).
+    public static void PlayEnemyShot(Vector3 position)
     {
-        if (!PlayReal("enemyShot", 0.5f, 0.94f, 1.05f))
-            PlaySynth("shot", () => Shot(), 0.5f, 0.62f, 0.7f);
+        float factor = DistanceFactor(position, 4f, 24f);
+        if (factor <= 0f) return;
+        AudioClip clip = MonsterClip("enemyShot", "shot", () => Shot(), out bool isReal);
+        float pitch = isReal ? Random.Range(0.94f, 1.05f) : Random.Range(0.62f, 0.7f);
+        PlayClipAt(clip, position, 0.5f, pitch,
+            4f, 24f, factor);
     }
 
-    public static void PlayDeath(bool boss)
+    public static void PlayDeath(bool boss, Vector3 position)
     {
-        if (!PlayReal(boss ? "deathBoss" : "death", boss ? 0.85f : 0.5f, 0.94f, 1.04f))
-            PlaySynth(boss ? "deathBoss" : "death", () => Death(boss), boss ? 0.85f : 0.5f, 0.94f, 1.04f);
+        float maxDistance = boss ? 36f : 22f;
+        float factor = DistanceFactor(position, 5f, maxDistance);
+        if (factor <= 0f) return;
+        string name = boss ? "deathBoss" : "death";
+        AudioClip clip = MonsterClip(name, name, () => Death(boss), out bool _);
+        PlayClipAt(clip, position, boss ? 0.85f : 0.5f,
+            Random.Range(0.94f, 1.04f), 5f, maxDistance, factor, boss);
     }
 
-    public static void PlayGrowl()
+    // Knurren nur nah (max. 16 m), hoechstens 2 gleichzeitig
+    // und mit Abstand - sonst hoert man die ganze Welle auf
+    // einmal (Janis, 26.12. 22:24).
+    public static void PlayGrowl(Vector3 position)
     {
+        float factor = DistanceFactor(position, 4f, 16f);
+        if (factor <= 0f) return;
+        growlEnds.RemoveAll(end => end <= Time.time);
+        if (growlEnds.Count >= 2 || Time.time - lastGrowlAt < 0.9f) return;
         int v = Random.Range(0, 3);
-        if (!PlayReal("growl" + v, 0.4f, 0.85f, 1.05f))
-            PlaySynth("growl" + v, () => Growl(v), 0.4f, 0.85f, 1.05f);
+        AudioClip clip = MonsterClip("growl" + v, "growl" + v, () => Growl(v), out bool _);
+        float pitch = Random.Range(0.85f, 1.05f);
+        if (!PlayClipAt(clip, position, 0.5f, pitch, 4f, 16f, factor)) return;
+        lastGrowlAt = Time.time;
+        growlEnds.Add(Time.time + Mathf.Min(2.5f, clip.length / pitch));
     }
 
-    // Boss-Gebrüll beim Dash/AOE (Krake): langer Zombie-Groan,
-    // tief gepitcht. Gedrosselt, damit es ein Ereignis bleibt.
-    public static void PlayBossRoar()
+    // Boss-Gebrüll beim Spawn/Dash/AOE (Krake): langer
+    // Zombie-Groan, tief gepitcht, positionsgenau und nur
+    // bis 36 m hoerbar. Gedrosselt, damit es ein Ereignis bleibt.
+    public static void PlayBossRoar(Vector3 position)
     {
+        float factor = DistanceFactor(position, 8f, 36f);
+        if (factor <= 0f) return;
         if (Time.time - lastRoarAt < 3f) return;
-        lastRoarAt = Time.time;
-        if (!PlayReal("bossRoar", 0.82f, 0.92f, 1.0f))
-            PlaySynth("growl0", () => Growl(0), 0.8f, 0.55f, 0.65f);
+        AudioClip clip = MonsterClip("bossRoar", "growl0", () => Growl(0), out bool isReal);
+        float pitch = isReal ? Random.Range(0.92f, 1.0f) : Random.Range(0.55f, 0.65f);
+        if (PlayClipAt(clip, position, 0.82f, pitch, 8f, 36f, factor, true))
+            lastRoarAt = Time.time;
     }
 
     // ---- Spieler ----

@@ -177,7 +177,7 @@ public class MimicTrap : MonoBehaviour
         {
             nextBiteAt = Time.time + 0.85f;
             if (playerHealth != null) playerHealth.Take(BiteDamage);
-            DungeonAudio.PlayGrowl();
+            DungeonAudio.PlayGrowl(transform.position + Vector3.up * 0.8f);
             if (creature != null)
                 creature.transform.localPosition = Vector3.forward * 0.35f;
         }
@@ -198,7 +198,7 @@ public class MimicTrap : MonoBehaviour
             chestVisual.transform.SetParent(transform.parent, true);
         }
         if (creature != null) creature.SetActive(true);
-        DungeonAudio.PlayGrowl();
+        DungeonAudio.PlayGrowl(transform.position + Vector3.up * 0.8f);
         FloatingText.Spawn(transform.position + Vector3.up * 1.6f, "MIMIC!", new Color(1f, 0.35f, 0.2f));
         BloodHit.Spawn(transform.position + Vector3.up * 0.5f);
 

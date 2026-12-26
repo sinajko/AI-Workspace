@@ -163,9 +163,25 @@ public class PlayerController : MonoBehaviour
     public float jumpSpeed = 8f;
     CharacterController cc; Vector3 v;
     float stepTimer; bool wasGrounded = true;
+    // Sicherer Spawn (Fuesse auf y=0, Root 1,05 m darueber).
+    static readonly Vector3 SafeSpawn = new Vector3(0f, 1.05f, 0f);
     void Awake(){ cc = GetComponent<CharacterController>(); }
     void Update(){
         if (DrivableCar.IsDriving) return;
+        // Failsafe (Janis, 26.12. 22:24): Root unter 0,55 m heisst
+        // Fuesse unter -0,45 m, also durch den Boden gefallen
+        // (deckt auch y < -5 ab) - zurueck zum Spawn statt
+        // endlos zu fallen. Nur auf der grossen Ebene; der alte
+        // Zwei-Ebenen-Modus hat legitime Raeume unter y=0.
+        if (FloorController.OneBigLevel && transform.position.y < 0.55f)
+        {
+            cc.enabled = false;
+            transform.position = SafeSpawn;
+            v = Vector3.zero;
+            cc.enabled = true;
+            wasGrounded = true;
+            return;
+        }
         float h = Input.GetAxisRaw("Horizontal"), t = Input.GetAxisRaw("Vertical");
         Vector3 i = new Vector3(h,0,t); if (i.sqrMagnitude>1f) i.Normalize();
         Vector3 f = Camera.main? Vector3.Scale(Camera.main.transform.forward,new Vector3(1,0,1)).normalized : Vector3.forward;
@@ -195,6 +211,9 @@ public class PlayerController : MonoBehaviour
         }
         wasGrounded = cc.isGrounded;
         v.y += gravity * Time.deltaTime;
+        // Fallgeschwindigkeit deckeln, damit ein langer Frame
+        // den Controller nicht durch den 1 m dicken Boden zieht.
+        if (v.y < -16f) v.y = -16f;
         cc.Move((m + new Vector3(0,v.y,0)) * Time.deltaTime);
     }
 }
