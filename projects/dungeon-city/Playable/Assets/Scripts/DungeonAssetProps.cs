@@ -1008,9 +1008,11 @@ public static class DungeonAssetProps
         if (parent == null) return;
         if (LoadPrefab(RockBigPrefabs[0]) == null)
         {
-            // Kein Fels-Pack: Code-Felsen als Deko (Player-Build),
-            // damit die Hallen nicht felslos aussehen.
-            PlaceDecorRocks(parent, new System.Random(seed + 90210), true);
+            // Kein Fels-Pack: Code-Felswaende + Deko (Player-Build).
+            var codeRng = new System.Random(seed + 90210);
+            PlaceCodeCliffWalls(parent, codeRng, openEast, openWest,
+                                openNorth, openSouth);
+            PlaceDecorRocks(parent, codeRng, true);
             return;
         }
         var rng = new System.Random(seed + 90210);
@@ -1028,11 +1030,14 @@ public static class DungeonAssetProps
             new Vector3(57f, 0f, 30f), new Vector3(57f, 0f, 45f),
         };
 
-        // Rock-Wall entfernt (Janis, 26.12. 22:32): kein Pack-
-        // Felsring um die Hallen mehr. Grenze = unsichtbare
-        // Collider (ArenaRooms.Wall) + Haeuser am Rand. Innen-
-        // Felsen/Geroell unten bleiben.
-        bool rockWallEnabled = false;
+        // Felswaende richtig (Janis, 26.12. 22:49, Returnal
+        // Biom 1): grosse natuerliche Klippen als Weltgrenze
+        // und Hintergrund, ueberwuchert, keine flache Mauer.
+        // Zwei versetzte Reihen an Aussen-Seiten (vorne 6,5-
+        // 10,5 m, hinten 9-13 m) geben Tiefe wie in den
+        // Overgrown Ruins; Tor-Seiten niedriger (3,8-5,6 m),
+        // Tore/Wege frei, unsichtbare Grenze dahinter.
+        bool rockWallEnabled = true;
         // Seiten: 0 Süd, 1 Nord, 2 West, 3 Ost.
         for (int side = 0; rockWallEnabled && side < 4; side++)
         {
@@ -1043,7 +1048,7 @@ public static class DungeonAssetProps
                 : new Vector3(1f, 0f, 0f);
             float rotY = side == 0 ? 0f : side == 1 ? 180f
                 : side == 2 ? 90f : -90f;
-            for (float t = -1f; t <= 55.5f; t += 4.2f)
+            for (float t = -1f; t <= 55.5f; t += 3.6f)
             {
                 float along = t + (float)rng.NextDouble() * 0.9f - 0.45f;
                 Vector3 pos = side == 0 ? new Vector3(along, 0f, -3.35f)
@@ -1082,8 +1087,8 @@ public static class DungeonAssetProps
                 // Halle sieht und die Tore offen wirken.
                 bool sharedSide = gateSide;
                 float height = sharedSide
-                    ? 2.9f + (float)rng.NextDouble() * 1.4f
-                    : 4.6f + (float)rng.NextDouble() * 3.2f;
+                    ? 3.8f + (float)rng.NextDouble() * 1.8f
+                    : 6.5f + (float)rng.NextDouble() * 4.0f;
                 if (along < 2f || along > 52f)
                     height += 0.7f; // Ecken höher
                 bool nearTorch = false;
@@ -1099,15 +1104,32 @@ public static class DungeonAssetProps
                 // der Wandlinie. Collider entsteht aus den
                 // verschobenen Bounds (PlaceRockAt) – die Wand
                 // bleibt die Gameplay-Grenze, kein Durchlaufen.
-                float setback = sharedSide ? 0f : 2.6f;
+                float setback = sharedSide ? 0.4f : 3.2f;
                 float innerLimit = side == 0 ? -3f - setback
                     : side == 1 ? 57f + setback
                     : side == 2 ? -3f - setback : 57f + setback;
-                PlaceRockAt(parent, pos, height, rng, "PackRockWall",
-                    rotY, 1.2f + (float)rng.NextDouble() * 0.3f, alongX,
+                PlaceRockAt(parent, pos, height, rng, "CliffWall",
+                    rotY, 1.35f + (float)rng.NextDouble() * 0.35f, alongX,
                     outward, innerLimit, solid: false,
                     clearMin: gateSide ? 21f : float.NaN,
                     clearMax: gateSide ? 39f : float.NaN);
+                PlaceCliffOvergrowth(parent, pos, outward, alongX,
+                                     height, rng);
+                // Hintere, hoehere Klippen-Reihe nur an Aussen-
+                // Seiten, versetzt: Bergwand-Tiefe statt Mauer.
+                if (!sharedSide)
+                {
+                    Vector3 backPos = pos + outward * 4.2f +
+                        (alongX ? new Vector3(1.8f, 0f, 0f)
+                                : new Vector3(0f, 0f, 1.8f));
+                    float backLimit = side == 0 ? -3f - 7.4f
+                        : side == 1 ? 57f + 7.4f
+                        : side == 2 ? -3f - 7.4f : 57f + 7.4f;
+                    PlaceRockAt(parent, backPos,
+                        9f + (float)rng.NextDouble() * 4f, rng,
+                        "CliffWallBack", rotY + 40f, 1.5f, alongX,
+                        outward, backLimit, solid: false);
+                }
             }
         }
 
@@ -1151,6 +1173,102 @@ public static class DungeonAssetProps
         // oben bleibt aus, aber einzelne Felsgruppen stehen
         // wieder sichtbar in jeder Halle.
         PlaceDecorRocks(parent, rng, false);
+    }
+
+    // Ueberwuchs an der Felswand (Returnal Biom 1): Moos-
+    // Huegel + Ranken-Streifen + Teal-Leuchtpilze am Fuss,
+    // innen vor der Wand, ohne Collider, Wege bleiben frei
+    // (Fuss liegt an der Wandlinie, Deko ragt max. 0,8 m ein).
+    static void PlaceCliffOvergrowth(Transform parent, Vector3 pos,
+                                     Vector3 outward, bool alongX,
+                                     float height, System.Random rng)
+    {
+        Vector3 foot = pos - outward * 0.6f;
+        var moss = new Color(0.10f, 0.22f, 0.10f);
+        var vine = new Color(0.07f, 0.16f, 0.08f);
+        for (int i = 0; i < 2; i++)
+        {
+            float off = (float)rng.NextDouble() * 2.4f - 1.2f;
+            Vector3 p = foot + (alongX ? new Vector3(off, 0f, 0f)
+                                       : new Vector3(0f, 0f, off));
+            var mound = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            mound.name = "CliffMoss";
+            mound.transform.SetParent(parent, false);
+            float w = 1.4f + (float)rng.NextDouble() * 1.2f;
+            mound.transform.localScale = new Vector3(w, 0.55f, w * 0.8f);
+            mound.transform.localPosition = new Vector3(p.x, 0.12f, p.z);
+            DungeonCityVisuals.DestroyObject(mound.GetComponent<Collider>());
+            mound.GetComponent<Renderer>().material =
+                DungeonCityVisuals.CreateMaterial(moss, false);
+        }
+        // Ranken: schmale dunkelgruene Streifen an der Wandfront.
+        for (int i = 0; i < 2; i++)
+        {
+            float off = (float)rng.NextDouble() * 3f - 1.5f;
+            float len = height * (0.35f + (float)rng.NextDouble() * 0.3f);
+            Vector3 p = foot - outward * 0.25f +
+                (alongX ? new Vector3(off, 0f, 0f)
+                        : new Vector3(0f, 0f, off));
+            var strand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            strand.name = "CliffVine";
+            strand.transform.SetParent(parent, false);
+            strand.transform.localScale = alongX
+                ? new Vector3(0.22f, len, 0.10f)
+                : new Vector3(0.10f, len, 0.22f);
+            strand.transform.localPosition =
+                new Vector3(p.x, height - len * 0.5f, p.z);
+            DungeonCityVisuals.DestroyObject(strand.GetComponent<Collider>());
+            strand.GetComponent<Renderer>().material =
+                DungeonCityVisuals.CreateMaterial(vine, false);
+        }
+        if (rng.NextDouble() < 0.45)
+        {
+            var glow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            glow.name = "CliffGlowShroom";
+            glow.transform.SetParent(parent, false);
+            glow.transform.localScale = new Vector3(0.28f, 0.20f, 0.28f);
+            glow.transform.localPosition =
+                new Vector3(foot.x, 0.22f, foot.z);
+            DungeonCityVisuals.DestroyObject(glow.GetComponent<Collider>());
+            glow.GetComponent<Renderer>().material =
+                DungeonCityVisuals.CreateMaterial(
+                    new Color(0.05f, 0.42f, 0.52f), true);
+        }
+    }
+
+    // Code-Felswaende ohne Pack (Player-Build): grosse Code-
+    // Felsen in zwei Reihen wie die Pack-Klippen, Tore frei.
+    static void PlaceCodeCliffWalls(Transform parent, System.Random rng,
+                                    bool openEast, bool openWest,
+                                    bool openNorth, bool openSouth)
+    {
+        for (int side = 0; side < 4; side++)
+        {
+            bool gateSide = (openEast && side == 3) ||
+                            (openWest && side == 2) ||
+                            (openNorth && side == 1) ||
+                            (openSouth && side == 0);
+            Vector3 outward = side == 0 ? new Vector3(0f, 0f, -1f)
+                : side == 1 ? new Vector3(0f, 0f, 1f)
+                : side == 2 ? new Vector3(-1f, 0f, 0f)
+                : new Vector3(1f, 0f, 0f);
+            for (float t = -1f; t <= 55.5f; t += 3.8f)
+            {
+                if (gateSide && t > 17.5f && t < 42.5f) continue;
+                Vector3 pos = side == 0 ? new Vector3(t, 0f, -6.2f)
+                    : side == 1 ? new Vector3(t, 0f, 60.2f)
+                    : side == 2 ? new Vector3(-6.2f, 0f, t)
+                    : new Vector3(60.2f, 0f, t);
+                float h = gateSide ? 4.2f + (float)rng.NextDouble() * 1.4f
+                                   : 7f + (float)rng.NextDouble() * 3.5f;
+                PlaceCodeRock(parent, pos, h, rng);
+                PlaceCliffOvergrowth(parent, pos - outward * 2.6f,
+                                     outward, side < 2, h, rng);
+                if (!gateSide)
+                    PlaceCodeRock(parent, pos + outward * 4.5f,
+                                  h + 3f, rng);
+            }
+        }
     }
 
     // Deko-Felsgruppen in jeder Halle: Ecken/Raender/Park-/

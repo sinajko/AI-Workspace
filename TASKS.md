@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Felswaende (Returnal) + Stray-Stadt pruefen (26.12.2026, 22:49 Uhr)
+- [ ] Play -> START: grosse ueberwucherte Felswaende/Klippen als Weltgrenze (zwei Reihen, Moos/Ranken/Leuchtpilze), Tore offen. Hauptstrasse wie Stray: senkrechte Neon-Schilder, Kabel mit Haengelaternen ueber der Strasse, Klima-Kaesten/Rohre/Plakate, Kisten/Tonnen/Pflanzen am Rand, warm Bernstein gegen Teal. Kein Nebel/Pink/Hellblau. Details STATUS.md oben.
+
 ## Naechster Schritt – Deko-Felsen zurueck, Mauer bleibt weg pruefen (26.12.2026, 22:42 Uhr)
 - [ ] Unity-Fenster anklicken (rekompilieren), Play -> START: Felsgruppen in allen 4 Hallen sichtbar (Ecken/Raender/Park/Ruinen, Console „Deko-Felsen je Halle ...“), KEINE Felsmauer/Felsring, Grenze unsichtbar, Tore/Wege/Hauptstrasse/Fluesse frei, grosse Felsen fest (nicht durchlaufen). Details STATUS.md oben.
 

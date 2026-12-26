@@ -55,6 +55,7 @@ public static class DungeonWorld
         MainRoadLamps(t, east, rng);
         MainRoadEdgeStones(t, east, rng);
         LanternStrings(t); // Lichterketten ueber der Hauptstrasse, alle Hallen
+        StrayStreet(t, east, rng); // Stray-Gassenstadt an der Avenue
         Riverbanks(t, rng);
 
         if (!east)
@@ -349,6 +350,142 @@ public static class DungeonWorld
                 }
             }
         }
+    }
+
+    // Stray-Stadt (Janis, 26.12. 22:49): dichte vertikale
+    // Neon-Gasse an der Hauptstrasse – senkrechte Neon-
+    // Schilder an den Hausfronten, Kabel quer ueber die
+    // Strasse mit Haengelaternen, Klima-Kaesten/Rohre,
+    // Plakate, Kisten/Tonnen/Pflanzen am Rand. Warmes
+    // Bernstein gegen kuehles Teal, kein Pink/Hellblau.
+    // Alles ueber/naeben der Fahrspur, kein Collider an
+    // Schildern/Kabeln, Rand-Deko geprueft frei von Wegen.
+    static void StrayStreet(Transform parent, bool east,
+                            System.Random rng)
+    {
+        Color[] neon =
+        {
+            new Color(1f, 0.62f, 0.20f),   // Bernstein
+            ColdGlow,                       // tiefes Teal
+            new Color(1f, 0.42f, 0.18f),   // Orange-Rot
+            WarmGlow,
+        };
+        var darkMetal = new Color(0.16f, 0.17f, 0.19f);
+        // Senkrechte Schilder beidseitig, versetzt, 3,2-5,2 m hoch.
+        int idx = 0;
+        for (float x = 20f; x <= 44f; x += 3.4f)
+        {
+            foreach (float side in new[] { -1f, 1f })
+            {
+                if ((idx + (side > 0 ? 1 : 0)) % 3 == 2) continue;
+                float z = 22.5f + side * 3.55f;
+                float h = 3.4f + (float)rng.NextDouble() * 1.8f;
+                Color c = neon[idx % neon.Length];
+                // Halterung zur Hausfront + Schildtafel quer.
+                Part(parent, PrimitiveType.Cube, "StraySignArm",
+                    new Vector3(x, h + 0.55f, z + side * 0.35f),
+                    new Vector3(0.08f, 0.08f, 0.8f), darkMetal, false);
+                Part(parent, PrimitiveType.Cube, "StrayNeonSign",
+                    new Vector3(x, h, z),
+                    new Vector3(0.55f, 1.5f, 0.10f), c, false, true);
+                // Glyphen-Balken auf der Tafel (Schrift-Anmutung).
+                for (int g = 0; g < 3; g++)
+                    Part(parent, PrimitiveType.Cube, "StraySignGlyph",
+                        new Vector3(x, h + 0.45f - g * 0.45f,
+                                    z - side * 0.07f),
+                        new Vector3(0.34f, 0.16f, 0.03f),
+                        new Color(0.08f, 0.08f, 0.09f), false);
+                idx++;
+            }
+        }
+        // Kabel quer ueber die Strasse, durchhaengend, mit
+        // Haengelaternen – Stray-Kabelgewirr ueber der Gasse.
+        foreach (float x in new[] { 22f, 27.5f, 33f, 38.5f, 43f })
+        {
+            float topY = 5.6f + (float)rng.NextDouble() * 1.0f;
+            const int seg = 8;
+            for (int i = 0; i < seg; i++)
+            {
+                float f0 = i / (float)seg, f1 = (i + 1) / (float)seg;
+                float z0 = 18.6f + f0 * 7.8f, z1 = 18.6f + f1 * 7.8f;
+                float y0 = topY - Mathf.Sin(f0 * Mathf.PI) * 0.8f;
+                float y1 = topY - Mathf.Sin(f1 * Mathf.PI) * 0.8f;
+                var wire = Part(parent, PrimitiveType.Cylinder,
+                    "StrayCable",
+                    new Vector3(x, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f),
+                    new Vector3(0.035f, 0.55f, 0.035f),
+                    new Color(0.07f, 0.07f, 0.08f), false);
+                wire.transform.localRotation = Quaternion.Euler(
+                    90f + Mathf.Atan2(y1 - y0, z1 - z0) * Mathf.Rad2Deg,
+                    0f, 0f);
+            }
+            foreach (float f in new[] { 0.3f, 0.55f, 0.8f })
+            {
+                float z = 18.6f + f * 7.8f;
+                float y = topY - Mathf.Sin(f * Mathf.PI) * 0.8f;
+                Part(parent, PrimitiveType.Cylinder, "StrayLanternDrop",
+                    new Vector3(x, y - 0.22f, z),
+                    new Vector3(0.03f, 0.45f, 0.03f), darkMetal, false);
+                Part(parent, PrimitiveType.Sphere, "StrayLantern",
+                    new Vector3(x, y - 0.55f, z),
+                    new Vector3(0.30f, 0.36f, 0.30f),
+                    neon[(int)(x + f * 10f) % neon.Length], false, true);
+            }
+        }
+        // Details auf Augenhoehe am Strassenrand: Klima-Kaesten,
+        // Rohre, Plakate an Fronten; Kisten/Tonnen/Pflanzen
+        // nur wo frei (nicht auf Weg/Fluss).
+        for (float x = 19f; x <= 45f; x += 4.3f)
+        {
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float z = 22.5f + side * 3.9f;
+                Part(parent, PrimitiveType.Cube, "StrayAcUnit",
+                    new Vector3(x + 1.2f, 2.6f, z),
+                    new Vector3(0.9f, 0.7f, 0.35f),
+                    new Color(0.42f, 0.44f, 0.46f), false);
+                Part(parent, PrimitiveType.Cylinder, "StrayPipe",
+                    new Vector3(x - 1.4f, 2.2f, z),
+                    new Vector3(0.14f, 4.4f, 0.14f), darkMetal, false);
+                var poster = Part(parent, PrimitiveType.Cube,
+                    "StrayPoster",
+                    new Vector3(x + 0.2f, 1.5f, z - side * 0.15f),
+                    new Vector3(0.8f, 1.1f, 0.04f),
+                    neon[(int)x % neon.Length], false, true);
+                poster.transform.localRotation = Quaternion.Euler(
+                    0f, 0f, (float)rng.NextDouble() * 8f - 4f);
+                Vector3 edge = new Vector3(x + 2f, 0f,
+                                           22.5f + side * 3.05f);
+                if (!LampSpotFree(edge)) continue;
+                int kind = (int)(x + (side > 0 ? 1 : 0)) % 3;
+                if (kind == 0)
+                {
+                    Part(parent, PrimitiveType.Cube, "StrayCrate",
+                        edge + new Vector3(0f, 0.35f, 0f),
+                        new Vector3(0.7f, 0.7f, 0.7f), Wood, true);
+                    Part(parent, PrimitiveType.Cube, "StrayCrateTop",
+                        edge + new Vector3(0.1f, 0.95f, 0f),
+                        new Vector3(0.5f, 0.5f, 0.5f), WoodDark, false);
+                }
+                else if (kind == 1)
+                    Part(parent, PrimitiveType.Cylinder, "StrayBarrel",
+                        edge + new Vector3(0f, 0.45f, 0f),
+                        new Vector3(0.55f, 0.9f, 0.55f),
+                        new Color(0.25f, 0.35f, 0.38f), true);
+                else
+                {
+                    Part(parent, PrimitiveType.Cylinder, "StrayPlantPot",
+                        edge + new Vector3(0f, 0.25f, 0f),
+                        new Vector3(0.5f, 0.5f, 0.5f),
+                        new Color(0.45f, 0.25f, 0.15f), false);
+                    Part(parent, PrimitiveType.Sphere, "StrayPlant",
+                        edge + new Vector3(0f, 0.75f, 0f),
+                        new Vector3(0.65f, 0.55f, 0.65f),
+                        new Color(0.10f, 0.26f, 0.12f), false);
+                }
+            }
+        }
+        _ = east;
     }
 
     static bool LampSpotFree(Vector3 p)
