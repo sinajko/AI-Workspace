@@ -1,11 +1,14 @@
 using UnityEngine;
 
-// Returnal-inspired alien overgrowth for the arena: dark meadow patches
-// with glowing mushrooms, alien trees, ruined houses, a broken playground
-// and wrecked cars. Props are placed inside rooms (never on paths, never
-// on the player spawn or the portal) and the solid ones keep their
-// colliders, so the pathfinding grid (rebuilt after this runs) routes
-// enemies around them. All built from primitives, no new assets.
+// Returnal-inspired alien overgrowth for the arena: echte Wiese
+// (eingemalt in die eine Boden-Textur, siehe DungeonGroundTexture,
+// plus 3D-Grasbüschel/Blumen/Halme hier), glowing mushrooms,
+// alien trees, ruined houses and wrecked cars. Props are placed
+// inside rooms (never on paths, never on the player spawn or the
+// portal) and the solid ones keep their colliders, so the
+// pathfinding grid (rebuilt after this runs) routes enemies
+// around them. Keine flachen grünen Scheiben mehr – die sahen aus
+// wie aufgemalte Kreise (Janis, 26.12.).
 public static class ReturnalBiome
 {
     // Keep this point clear of props (cave entrance).
@@ -138,18 +141,20 @@ public static class ReturnalBiome
     {
         if (rooms == null || rooms.Length == 0) return;
         PlacedPlots.Clear();
+        BladeVertsDark.Clear();
+        BladeVertsLight.Clear();
         SetArenaBounds(rooms);
         var rng = new System.Random(seed);
 
         foreach (var room in rooms)
         {
             if (!room.valid) continue;
-            // Meadow patches (real grass, no flat green circles) +
-            // glowing mushrooms + glowing bushes — much more of everything,
-            // so the whole arena is full of grass.
+            // Wiesen-Gruppen (Pack-Gras + Blumen + Halm-Büschel auf
+            // der eingemalten Wiese der Boden-Textur, keine
+            // Scheiben) + glowing mushrooms + glowing bushes.
             // Zonen-Identität: West = Stadt-Wiese (mehr Wiesen),
             // Ost = Wildnis (mehr Leuchtpilze, Pods, Kristalle).
-            int meadows = EastHall ? 9 : 13;
+            int meadows = EastHall ? 7 : 10;
             int mushrooms = EastHall ? 12 : 6;
             int bushes = EastHall ? 10 : 8;
             int pods = EastHall ? 7 : 4;
@@ -188,31 +193,40 @@ public static class ReturnalBiome
                 Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
         }
 
-        // The whole floor is covered in meadow: low, flat grass tufts
-        // everywhere, much more than before — the stone floor barely
-        // shows any more, and nothing sticks up like a green peg.
-        // Ost-Halle etwas kahler (Wildnis statt Stadt-Wiese).
-        for (int i = 0; i < (EastHall ? 800 : 1000); i++)
+        // Verstreutes 3D-Gras auf der eingemalten Wiese: echte
+        // Pack-Grasbüschel (Editor) plus Code-Halm-Büschel (ein
+        // kombiniertes Mesh pro Halle, siehe FlushGrassBlades).
+        // Früher waren das 1000 flache grüne Scheiben + 500
+        // Halm-Cluster aus Einzel-Primitiven – die Scheiben sahen
+        // aus wie grüne Kreise (Janis, 26.12.), die Primitive
+        // waren tausende GameObjects. Jetzt: keine Scheiben,
+        // Halme als zwei Meshes, Pack-Gras als echte Pflanzen.
+        for (int i = 0; i < (EastHall ? 75 : 110); i++)
         {
-            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
-            GrassTuft(parent, p, rng);
+            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
+                                    1f + (float)rng.NextDouble() * 55f);
+            if (NearSpecial(p) || NearRiver(p) ||
+                DungeonPaths.IsOnPath(p, 0.3f)) continue;
+#if UNITY_EDITOR
+            DungeonAssetProps.TryPlaceGrassClump(parent, p, rng,
+                0.8f + (float)rng.NextDouble() * 0.5f);
+#endif
         }
-        // Short, flat grass blades with glowing tips + sun shafts over
-        // the meadow: a dense green carpet, no tall stakes any more.
-        for (int i = 0; i < (EastHall ? 400 : 500); i++)
+        for (int i = 0; i < (EastHall ? 170 : 240); i++)
         {
-            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
+            Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
+                                    1f + (float)rng.NextDouble() * 55f);
+            if (NearSpecial(p) || NearRiver(p) ||
+                DungeonPaths.IsOnPath(p, 0.3f)) continue;
             GrassBlades(parent, p, rng);
         }
+        FlushGrassBlades(parent);
         SunRays(parent, rng);
         // More glow: drifting fireflies + glowing cracks on the floor.
         Fireflies(parent, rng);
         GlowRunes(parent, rng);
-        // Mossy ground like the key art: dark green patches between
-        // the grass, so the floor is not bare stone anywhere.
-        MossPatches(parent, rng);
+        // Moos ist in die Boden-Textur eingemalt (Ost-Halle
+        // dunkler) – keine flachen Moos-Scheiben mehr.
         // Stones on the ground: grey rocks and pebbles, mostly at the
         // edges and between the meadows. No colliders, so nothing is
         // blocked – spawns and walk paths stay free.
@@ -295,18 +309,6 @@ public static class ReturnalBiome
         // nur noch an den Rändern – die 4 Süd-Blöcke oben reichen,
         // dazu die 14 Türme und die 2 Häuser aus Build().
         UndergroundMood(east);
-    }
-
-    static void GrassTuft(Transform parent, Vector3 pos, System.Random rng)
-    {
-        // Flacher Grasbüschel statt grüner Pflock: breit und niedrig
-        // (früher bis 1,4 m hoch, 0,7 m dick – von oben sah das aus
-        // wie ein Pfahl). Jetzt ein flacher grüner Fleck auf dem Boden.
-        float s = 0.7f + (float)rng.NextDouble() * 0.7f;
-        var tuft = Part(parent, PrimitiveType.Cylinder, "GrassTuft", pos + new Vector3(0, 0.08f * s, 0),
-            new Vector3(1.3f * s, 0.3f * s, 1.3f * s),
-            EastHall ? new Color(0.04f, 0.30f, 0.12f) : new Color(0.06f, 0.38f, 0.09f), false);
-        tuft.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
     }
 
     static void Scrap(Transform parent, Vector3 pos, System.Random rng)
@@ -594,17 +596,68 @@ public static class ReturnalBiome
         return PartTex(parent, type, name, pos, scale, textureName, keepCollider, tiling);
     }
 
+    // Eine Wiesen-Gruppe auf der eingemalten Wiese: echte
+    // Pack-Grasbüschel, vereinzelt Blumen, dazu Code-Halm-
+    // Büschel. Keine Boden-Scheibe mehr – der Wiesen-Boden kommt
+    // aus der einen großen Boden-Textur (DungeonGroundTexture),
+    // hier steht nur die 3D-Struktur, damit es von oben sofort
+    // als Wiese liest.
     static void MeadowPatch(Transform parent, Vector3 pos, System.Random rng)
     {
-        // Kleine Wiese statt riesigem Fleck: nur noch 1,4 m Boden
-        // (vorher 2,6 m) mit kurzem, dichtem Gras darauf – dafür gibt
-        // es insgesamt viel mehr Grün über Tufts, Halme und Moos.
-        Part(parent, PrimitiveType.Cylinder, "MeadowSoil", pos + new Vector3(0, 0.02f, 0),
-            new Vector3(1.4f, 0.04f, 1.4f), new Color(0.02f, 0.12f, 0.03f), false);
-        for (int i = 0; i < 8; i++)
+        if (NearSpecial(pos) || NearRiver(pos) ||
+            DungeonPaths.IsOnPath(pos, 0.4f)) return;
+        for (int i = 0; i < 3; i++)
         {
-            Vector3 p = pos + new Vector3((float)rng.NextDouble() * 1.8f - 0.9f, 0f,
-                (float)rng.NextDouble() * 1.8f - 0.9f);
+            Vector3 p = pos + new Vector3(
+                (float)rng.NextDouble() * 2.4f - 1.2f, 0f,
+                (float)rng.NextDouble() * 2.4f - 1.2f);
+            if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.2f)) continue;
+#if UNITY_EDITOR
+            DungeonAssetProps.TryPlaceGrassClump(parent, p, rng,
+                0.85f + (float)rng.NextDouble() * 0.45f);
+#endif
+        }
+        bool flowerPlaced = false;
+        double flowerChance = EastHall ? 0.14 : 0.38;
+        if (rng.NextDouble() < flowerChance)
+        {
+#if UNITY_EDITOR
+            flowerPlaced = DungeonAssetProps.TryPlaceFlowerMeadow(
+                parent, pos, rng, 0.75f + (float)rng.NextDouble() * 0.35f);
+#endif
+        }
+        if (!flowerPlaced && rng.NextDouble() < flowerChance)
+        {
+            // Code-Blumen als Fallback (kein Pack / Player-Build):
+            // kleine gedeckte Blüten auf kurzen Stielen.
+            Color[] petals =
+            {
+                new Color(0.78f, 0.75f, 0.58f), new Color(0.72f, 0.58f, 0.18f),
+                new Color(0.45f, 0.58f, 0.78f), new Color(0.72f, 0.38f, 0.16f),
+            };
+            int flowers = 4 + rng.Next(4);
+            for (int i = 0; i < flowers; i++)
+            {
+                Vector3 p = pos + new Vector3(
+                    (float)rng.NextDouble() * 2f - 1f, 0f,
+                    (float)rng.NextDouble() * 2f - 1f);
+                if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.2f)) continue;
+                Part(parent, PrimitiveType.Cylinder, "MeadowFlowerStem",
+                    p + new Vector3(0f, 0.11f, 0f),
+                    new Vector3(0.035f, 0.22f, 0.035f),
+                    new Color(0.05f, 0.30f, 0.08f), false);
+                Part(parent, PrimitiveType.Sphere, "MeadowFlower",
+                    p + new Vector3(0f, 0.25f, 0f),
+                    new Vector3(0.13f, 0.09f, 0.13f),
+                    petals[rng.Next(petals.Length)], false);
+            }
+        }
+        for (int i = 0; i < 5; i++)
+        {
+            Vector3 p = pos + new Vector3(
+                (float)rng.NextDouble() * 2.6f - 1.3f, 0f,
+                (float)rng.NextDouble() * 2.6f - 1.3f);
+            if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.2f)) continue;
             GrassBlades(parent, p, rng);
         }
     }
@@ -785,30 +838,86 @@ public static class ReturnalBiome
             new Vector3(0.3f, 0.3f, 0.3f), glow, false, true);
     }
 
+    // Code-Grashalme: früher 10-12 Einzel-Zylinder plus
+    // Leucht-Kugeln pro Büschel (tausende GameObjects, von oben
+    // grüne Pflöcke mit Punkten). Jetzt sammelt jeder Büschel
+    // nur Dreiecke in zwei Listen (dunkel/hell), FlushGrassBlades
+    // macht daraus zwei Meshes pro Halle. Halme sind spitz
+    // zulaufend, geneigt, 0,28-0,52 m hoch, doppelseitig –
+    // von oben liest das als Gras-Struktur auf der Wiese.
+    static readonly System.Collections.Generic.List<Vector3> BladeVertsDark =
+        new System.Collections.Generic.List<Vector3>();
+    static readonly System.Collections.Generic.List<Vector3> BladeVertsLight =
+        new System.Collections.Generic.List<Vector3>();
+
     static void GrassBlades(Transform parent, Vector3 pos, System.Random rng)
     {
-        // Kurze, flache Grashalme mit einer leuchtenden Spitze auf
-        // manchen: 0,15–0,4 m hoch statt 1,0–1,6 m – die alten hohen,
-        // dünnen Halme sahen von der Top-Down-Kamera aus wie grüne
-        // Pflöcke. Dafür mehr Halme pro Büschel: dichter Teppich.
-        int blades = 10 + rng.Next(3);
+        int blades = 14 + rng.Next(6);
         for (int i = 0; i < blades; i++)
         {
-            Vector3 off = new Vector3((float)rng.NextDouble() * 0.8f - 0.4f, 0, (float)rng.NextDouble() * 0.8f - 0.4f);
-            float bh = 0.15f + (float)rng.NextDouble() * 0.25f;
-            var blade = Part(parent, PrimitiveType.Cylinder, "GrassBlade",
-                pos + off + new Vector3(0, bh * 0.5f, 0),
-                new Vector3(0.07f, bh, 0.07f), new Color(0.05f, 0.38f, 0.10f), false);
-            blade.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, 0, (float)rng.NextDouble() * 20f - 10f);
-            if (rng.NextDouble() < 0.35)
-            {
-                // Grün oder warmes Bernstein – kein Pink/Lila mehr.
-                Color glow = rng.NextDouble() < 0.5f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.7f, 0.3f);
-                Part(parent, PrimitiveType.Sphere, "GrassGlow",
-                    pos + off + new Vector3(0, bh + 0.05f, 0),
-                    new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
-            }
+            Vector3 basePos = pos + new Vector3(
+                (float)rng.NextDouble() * 0.85f - 0.425f, 0f,
+                (float)rng.NextDouble() * 0.85f - 0.425f);
+            float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
+            Vector3 side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            Vector3 facing = new Vector3(-side.z, 0f, side.x);
+            float width = 0.055f + (float)rng.NextDouble() * 0.06f;
+            float height = 0.28f + (float)rng.NextDouble() * 0.24f;
+            float lean = 0.08f + (float)rng.NextDouble() * 0.20f;
+            Vector3 left = basePos - side * width;
+            Vector3 right = basePos + side * width;
+            Vector3 tip = basePos + facing * lean + new Vector3(0f, height, 0f);
+            var list = rng.NextDouble() < 0.55 ? BladeVertsDark : BladeVertsLight;
+            list.Add(left);
+            list.Add(right);
+            list.Add(tip);
         }
+    }
+
+    static void FlushGrassBlades(Transform parent)
+    {
+        FlushBladeMesh(parent, BladeVertsDark, "MeadowGrassBladesDark",
+            EastHall ? new Color(0.035f, 0.20f, 0.075f)
+                     : new Color(0.050f, 0.27f, 0.065f));
+        FlushBladeMesh(parent, BladeVertsLight, "MeadowGrassBladesLight",
+            EastHall ? new Color(0.065f, 0.30f, 0.125f)
+                     : new Color(0.115f, 0.40f, 0.090f));
+        BladeVertsDark.Clear();
+        BladeVertsLight.Clear();
+    }
+
+    static void FlushBladeMesh(Transform parent,
+        System.Collections.Generic.List<Vector3> verts, string name, Color color)
+    {
+        if (verts.Count < 3) return;
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        var mesh = new Mesh();
+        mesh.name = name;
+        mesh.SetVertices(verts);
+        var tris = new int[verts.Count];
+        var normals = new Vector3[verts.Count];
+        for (int i = 0; i < verts.Count; i++)
+        {
+            tris[i] = i;
+            normals[i] = Vector3.up; // gleichmäßig beleuchtet wie der Boden
+        }
+        mesh.triangles = tris;
+        mesh.normals = normals;
+        mesh.RecalculateBounds();
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = go.AddComponent<MeshRenderer>();
+        var mat = DungeonCityVisuals.CreateMaterial(color);
+        if (mat != null)
+        {
+            mat.name = name;
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0f);
+            renderer.sharedMaterial = mat;
+        }
+        renderer.shadowCastingMode =
+            UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadow = true;
     }
 
     // Flüsse statt Seen (Janis, 26.12.2026: "Das Wasser sollen
@@ -1303,23 +1412,6 @@ public static class ReturnalBiome
             var drift = mote.AddComponent<FireflyDrift>();
             drift.phase = (float)rng.NextDouble() * 6.28f;
             drift.speed = 0.3f + (float)rng.NextDouble() * 0.5f;
-        }
-    }
-
-    static void MossPatches(Transform parent, System.Random rng)
-    {
-        // Dark moss patches lying flat on the floor, between the grass.
-        // Doppelt so viele und satter grün, damit der Boden überall
-        // grün wirkt und keine kahlen Stellen bleiben.
-        for (int i = 0; i < 60; i++)
-        {
-            Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
-                2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
-            float d = 1.6f + (float)rng.NextDouble() * 2f;
-            Part(parent, PrimitiveType.Cylinder, "MossPatch",
-                p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),
-                EastHall ? new Color(0.03f, 0.14f, 0.08f) : new Color(0.05f, 0.22f, 0.08f), false);
         }
     }
 

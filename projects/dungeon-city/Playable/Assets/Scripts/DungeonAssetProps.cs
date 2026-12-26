@@ -15,7 +15,8 @@ using UnityEditor;
 //   26.12. stellt DungeonMaterialFix sie beim Levelbau automatisch
 //   auf URP um, Janis muss nichts mehr manuell upgraden.
 // - Idyllic Fantasy Nature (Edenity): echte Bäume (Broadleaf,
-//   Willow, Blossom) mit LODs und Collider.
+//   Willow, Blossom) mit LODs und Collider, dazu Grasbüschel und
+//   Blumenwiesen für die echte Wiese auf der Boden-Textur.
 //
 // Die Packs müssen in Unity importiert sein (Package Manager ->
 // My Assets -> Import). Fehlt ein Pack, passiert still gar nichts:
@@ -111,6 +112,43 @@ public static class DungeonAssetProps
         IdyllicRoot + "WillowTree_01_Green.prefab",
     };
 
+    // Idyllic-Grasbüschel und Blumenwiesen (echte Wiese, Janis
+    // 26.12.) – stehen als 3D-Deko auf der eingemalten Wiese der
+    // Boden-Textur. Blumen nur gedeckte Farben, kein Pink/Lila.
+    public static readonly string[] GrassPrefabs =
+    {
+        IdyllicRoot + "Grass_01.prefab",
+        IdyllicRoot + "Grass_02.prefab",
+        IdyllicRoot + "Grass_03.prefab",
+    };
+    public static readonly string[] FlowerMeadowPrefabs =
+    {
+        IdyllicRoot + "FlowerMeadow_White.prefab",
+        IdyllicRoot + "FlowerMeadow_Blue.prefab",
+        IdyllicRoot + "FlowerMeadow_Orange.prefab",
+        IdyllicRoot + "FlowerMeadow_RedOrange.prefab",
+    };
+
+    // Idyllic-Felsen für den Felsring statt Mauer + Felsgruppen
+    // im Level (Janis, 26.12.: „dass nicht eine Mauer eine Wand
+    // ist, sondern dass Felsen da sind").
+    public static readonly string[] RockBigPrefabs =
+    {
+        IdyllicRoot + "Rock_Big_01.prefab",
+        IdyllicRoot + "Rock_Big_02.prefab",
+        IdyllicRoot + "Rock_Big_03.prefab",
+        IdyllicRoot + "Rock_Medium_01.prefab",
+        IdyllicRoot + "Rock_Medium_02.prefab",
+        IdyllicRoot + "Rock_Medium_03.prefab",
+    };
+    public static readonly string[] RockSmallPrefabs =
+    {
+        IdyllicRoot + "Rock_Small_01.prefab",
+        IdyllicRoot + "Rock_Small_02.prefab",
+        IdyllicRoot + "Rock_Small_03.prefab",
+        IdyllicRoot + "Rock_Medium_01.prefab",
+    };
+
     // Höhe, auf der der Gridness-Truhen-Deckel über dem Unterteil
     // sitzt (Unterteil + Deckel = eine Truhe). Falls der Deckel in
     // der Szene schwebt oder versinkt, hier anpassen.
@@ -164,6 +202,39 @@ public static class DungeonAssetProps
         var tree = InstantiateProp(parent, path, pos, (float)rng.NextDouble() * 360f, s);
         if (tree == null) return false;
         tree.name = "PackTree";
+        return true;
+    }
+
+    // Echter Grasbüschel aus Idyllic Fantasy Nature. Kein
+    // Collider (Wiese ist begehbar), keine Schatten (Performance,
+    // keine dunklen Kleckse von oben). False = Pack fehlt,
+    // Code-Grashalme in ReturnalBiome tragen die Wiese allein.
+    public static bool TryPlaceGrassClump(Transform parent, Vector3 pos,
+                                          System.Random rng, float scale = 1f)
+    {
+        string path = GrassPrefabs[rng.Next(GrassPrefabs.Length)];
+        var grass = InstantiateProp(parent, path, pos,
+            (float)rng.NextDouble() * 360f, scale);
+        if (grass == null) return false;
+        grass.name = "PackGrass";
+        DestroyColliders(grass);
+        foreach (var r in grass.GetComponentsInChildren<Renderer>())
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return true;
+    }
+
+    // Blumenwiesen-Stück aus Idyllic (vereinzelt, vor allem West).
+    public static bool TryPlaceFlowerMeadow(Transform parent, Vector3 pos,
+                                            System.Random rng, float scale = 1f)
+    {
+        string path = FlowerMeadowPrefabs[rng.Next(FlowerMeadowPrefabs.Length)];
+        var flowers = InstantiateProp(parent, path, pos,
+            (float)rng.NextDouble() * 360f, scale);
+        if (flowers == null) return false;
+        flowers.name = "PackFlowerMeadow";
+        DestroyColliders(flowers);
+        foreach (var r in flowers.GetComponentsInChildren<Renderer>())
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return true;
     }
 
@@ -603,6 +674,177 @@ public static class DungeonAssetProps
         catch { }
     }
 
+    // Pack-Prop auf eine Ziel-Höhe skalieren (auch vergrößern)
+    // und Unterkante auf lokal y=0 setzen. Für den Felsring:
+    // Felsen sollen 3–6 m hoch über die 3-m-Wand ragen, egal wie
+    // groß das Pack-Modell von Haus aus ist.
+    static void ScalePropToHeight(Transform parent, GameObject obj,
+                                  float targetHeight)
+    {
+        try
+        {
+            Bounds lb = LocalBounds(parent, obj);
+            if (lb.size.y <= 0.01f) return;
+            float u = targetHeight / lb.size.y;
+            obj.transform.localScale = obj.transform.localScale * u;
+            Vector3 lp = obj.transform.localPosition;
+            lp.y -= lb.min.y * u;
+            obj.transform.localPosition = lp;
+        }
+        catch { }
+    }
+
+    // Ein Pack-Fels an fester Stelle, auf Ziel-Höhe skaliert,
+    // ohne Collider (Gameplay-Wand bleibt die unsichtbare
+    // Collider-Wand von ArenaRooms), ohne Schattenwurf
+    // (Performance), mit Schattenempfang.
+    static bool PlaceRockAt(Transform parent, Vector3 pos, float height,
+                            System.Random rng, string name,
+                            float rotY = -1f, float stretchTangent = 1f,
+                            bool tangentIsX = true)
+    {
+        string path = height < 1.1f
+            ? RockSmallPrefabs[rng.Next(RockSmallPrefabs.Length)]
+            : RockBigPrefabs[rng.Next(RockBigPrefabs.Length)];
+        float rot = rotY >= 0f ? rotY + (float)rng.NextDouble() * 36f - 18f
+                               : (float)rng.NextDouble() * 360f;
+        var rock = InstantiateProp(parent, path, pos, rot, 1f);
+        if (rock == null) return false;
+        rock.name = name;
+        ScalePropToHeight(parent, rock, height);
+        if (Mathf.Abs(stretchTangent - 1f) > 0.01f)
+        {
+            Vector3 sc = rock.transform.localScale;
+            if (tangentIsX) sc.x *= stretchTangent;
+            else sc.z *= stretchTangent;
+            rock.transform.localScale = sc;
+        }
+        DestroyColliders(rock);
+        foreach (var r in rock.GetComponentsInChildren<Renderer>())
+        {
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadow = true;
+        }
+        return true;
+    }
+
+    // Felsring statt Mauer (Janis, 26.12.): Entlang aller
+    // Außenwände stehen große, überlappende Felsen (3,4–6 m
+    // hoch, alle ca. 4,2 m einer, leicht in die Wand
+    // eingerückt), sodass eine natürliche Felswand entsteht und
+    // die glatte Mauer dahinter verschwindet. Die Collider-Wand
+    // von ArenaRooms bleibt fürs Gameplay, Felsen sind Deko ohne
+    // Collider. Durchgang (gemeinsame Wand, z 24–36), Fluss-
+    // Durchlässe in Süd-/Nordwand und Fackeln bleiben frei/
+    // sichtbar. Dazu Felsgruppen an Flussufern/Ecken und
+    // Geröll vereinzelt im Level.
+    public static void PlaceRockRing(Transform parent, int seed,
+                                     bool openEast, bool openWest)
+    {
+        if (parent == null) return;
+        if (LoadPrefab(RockBigPrefabs[0]) == null) return;
+        var rng = new System.Random(seed + 90210);
+
+        // Fackel-Positionen an den Wänden (ArenaRooms) – dort
+        // rückt der Fels nach außen und bleibt niedriger, damit
+        // die Flamme sichtbar bleibt.
+        Vector3[] torches =
+        {
+            new Vector3(6f, 0f, -3f), new Vector3(27f, 0f, -3f),
+            new Vector3(50f, 0f, -3f), new Vector3(20f, 0f, 57f),
+            new Vector3(34f, 0f, 57f), new Vector3(50f, 0f, 57f),
+            new Vector3(-3f, 0f, 15f), new Vector3(-3f, 0f, 30f),
+            new Vector3(-3f, 0f, 45f), new Vector3(57f, 0f, 15f),
+            new Vector3(57f, 0f, 30f), new Vector3(57f, 0f, 45f),
+        };
+
+        // Seiten: 0 Süd, 1 Nord, 2 West, 3 Ost.
+        for (int side = 0; side < 4; side++)
+        {
+            bool alongX = side < 2;
+            Vector3 outward = side == 0 ? new Vector3(0f, 0f, -1f)
+                : side == 1 ? new Vector3(0f, 0f, 1f)
+                : side == 2 ? new Vector3(-1f, 0f, 0f)
+                : new Vector3(1f, 0f, 0f);
+            float rotY = side == 0 ? 0f : side == 1 ? 180f
+                : side == 2 ? 90f : -90f;
+            for (float t = -1f; t <= 55.5f; t += 4.2f)
+            {
+                float along = t + (float)rng.NextDouble() * 0.9f - 0.45f;
+                Vector3 pos = side == 0 ? new Vector3(along, 0f, -3.35f)
+                    : side == 1 ? new Vector3(along, 0f, 57.35f)
+                    : side == 2 ? new Vector3(-3.35f, 0f, along)
+                    : new Vector3(57.35f, 0f, along);
+                // Durchgang zur anderen Halle frei lassen.
+                if (openEast && side == 3 && along > 20.5f && along < 39.5f)
+                    continue;
+                if (openWest && side == 2 && along > 20.5f && along < 39.5f)
+                    continue;
+                // Fluss-Durchlässe: Südwand x≈13,5 und 41,
+                // Nordwand x≈9 – Wasser fließt durch die Felsen.
+                if (side == 0 && (Mathf.Abs(along - 13.5f) < 2.9f ||
+                                  Mathf.Abs(along - 41f) < 2.9f)) continue;
+                if (side == 1 && Mathf.Abs(along - 9f) < 2.9f) continue;
+
+                float height = 3.4f + (float)rng.NextDouble() * 2.6f;
+                if (along < 2f || along > 52f)
+                    height += 0.7f; // Ecken höher
+                bool nearTorch = false;
+                foreach (var torch in torches)
+                    if (Vector3.Distance(pos, torch) < 2.4f) nearTorch = true;
+                if (nearTorch)
+                {
+                    pos += outward * 1.15f;
+                    height = Mathf.Min(height, 3.0f);
+                }
+                PlaceRockAt(parent, pos, height, rng, "PackRockWall",
+                    rotY, 1.2f + (float)rng.NextDouble() * 0.3f, alongX);
+            }
+        }
+
+        // Felsgruppen im Level an sinnvollen Stellen: Flussufer,
+        // Park-/Ruinen-Ecke. Nicht auf Wegen, nicht im Wasser.
+        PlaceRockAt(parent, new Vector3(10.8f, 0f, 20f), 1.6f, rng, "PackRock");
+        PlaceRockAt(parent, new Vector3(16.2f, 0f, 33f), 1.9f, rng, "PackRock");
+        PlaceRockAt(parent, new Vector3(37.8f, 0f, 20f), 1.5f, rng, "PackRock");
+        PlaceRockAt(parent, new Vector3(47.5f, 0f, 36f), 2.0f, rng, "PackRock");
+        PlaceRockAt(parent, new Vector3(12.5f, 0f, 50f), 2.1f, rng, "PackRock");
+
+        // Geröll vereinzelt (Weg-/Ufer-Nähe, aber nie auf Weg,
+        // Fluss oder Sonderstellen).
+        Vector3[] keepOut =
+        {
+            new Vector3(0f, 0f, 0f), new Vector3(27f, 0f, 26f),
+            new Vector3(30f, 0f, 34f), new Vector3(24f, 0f, 30f),
+            new Vector3(16.5f, 0f, 6.5f), new Vector3(45.5f, 0f, 6.5f),
+            new Vector3(37.5f, 0f, 52f), new Vector3(46.5f, 0f, 54f),
+            new Vector3(52f, 0f, 12.5f),
+        };
+        int placed = 0;
+        for (int attempt = 0; attempt < 80 && placed < 14; attempt++)
+        {
+            var p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
+                                2f + (float)rng.NextDouble() * 52f);
+            if (DungeonPaths.IsOnPath(p, 1.1f)) continue;
+            if (ReturnalBiome.IsInRiver(p, 0.9f)) continue;
+            bool bad = false;
+            foreach (var k in keepOut)
+                if (Vector3.Distance(p, k) < 4.5f) bad = true;
+            if (bad) continue;
+            if (PlaceRockAt(parent, p,
+                    0.55f + (float)rng.NextDouble() * 0.55f, rng, "PackRubble"))
+                placed++;
+        }
+    }
+
+    // Großer Fels für die Berg-Kulisse außerhalb des Levels
+    // (DungeonTerrain): stark hochskaliert, kein Collider.
+    public static bool TryPlaceBackdropRock(Transform parent, Vector3 pos,
+                                            System.Random rng, float height)
+    {
+        return PlaceRockAt(parent, pos, height, rng, "PackMountainRock");
+    }
+
     // Inferno-Lava-Material – nur, wenn der Shader wirklich läuft.
     // Ein Unity-6-Shadergraph kann in 2022.3 kaputt sein (dann ist der
     // Shader der interne Fehler-Shader oder nicht unterstützt) – dann
@@ -620,68 +862,99 @@ public static class DungeonAssetProps
         catch { return null; }
     }
 
-    // Deko-Props aus EMBERHOLD und Lite-Dungeon-Pack in allen Räumen:
-    // Tische mit Stühlen, Kessel, Fässer, Kisten, Deko-Truhen,
-    // Kohlenbecken, Schränke, Banner. Läuft beim Levelbau
-    // ("Dungeon City -> Level in Szene bauen") und im Editor auch
-    // bei der Laufzeit-Generierung (FloorController). Fehlt ein Pack,
-    // nimmt es das andere oder passiert still gar nichts. Die
-    // funktionierenden Truhen (ChestModel, E zum Öffnen) bleiben
-    // unberührt – die Pack-Truhen hier sind reine Deko.
-    public static void PlaceRoomProps(Transform parent, ArenaRooms.Room[] rooms, int seed)
+    // Deko-Props aus EMBERHOLD und Lite-Dungeon-Pack – aber
+    // NICHT mehr zufällig in den Raummitten (Janis, 26.12.:
+    // „Wieso steht da einfach irgendwo ein Regal rum, Alter?").
+    // Früher standen Tischgruppen, Fässer, Truhen und Kessel an
+    // Zufallspunkten mitten in der Halle/Wiese und das Regal an
+    // einer zufälligen Wandstelle ohne Zusammenhang. Jetzt gibt
+    // es nur noch feste, sinnvolle Gruppen: Markt-Lager mit
+    // Regal, Haus-Vorplatz mit Tisch/Stühlen, Wand-Lager mit
+    // Regal/Kisten/Fässern, Alchemie-Ecke mit Kessel an der
+    // Wand, Truhen-Ecke an der Wand. Was keinen sinnvollen Platz
+    // hat, steht gar nicht erst da. Positionen per Skript gegen
+    // Wege/Flüsse/Türme/Häuser/Sonderstellen geprüft.
+    // Läuft beim Levelbau und im Editor bei der Laufzeit-
+    // Generierung. Fehlt ein Pack, nimmt es das andere oder
+    // passiert still gar nichts. Die funktionierenden Truhen
+    // (ChestModel, E zum Öffnen) bleiben unberührt.
+    public static void PlaceRoomProps(Transform parent, ArenaRooms.Room[] rooms,
+                                      int seed, bool east = false)
     {
         if (rooms == null || rooms.Length == 0) return;
         if (FirstAvailable(EmberBarrelPrefab, BarrelPrefab) == null &&
             FirstAvailable(EmberTablePrefab, TablePrefab) == null) return;
-        // Außenwände der Arena (Zonen haben 1,5 m Abstand zur Wand):
-        // Regale und Banner hängen an den Außenwänden, nicht an den
-        // alten Trennlinien mitten in der Halle (die sind seit dem
-        // 26.12. weg – Janis: nur Außenwände).
-        Vector2 arenaMin = new Vector2(float.MaxValue, float.MaxValue);
-        Vector2 arenaMax = new Vector2(float.MinValue, float.MinValue);
-        foreach (var room in rooms)
-        {
-            if (!room.valid) continue;
-            arenaMin = new Vector2(Mathf.Min(arenaMin.x, room.min.x - 1.5f), Mathf.Min(arenaMin.y, room.min.y - 1.5f));
-            arenaMax = new Vector2(Mathf.Max(arenaMax.x, room.max.x + 1.5f), Mathf.Max(arenaMax.y, room.max.y + 1.5f));
-        }
         var rng = new System.Random(seed + 4242);
-        for (int i = 0; i < rooms.Length; i++)
+
+        // Haus-Vorplatz am Süd-Haus (beide Hallen): Tisch mit
+        // Stühlen vor der Hausfront, Fass + Kiste daneben, Tür frei.
+        PlaceTableSetAt(parent, new Vector3(23.6f, 0f, 8.7f), 0f, rng);
+        TryPlaceBarrelAt(parent, new Vector3(21.9f, 0f, 7.8f), 0f);
+        TryPlaceCrateAt(parent, new Vector3(25.4f, 0f, 8.1f), 15f, true);
+
+        // Wand-Lager an der Südwand (zwischen Süd-Haus und Block):
+        // Regal flach an der Wand, Kiste + Fass davor/daneben.
+        PlaceShelfAt(parent, new Vector3(31.5f, 0f, -1.7f), 0f);
+        TryPlaceCrateAt(parent, new Vector3(32.6f, 0f, -1.5f), -12f, true);
+        TryPlaceBarrelAt(parent, new Vector3(30.1f, 0f, -1.8f), 0f);
+
+        // Wand-Lager an der Nordwand: Regal + Kisten + Fass als
+        // eine Gruppe an der Wand, nicht einzeln im Raum.
+        PlaceShelfAt(parent, new Vector3(20f, 0f, 55.8f), 180f);
+        TryPlaceCrateAt(parent, new Vector3(18.6f, 0f, 55.7f), 10f, false);
+        TryPlaceBarrelAt(parent, new Vector3(21.4f, 0f, 55.7f), 0f);
+
+        // Alchemie-Ecke an der Westwand: Kessel + Topf + Trank
+        // als Gruppe an der Wand (südlich vom Durchgang).
+        PlaceCauldronSetAt(parent, new Vector3(2.2f, 0f, 21.5f), 90f, rng);
+
+        // Kleine Banner flach an Süd- und Nordwand, im Level,
+        // nichts ragt durch die Wand (siehe TryPlaceBannerAt).
+        TryPlaceBannerAt(parent, new Vector3(3f, 2.75f, -1.35f), 0f, 0.45f);
+        TryPlaceBannerAt(parent, new Vector3(33f, 2.75f, 55.35f), 180f, 0.45f);
+
+        if (!east)
         {
-            var room = rooms[i];
-            if (!room.valid) continue;
-            // Tischgruppe (nicht im Spawn-Raum 0).
-            if (i != 0 && rng.NextDouble() < 0.8) PlaceTableSet(parent, room, rng);
-            // Kessel + Töpfe in zwei Räumen.
-            if ((i == 1 || i == 4) && rng.NextDouble() < 0.8) PlaceCauldronSet(parent, room, rng);
-            // Fässer: zwei pro Raum.
-            for (int b = 0; b < 2; b++) PlaceBarrel(parent, room, rng);
-            // Deko-Truhe in zwei Räumen.
-            if ((i == 2 || i == 5) && rng.NextDouble() < 0.9) PlaceChest(parent, room, rng);
-            // Kistenstapel in zwei Räumen.
-            if ((i == 0 || i == 3) && rng.NextDouble() < 0.7) PlaceCrateStack(parent, room, rng);
-            // Kohlenbecken mit Feuer in zwei Räumen.
-            if ((i == 2 || i == 5) && rng.NextDouble() < 0.5) PlaceBrazier(parent, room, rng);
-            // Regal/Schrank an einer Außenwand.
-            if ((i == 1 || i == 3) && rng.NextDouble() < 0.7) PlaceShelf(parent, room, rng, arenaMin, arenaMax);
-            // Banner an den Außenwand-Ecken (Südwest- und Nordost-Ecke).
-            if (i == 0 && rng.NextDouble() < 0.8) PlaceFlag(parent, new Vector3(arenaMin.x + 0.7f, 0f, arenaMin.y + 0.7f), rng);
-            if (i == 5 && rng.NextDouble() < 0.8) PlaceFlag(parent, new Vector3(arenaMax.x - 0.7f, 0f, arenaMax.y - 0.7f), rng);
+            // Markt-Lager westlich der Marktstände: Regal als
+            // Rückwand des Lagers, Kisten/Fass davor – gehört zum
+            // Markt, steht nicht sinnlos in der Halle.
+            PlaceShelfAt(parent, new Vector3(20.6f, 0f, 26f), 90f);
+            TryPlaceCrateAt(parent, new Vector3(20.5f, 0f, 24.9f), 15f, false);
+            TryPlaceCrateAt(parent, new Vector3(21.2f, 0f, 27.8f), -10f, true);
+            TryPlaceBarrelAt(parent, new Vector3(19.7f, 0f, 27.6f), 0f);
+
+            // Truhen-Ecke an der Ostwand südlich vom Tor: Truhe,
+            // Fass und Kiste als Gruppe an der Wand.
+            PlaceChestAt(parent, new Vector3(54.8f, 0f, 18f), -90f);
+            TryPlaceBarrelAt(parent, new Vector3(54.8f, 0f, 16.2f), 0f);
+            TryPlaceCrateAt(parent, new Vector3(54.6f, 0f, 19.8f), 20f, true);
+        }
+        else
+        {
+            // Sitzplatz am End-Platz vor dem Ost-Haus: Tisch mit
+            // Stühlen neben dem Platz, Fass + Kiste dazu.
+            PlaceTableSetAt(parent, new Vector3(48.6f, 0f, 31.8f), 0f, rng);
+            TryPlaceBarrelAt(parent, new Vector3(47.2f, 0f, 32.6f), 0f);
+            TryPlaceCrateAt(parent, new Vector3(50f, 0f, 32.4f), -15f, true);
+
+            // Werkzeug-Ecke am Friedhof (außerhalb vom Zaun):
+            // Kistenstapel + Fass, gehört zum Friedhof.
+            PlaceCrateStackAt(parent, new Vector3(49.6f, 0f, 3.4f), 25f);
+            TryPlaceBarrelAt(parent, new Vector3(50.6f, 0f, 4.6f), 0f);
         }
     }
 
-    static void PlaceTableSet(Transform parent, ArenaRooms.Room room, System.Random rng)
+    static void PlaceTableSetAt(Transform parent, Vector3 p, float rot,
+                                System.Random rng)
     {
-        Vector3 p = RandomPointInRoom(room, rng, 4f);
-        if (KeepOut(p)) return;
-        float rot = (float)rng.NextDouble() * 360f;
         string tablePath = FirstAvailable(EmberTablePrefab, TablePrefab);
         string chairPath = FirstAvailable(EmberChairPrefab, ChairPrefab);
         var table = InstantiateProp(parent, tablePath, p, rot, 1f);
         if (table == null) return;
         table.name = "PackTable";
         // Stühle links/rechts vom Tisch, Richtung Tisch.
-        Vector3 right = new Vector3(Mathf.Cos(rot * Mathf.Deg2Rad), 0f, -Mathf.Sin(rot * Mathf.Deg2Rad));
+        Vector3 right = new Vector3(Mathf.Cos(rot * Mathf.Deg2Rad), 0f,
+                                    -Mathf.Sin(rot * Mathf.Deg2Rad));
         var c1 = InstantiateProp(parent, chairPath, p + right * 1.1f, rot + 90f, 1f);
         if (c1 != null) c1.name = "PackChair";
         var c2 = InstantiateProp(parent, chairPath, p - right * 1.1f, rot - 90f, 1f);
@@ -690,91 +963,62 @@ public static class DungeonAssetProps
         if (rng.NextDouble() < 0.5)
         {
             string potion = rng.NextDouble() < 0.5 ? PotionRedPrefab : PotionBluePrefab;
-            var pot = InstantiateProp(parent, potion, p + right * 0.25f + new Vector3(0f, 0.8f, 0.15f), rot, 1f);
+            var pot = InstantiateProp(parent, potion,
+                p + right * 0.25f + new Vector3(0f, 0.8f, 0.15f), rot, 1f);
             if (pot != null) pot.name = "PackPotion";
         }
     }
 
-    static void PlaceCauldronSet(Transform parent, ArenaRooms.Room room, System.Random rng)
+    static void PlaceCauldronSetAt(Transform parent, Vector3 p, float rot,
+                                   System.Random rng)
     {
-        Vector3 p = RandomPointInRoom(room, rng, 4f);
-        if (KeepOut(p)) return;
-        float rot = (float)rng.NextDouble() * 360f;
         var cauldron = InstantiateProp(parent, CauldronPrefab, p, rot, 1f);
         if (cauldron == null) return;
         cauldron.name = "PackCauldron";
-        var pot = InstantiateProp(parent, PotPrefab, p + new Vector3(0.9f, 0f, 0.4f), rot + 40f, 1f);
+        Vector3 side = new Vector3(Mathf.Cos(rot * Mathf.Deg2Rad), 0f,
+                                   -Mathf.Sin(rot * Mathf.Deg2Rad));
+        var pot = InstantiateProp(parent, PotPrefab, p + side * 0.9f, rot + 40f, 1f);
         if (pot != null) pot.name = "PackPot";
         if (rng.NextDouble() < 0.5)
         {
-            var potion = InstantiateProp(parent, PotionBluePrefab, p + new Vector3(-0.7f, 0f, 0.6f), rot, 1f);
+            var potion = InstantiateProp(parent, PotionBluePrefab,
+                p - side * 0.8f, rot, 1f);
             if (potion != null) potion.name = "PackPotion";
         }
     }
 
-    static void PlaceBarrel(Transform parent, ArenaRooms.Room room, System.Random rng)
+    static void PlaceChestAt(Transform parent, Vector3 p, float rot)
     {
-        Vector3 p = RandomPointInRoom(room, rng, 3.5f);
-        if (KeepOut(p)) return;
-        string path = FirstAvailable(EmberBarrelPrefab, BarrelPrefab);
-        var barrel = InstantiateProp(parent, path, p, (float)rng.NextDouble() * 360f, 1f);
-        if (barrel != null) barrel.name = "PackBarrel";
-    }
-
-    static void PlaceChest(Transform parent, ArenaRooms.Room room, System.Random rng)
-    {
-        Vector3 p = RandomPointInRoom(room, rng, 4f);
-        if (KeepOut(p)) return;
-        float rot = (float)rng.NextDouble() * 360f;
         // EMBERHOLD-Truhe ist ein Teil; Gridness braucht Unterteil + Deckel.
         var chest = InstantiateProp(parent, EmberChestPrefab, p, rot, 1f);
         if (chest != null) { chest.name = "PackChest"; return; }
         var bottom = InstantiateProp(parent, ChestBottomPrefab, p, rot, 1f);
         if (bottom == null) return;
         bottom.name = "PackChestBottom";
-        var top = InstantiateProp(parent, ChestTopPrefab, p + new Vector3(0f, ChestLidHeight, 0f), rot, 1f);
+        var top = InstantiateProp(parent, ChestTopPrefab,
+            p + new Vector3(0f, ChestLidHeight, 0f), rot, 1f);
         if (top != null) top.name = "PackChestTop";
     }
 
-    static void PlaceCrateStack(Transform parent, ArenaRooms.Room room, System.Random rng)
+    static void PlaceCrateStackAt(Transform parent, Vector3 p, float rot)
     {
-        Vector3 p = RandomPointInRoom(room, rng, 4f);
-        if (KeepOut(p)) return;
-        float rot = (float)rng.NextDouble() * 360f;
         var big = InstantiateProp(parent, EmberCrateMediumPrefab, p, rot, 1f);
         if (big == null) return;
         big.name = "PackCrate";
-        var small = InstantiateProp(parent, EmberCrateSmallPrefab, p + new Vector3(0.5f, 0f, 0.5f), rot + 30f, 1f);
+        var small = InstantiateProp(parent, EmberCrateSmallPrefab,
+            p + new Vector3(0.5f, 0f, 0.5f), rot + 30f, 1f);
         if (small != null) small.name = "PackCrate";
     }
 
-    static void PlaceBrazier(Transform parent, ArenaRooms.Room room, System.Random rng)
+    // Regal/Schrank flach an einer Wand oder als Lager-Rückwand.
+    // Das Gridness-Regal ist 1,78 m breit, 2,96 m hoch, 0,68 m
+    // tief (FBX-Maße) – auf 0,85 skaliert passt es unter die
+    // 3-m-Außenwand. rotY zeigt die Front in den Raum.
+    static void PlaceShelfAt(Transform parent, Vector3 p, float rot)
     {
-        Vector3 p = RandomPointInRoom(room, rng, 4f);
-        if (KeepOut(p)) return;
-        var brazier = InstantiateProp(parent, EmberBrazierLitPrefab, p, (float)rng.NextDouble() * 360f, 1f);
-        if (brazier != null) brazier.name = "PackBrazier";
-    }
-
-    static void PlaceShelf(Transform parent, ArenaRooms.Room room, System.Random rng, Vector2 arenaMin, Vector2 arenaMax)
-    {
-        // Regal an einer Außenwand, Richtung Hallenmitte.
-        bool west = rng.NextDouble() < 0.5;
-        float x = west ? arenaMin.x + 0.9f : arenaMax.x - 0.9f;
-        float z = arenaMin.y + 2f + (float)rng.NextDouble() * Mathf.Max(0.01f, (arenaMax.y - arenaMin.y - 4f));
-        Vector3 p = new Vector3(x, 0f, z);
-        if (KeepOut(p)) return;
-        // Gridness-Regal steht frei; EMBERHOLD-Schrank als Ersatz.
         string path = FirstAvailable(ShelfPrefab, EmberCupboardPrefab);
-        var shelf = InstantiateProp(parent, path, p, west ? 90f : -90f, 1f);
+        var shelf = InstantiateProp(parent, path, p, rot, 0.85f);
         if (shelf != null) shelf.name = "PackShelf";
-    }
-
-    static void PlaceFlag(Transform parent, Vector3 corner, System.Random rng)
-    {
-        if (KeepOut(corner)) return;
-        var flag = InstantiateProp(parent, FlagPrefab, corner, 45f, 1f);
-        if (flag != null) flag.name = "PackFlag";
     }
 
     // --- Schöne Welt (DungeonWorld): gezielte Prop-Gruppen statt
@@ -782,12 +1026,25 @@ public static class DungeonAssetProps
     // (per Skript geprüft: nicht auf Wegen/Flüssen/Sonderstellen),
     // deshalb hier kein KeepOut – nur Pack-oder-nichts. ---
 
-    // Banner/Flagge an einem festen Punkt (Marktplatz, Tor).
-    public static bool TryPlaceBannerAt(Transform parent, Vector3 pos, float rotY)
+    // Banner an Wand/Säule (Markt, Tor, Außenwände). Das
+    // Gridness-Banner ist ein Riesenteil: 2,48 m breit, 4,45 m
+    // hoch, und der Pivot sitzt OBEN – das Mesh hängt von y=0
+    // nach unten (FBX-Maße). Früher wurde es bei y=0 in
+    // Originalgröße gesetzt: Es hing größtenteils unter dem
+    // Boden / ragte aus dem Level heraus (Janis, 26.12.: „Und
+    // warum hängen da so Flaggen aus dem Level raus?"). Jetzt:
+    // pos.y ist die Oberkante (Aufhängepunkt), scale deutlich
+    // kleiner (0,42–0,55 = Deko-Größe, ca. 1,0–1,4 m breit,
+    // 1,9–2,4 m hoch), flach an Wand/Säule, kein Collider.
+    public static bool TryPlaceBannerAt(Transform parent, Vector3 pos,
+                                        float rotY, float scale = 0.45f)
     {
-        var flag = InstantiateProp(parent, FlagPrefab, pos, rotY, 1f);
+        var flag = InstantiateProp(parent, FlagPrefab, pos, rotY, scale);
         if (flag == null) return false;
         flag.name = "PackBanner";
+        DestroyColliders(flag);
+        foreach (var r in flag.GetComponentsInChildren<Renderer>())
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         return true;
     }
 
@@ -843,42 +1100,5 @@ public static class DungeonAssetProps
         return true;
     }
 
-    // Zufallspunkt im Raum (eigener RNG, damit der Levelbau
-    // deterministisch bleibt) – wie ReturnalBiome.RandomPointInRoom.
-    // Nicht auf den Steinwegen: Tische, Fässer, Truhen, Kisten und
-    // Kessel stehen neben dem Weg, nicht darauf. Auch nicht im Fluss.
-    static Vector3 RandomPointInRoom(ArenaRooms.Room room, System.Random rng, float margin)
-    {
-        Vector3 last = new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
-        for (int tries = 0; tries < 8; tries++)
-        {
-            float x = room.min.x + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.x - room.min.x - margin * 2f));
-            float z = room.min.y + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.y - room.min.y - margin * 2f));
-            last = new Vector3(x, 0f, z);
-            if (!DungeonPaths.IsOnPath(last, 0.5f) && !ReturnalBiome.IsInRiver(last, 0.5f)) return last;
-        }
-        return last;
-    }
-
-    // Stellen, die frei bleiben müssen: Höhleneingang (Level-2-Bogen),
-    // Spieler-Spawn, Safe Room mit Vendor, Questgeber und Cyborg-Wache.
-    static bool KeepOut(Vector3 p)
-    {
-        if (Vector3.Distance(p, ReturnalBiome.keepClearPoint) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(0f, 0f, 0f)) < 5f) return true;
-        if (Vector3.Distance(p, new Vector3(30f, 0f, 34f)) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(24f, 0f, 30f)) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(27f, 0f, 32f)) < 4f) return true;
-        // Welt-Deko-Plätze (DungeonWorld): Marktplatz, Lagerfeuer,
-        // Brunnen, Park/Ruinen, Friedhof, Karren – keine Zufalls-
-        // Tische/Fässer in den Gruppen.
-        if (Vector3.Distance(p, new Vector3(27f, 0f, 25f)) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(16.5f, 0f, 6.5f)) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(21.5f, 0f, 34f)) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(17f, 0f, 46f)) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(45.5f, 0f, 6.5f)) < 4f) return true;
-        if (Vector3.Distance(p, new Vector3(36f, 0f, 26.8f)) < 4f) return true;
-        return false;
-    }
 #endif
 }

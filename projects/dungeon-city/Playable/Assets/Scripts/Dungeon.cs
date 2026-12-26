@@ -86,15 +86,40 @@ public class DungeonGenerator : MonoBehaviour
     }
     void BuildOpen()
     {
-        // Solid floor: no omitted tiles any more (the old 12% holes showed
-        // the black void underneath).
-        for (int x = 0; x < width; x++)
+        // Eine Bodenfläche statt 100 Kacheln (Janis, 26.12.: eine
+        // Textur für den ganzen Boden). Die eigentliche Wiesen-/
+        // Erde-Textur malt DungeonGroundTexture nach dem Bau
+        // beider Hallen auf diese Fläche (West/Ost = je eine
+        // Hälfte derselben 2048x1024-Textur). Bis dahin trägt sie
+        // das Theme-Material als Platzhalter. MeshCollider bleibt,
+        // damit Pfadfinder/Spieler den Boden wie bisher finden.
+        float minX = -tileSize * 0.5f;
+        float minZ = -tileSize * 0.5f;
+        float maxX = width * tileSize - tileSize * 0.5f;
+        float maxZ = height * tileSize - tileSize * 0.5f;
+        var ground = new GameObject("DungeonGround");
+        ground.transform.SetParent(root, false);
+        var mesh = new Mesh();
+        mesh.name = "DungeonGround";
+        mesh.vertices = new[]
         {
-            for (int y = 0; y < height; y++)
-            {
-                PlaceTile(x, y);
-            }
-        }
+            new Vector3(minX, 0f, minZ), new Vector3(maxX, 0f, minZ),
+            new Vector3(maxX, 0f, maxZ), new Vector3(minX, 0f, maxZ),
+        };
+        mesh.uv = new[]
+        {
+            new Vector2(0f, 0f), new Vector2(1f, 0f),
+            new Vector2(1f, 1f), new Vector2(0f, 1f),
+        };
+        mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        ground.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = ground.AddComponent<MeshRenderer>();
+        if (theme != null && theme.groundMat != null)
+            renderer.sharedMaterial = theme.groundMat;
+        renderer.receiveShadow = true;
+        ground.AddComponent<MeshCollider>().sharedMesh = mesh;
     }
     void BuildCorridors(){ var cells=new HashSet<Vector2Int>(); for(int y=0;y<height;y+=2) for(int x=0;x<width;x++) cells.Add(new Vector2Int(x,y)); for(int x=0;x<width;x+=3) for(int y=0;y<height;y++) if (SeedRNG.Chance(0.4f)) cells.Add(new Vector2Int(x,y)); foreach(var c in cells) PlaceTile(c.x,c.y); }
     void BuildMaze(){ bool[,] carved=new bool[width,height]; System.Action<int,int> carve=null; carve=(cx,cy)=>{ carved[cx,cy]=true; var dirs=new System.Collections.Generic.List<Vector2Int>{Vector2Int.up,Vector2Int.right,Vector2Int.down,Vector2Int.left};

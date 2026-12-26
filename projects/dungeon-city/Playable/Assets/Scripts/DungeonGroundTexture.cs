@@ -1,0 +1,443 @@
+using UnityEngine;
+
+// Eine große Boden-Textur für das ganze Level (Janis, 26.12.:
+// „Müssen das alles einzelne Texturen sein, auch der Boden, oder
+// kannst du da nicht eine Textur draus machen?" + „Wenn es Wiese
+// sein soll, dann mach bitte Wiese draus").
+//
+// Statt 200 Boden-Kacheln + hunderten grünen Scheiben (die sahen
+// aus wie aufgemalte Kreise) wird EINE prozedurale Textur für
+// beide Hallen erzeugt (120 x 60 m, 2048 x 1024 px = ca. 17 px/m,
+// mobile-ready) und auf die zwei Bodenflächen gelegt (West =
+// linke Textur-Hälfte, Ost = rechte Hälfte, gleiche Textur).
+// Eingemalt sind Wiese, Moos, Erde und Boden-Variation mit
+// weichen Übergängen (Value-Noise in mehreren Oktaven):
+// - West-Halle (Stadt): mehr Wiese, wärmeres Grün, trockene
+//   Stellen; Ost-Halle (Wildnis): dunkleres Moos, kälter.
+// - Um Steinwege, Flüsse, Häuser, Türme, Markt, Friedhof, Ruinen
+//   und Lava herum ist Erde statt Wiese (Maske aus den echten
+//   Weg-Segmenten und Flusslinien, weich auslaufend).
+// Die Steinwege bleiben 3D-Platten darüber, die Flüsse bleiben
+// Wasser darüber – darunter malt die Textur nur Erde/Ufer.
+// 3D-Grasbüschel und Pack-Gras stehen zusätzlich auf der Wiese
+// (ReturnalBiome), damit es von oben sofort als Wiese liest.
+//
+// Erzeugt wird beim Level-Build (Editor: „Level in Szene bauen",
+// die Textur wird mit der Szene gespeichert; Laufzeit ohne
+// Szenen-Level: FloorController ruft Apply nach dem Bau beider
+// Hallen). Die Maske ist niedrig aufgelöst (512 x 256), die
+// Farb-Noise läuft über die volle Textur – Erzeugung dauert
+// deutlich unter einer Sekunde bis wenige Sekunden, kein Hänger.
+public static class DungeonGroundTexture
+{
+    public const int TextureWidth = 2048;
+    public const int TextureHeight = 1024;
+    // Welt-Bereich beider Hallen: West x -3..57, Ost x 57..117,
+    // z -3..57 (ArenaRooms/FloorController.HalfWidth).
+    const float MinX = -3f, MaxX = 117f, MinZ = -3f, MaxZ = 57f;
+    const int MaskW = 512, MaskH = 256;
+
+    static Texture2D cachedTexture;
+    static int cachedSeed;
+    static bool cachedEast;
+
+    // Bodenflächen (DungeonGround unter westRoot/eastRoot) mit der
+    // einen großen Textur versehen. eastRoot darf null sein
+    // (Einzel-Halle / altes Level 2) – dann bekommt der Westen
+    // trotzdem seine Hälfte. Wege müssen schon gebaut sein
+    // (DungeonPaths.Segments), damit die Erde um die Wege stimmt.
+    public static void Apply(Transform westRoot, Transform eastRoot, int seed)
+    {
+        Texture2D tex = GetOrCreateTexture(seed, eastRoot != null);
+        if (tex == null) return;
+        Material mat = CreateGroundMaterial(tex);
+        ApplyToGround(westRoot, mat, 0f);
+        if (eastRoot != null) ApplyToGround(eastRoot, mat, 0.5f);
+    }
+
+    static void ApplyToGround(Transform root, Material mat, float uOffset)
+    {
+        if (root == null || mat == null) return;
+        foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf == null || mf.gameObject.name != "DungeonGround") continue;
+            Mesh mesh = mf.sharedMesh;
+            if (mesh == null) continue;
+            // UVs auf die passende Textur-Hälfte setzen (aus den
+            // lokalen Vertex-Positionen, robust gegen Hand-Edits
+            // an Position/Skalierung des Boden-Objekts).
+            Vector3[] verts = mesh.vertices;
+            Bounds b = mesh.bounds;
+            var uvs = new Vector2[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float u = b.size.x > 0.01f
+                    ? (verts[i].x - b.min.x) / b.size.x : 0f;
+                float v = b.size.z > 0.01f
+                    ? (verts[i].z - b.min.z) / b.size.z : 0f;
+                uvs[i] = new Vector2(uOffset + u * 0.5f, v);
+            }
+            mesh.uv = uvs;
+            var renderer = mf.GetComponent<MeshRenderer>();
+            if (renderer != null)
+            {
+                renderer.sharedMaterial = mat;
+                renderer.receiveShadow = true;
+                renderer.shadowCastingMode =
+                    UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
+            return;
+        }
+    }
+
+    static Material CreateGroundMaterial(Texture2D tex)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) return null;
+        var mat = new Material(shader);
+        mat.name = "DungeonGroundPainted";
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", Color.white);
+        if (mat.HasProperty("_Color")) mat.SetColor("_Color", Color.white);
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.05f);
+        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0f);
+        return mat;
+    }
+
+    static Texture2D GetOrCreateTexture(int seed, bool east)
+    {
+        // Im Editor immer frisch erzeugen, damit die Textur sicher
+        // mit der Szene gespeichert wird (kein Cache-Objekt aus
+        // einer früheren Szene). Zur Laufzeit cachen.
+        bool editorBuild = Application.isEditor && !Application.isPlaying;
+        if (!editorBuild && cachedTexture != null &&
+            cachedSeed == seed && cachedEast == east)
+            return cachedTexture;
+        float start = Time.realtimeSinceStartup;
+        Texture2D tex = Generate(seed);
+        if (tex != null)
+            Debug.Log("Dungeon City: Boden-Textur " + TextureWidth + "x" +
+                      TextureHeight + " für beide Hallen erzeugt (" +
+                      Mathf.RoundToInt((Time.realtimeSinceStartup - start) * 1000f) +
+                      " ms) – Wiese/Erde/Moos in einer Textur.");
+        if (!editorBuild)
+        {
+            cachedTexture = tex;
+            cachedSeed = seed;
+            cachedEast = east;
+        }
+        return tex;
+    }
+
+    static Texture2D Generate(int seed)
+    {
+        float[] earthMask, wetMask, meadowBoost;
+        BuildMasks(out earthMask, out wetMask, out meadowBoost);
+
+        var pixels = new Color32[TextureWidth * TextureHeight];
+        for (int py = 0; py < TextureHeight; py++)
+        {
+            float z = MinZ + (py + 0.5f) / TextureHeight * (MaxZ - MinZ);
+            for (int px = 0; px < TextureWidth; px++)
+            {
+                float x = MinX + (px + 0.5f) / TextureWidth * (MaxX - MinX);
+                pixels[py * TextureWidth + px] =
+                    GroundColor(x, z, seed, earthMask, wetMask, meadowBoost);
+            }
+        }
+        var tex = new Texture2D(TextureWidth, TextureHeight,
+                                TextureFormat.RGBA32, true, false);
+        tex.name = "DungeonGroundPainted";
+        tex.wrapMode = TextureWrapMode.Clamp;
+        tex.filterMode = FilterMode.Bilinear;
+        tex.anisoLevel = 4;
+        tex.SetPixels32(pixels);
+        tex.Apply(true, false);
+        return tex;
+    }
+
+    static Color32 GroundColor(float x, float z, int seed,
+                               float[] earthMask, float[] wetMask,
+                               float[] meadowBoost)
+    {
+        // Zonen-Charakter: West warm/Stadt, Ost kalt/Wildnis,
+        // Übergang an der gemeinsamen Wand (x = 57).
+        float east = Smooth01((x - 54f) / 6f);
+
+        float macro = Noise(x * 0.055f, z * 0.055f, seed + 11);
+        float medium = Noise(x * 0.16f, z * 0.16f, seed + 23);
+        float detail = Noise(x * 0.55f, z * 0.55f, seed + 37);
+        float micro = Noise(x * 2.3f, z * 2.3f, seed + 53);
+        // Gestreckte Noise = Gras-Striche von oben (zwei Richtungen).
+        float bladesA = Noise(x * 3.4f, z * 0.65f, seed + 71);
+        float bladesB = Noise(x * 0.65f, z * 3.4f, seed + 83);
+        float blades = Mathf.Max(bladesA, bladesB);
+
+        float earth = SampleMask(earthMask, x, z);
+        float wet = SampleMask(wetMask, x, z);
+        float boost = SampleMask(meadowBoost, x, z);
+
+        // Wie viel Wiese an dieser Stelle: Grundwert je Halle,
+        // große Flecken über Macro/Medium, Park-Boost, Erde frisst
+        // die Wiese an Wegen/Gebäuden weg.
+        float meadow = Mathf.Lerp(0.92f, 0.72f, east)
+                       + (macro - 0.5f) * 0.42f
+                       + (medium - 0.5f) * 0.24f
+                       + boost * 0.35f;
+        meadow = Mathf.Clamp01(meadow) * (1f - earth);
+
+        // Gras-Farben (dunkel, entsättigt – kein Neon-Grün).
+        Color grassDark = Color.Lerp(
+            new Color(0.030f, 0.135f, 0.040f),
+            new Color(0.018f, 0.095f, 0.052f), east);
+        Color grassMid = Color.Lerp(
+            new Color(0.065f, 0.265f, 0.065f),
+            new Color(0.038f, 0.195f, 0.088f), east);
+        Color grassLight = Color.Lerp(
+            new Color(0.150f, 0.375f, 0.095f),
+            new Color(0.055f, 0.250f, 0.135f), east);
+        Color dry = Color.Lerp(
+            new Color(0.235f, 0.300f, 0.095f),
+            new Color(0.120f, 0.210f, 0.085f), east);
+
+        Color grass = Color.Lerp(grassDark, grassMid,
+                                 Mathf.Clamp01(medium * 0.65f + detail * 0.45f));
+        grass = Color.Lerp(grass, grassLight,
+                           Mathf.Clamp01((blades - 0.58f) * 1.7f) * 0.75f);
+        grass = Color.Lerp(grass, dry,
+                           Mathf.Clamp01((macro - 0.62f) * 2.2f) * 0.55f);
+        // Feine Halm-Spitzen / Schatten zwischen den Halmen.
+        float grain = 0.82f + micro * 0.36f;
+        grass = new Color(grass.r * grain, grass.g * grain, grass.b * grain);
+
+        // Erde / Stadt-Boden.
+        Color soilDark = new Color(0.085f, 0.062f, 0.042f);
+        Color soilMid = Color.Lerp(
+            new Color(0.170f, 0.118f, 0.070f),
+            new Color(0.115f, 0.095f, 0.068f), east);
+        Color soil = Color.Lerp(soilDark, soilMid,
+                                Mathf.Clamp01(detail * 0.6f + micro * 0.5f));
+        // Steinige Stellen in der Erde.
+        soil = Color.Lerp(soil, new Color(0.150f, 0.145f, 0.128f),
+                          Mathf.Clamp01((detail - 0.66f) * 2.4f) * 0.6f);
+
+        Color col = Color.Lerp(soil, grass, meadow);
+
+        // Feuchte Ufer an den Flüssen: dunkel, leicht grün-braun.
+        Color wetCol = new Color(0.045f, 0.068f, 0.042f);
+        col = Color.Lerp(col, wetCol, wet * 0.85f);
+
+        // Vereinzelte kleine Blüten in der West-Wiese (ein Pixel
+        // ≈ 6 cm – nur Punkte, keine Farbkleckse).
+        if (east < 0.5f && meadow > 0.55f)
+        {
+            float flower = Hash01(Mathf.FloorToInt(x * 17f),
+                                  Mathf.FloorToInt(z * 17f), seed + 97);
+            if (flower > 0.992f)
+                col = flower > 0.996f
+                    ? new Color(0.75f, 0.72f, 0.55f)
+                    : new Color(0.72f, 0.58f, 0.18f);
+        }
+        return new Color32(ToByte(col.r), ToByte(col.g), ToByte(col.b), 255);
+    }
+
+    static byte ToByte(float v)
+    {
+        return (byte)Mathf.Clamp(Mathf.RoundToInt(v * 255f), 0, 255);
+    }
+
+    // Masken in niedriger Auflösung: Erde (Wege/Gebäude/Plätze),
+    // Feuchtigkeit (Flussufer), Wiesen-Boost (Park). Abstände zu
+    // den echten Weg-Segmenten und Flusslinien beider Hallen.
+    static void BuildMasks(out float[] earth, out float[] wet,
+                           out float[] boost)
+    {
+        earth = new float[MaskW * MaskH];
+        wet = new float[MaskW * MaskH];
+        boost = new float[MaskW * MaskH];
+        var segments = DungeonPaths.Segments;
+        Vector3[][] rivers = ReturnalBiome.RiverPolylines();
+
+        for (int my = 0; my < MaskH; my++)
+        {
+            float z = MinZ + (my + 0.5f) / MaskH * (MaxZ - MinZ);
+            for (int mx = 0; mx < MaskW; mx++)
+            {
+                float x = MinX + (mx + 0.5f) / MaskW * (MaxX - MinX);
+                int i = my * MaskW + mx;
+                float e = 0f, w = 0f, b = 0f;
+
+                // Erde um die Steinwege (unter den Platten + Schulter).
+                if (segments != null)
+                {
+                    foreach (var seg in segments)
+                    {
+                        float d = DistanceToSegment(x, z, seg.a, seg.b)
+                                  - seg.width * 0.5f;
+                        e = Mathf.Max(e, (1f - Smooth01((d - 0.05f) / 1.15f)) * 0.88f);
+                        if (e >= 0.999f) break;
+                    }
+                }
+
+                // Feuchte Ufer + Erde im Flussbett (unter dem Wasser).
+                for (int hall = 0; hall < 2; hall++)
+                {
+                    float ox = hall * FloorController.HalfWidth;
+                    if (x < ox - 6f || x > ox + 66f) continue;
+                    foreach (var line in rivers)
+                    {
+                        for (int s = 0; s < line.Length - 1; s++)
+                        {
+                            float d = DistanceToSegment(
+                                x - ox, z, line[s], line[s + 1])
+                                - ReturnalBiome.RiverBedWidth * 0.5f;
+                            w = Mathf.Max(w, 1f - Smooth01((d + 0.4f) / 2.0f));
+                            e = Mathf.Max(e, (1f - Smooth01((d + 0.2f) / 1.1f)) * 0.75f);
+                        }
+                    }
+                    float basinD = Distance(x - ox, z,
+                        ReturnalBiome.BasinCenter.x, ReturnalBiome.BasinCenter.z)
+                        - ReturnalBiome.BasinRadius;
+                    w = Mathf.Max(w, 1f - Smooth01((basinD + 0.4f) / 2.0f));
+                }
+
+                // Feste Orte: Erde an Gebäuden/Plätzen, Wiese im Park.
+                for (int hall = 0; hall < 2; hall++)
+                {
+                    float ox = hall * FloorController.HalfWidth;
+                    float lx = x - ox;
+                    if (lx < -6f || lx > 66f) continue;
+                    bool isEast = hall == 1;
+                    // Türme (5 x 5 m) + Süd-Blöcke.
+                    foreach (var t in ReturnalBiome.TowerSpots)
+                        e = Mathf.Max(e, RectMask(lx, z, t.x, t.z, 2.75f, 2.75f, 1.0f));
+                    foreach (float sx in new[] { 9f, 18f, 36f, 45f })
+                        e = Mathf.Max(e, RectMask(lx, z, sx, 2f, 2.6f, 2.3f, 1.0f));
+                    // Häuser: Süd-Haus in beiden Hallen, Ost-Haus nur Ost.
+                    e = Mathf.Max(e, RectMask(lx, z, 27f, 5f, 3.9f, 2.9f, 1.2f));
+                    if (isEast)
+                        e = Mathf.Max(e, RectMask(lx, z, 54f, 26f, 2.9f, 3.9f, 1.2f));
+                    // Lava-Tümpel: verbrannte Erde.
+                    e = Mathf.Max(e, CircleMask(lx, z, 37.5f, 52f, 2.8f, 1.6f));
+                    e = Mathf.Max(e, CircleMask(lx, z, 46.5f, 54f, 2.8f, 1.6f));
+                    e = Mathf.Max(e, CircleMask(lx, z, 52f, 12.5f, 2.7f, 1.6f));
+                    // Spawn: ausgetretene Erde.
+                    if (!isEast)
+                        e = Mathf.Max(e, CircleMask(lx, z, 1f, 1f, 2.2f, 1.8f) * 0.8f);
+                    if (!isEast)
+                    {
+                        // Markt + Safe Room + Lagerfeuer + Brunnen: Erde.
+                        e = Mathf.Max(e, CircleMask(lx, z, 27f, 26f, 4.4f, 2.0f));
+                        e = Mathf.Max(e, CircleMask(lx, z, 30f, 34f, 3.8f, 1.8f) * 0.8f);
+                        e = Mathf.Max(e, CircleMask(lx, z, 16.5f, 6.5f, 2.1f, 1.6f));
+                        e = Mathf.Max(e, CircleMask(lx, z, 21.5f, 34f, 1.9f, 1.5f) * 0.7f);
+                        // Park-Ecke: extra Wiese.
+                        b = Mathf.Max(b, CircleMask(lx, z, 17f, 46f, 5.5f, 3.5f));
+                    }
+                    else
+                    {
+                        // Friedhof + Ruinen + End-Platz: Erde/Moos statt Wiese.
+                        e = Mathf.Max(e, CircleMask(lx, z, 45.5f, 6.5f, 3.7f, 2.0f) * 0.8f);
+                        e = Mathf.Max(e, CircleMask(lx, z, 17f, 46f, 3.9f, 2.0f) * 0.75f);
+                        e = Mathf.Max(e, CircleMask(lx, z, 49.8f, 27.5f, 2.6f, 1.6f));
+                    }
+                }
+
+                // Tor-Platz in der gemeinsamen Wand.
+                e = Mathf.Max(e, CircleMask(x, z, 57f, 30f, 3.8f, 2.0f));
+
+                // Erdstreifen an den Außenwänden (unter den Türmen/
+                // Bäumen), aber nicht als harte Linie.
+                float wallD = Mathf.Min(
+                    Mathf.Min(x - MinX, MaxX - x),
+                    Mathf.Min(z - MinZ, MaxZ - z));
+                e = Mathf.Max(e, (1f - Smooth01((wallD - 0.4f) / 1.8f)) * 0.45f);
+
+                earth[i] = Mathf.Clamp01(e);
+                wet[i] = Mathf.Clamp01(w);
+                boost[i] = Mathf.Clamp01(b);
+            }
+        }
+    }
+
+    static float SampleMask(float[] mask, float x, float z)
+    {
+        float fx = (x - MinX) / (MaxX - MinX) * MaskW - 0.5f;
+        float fz = (z - MinZ) / (MaxZ - MinZ) * MaskH - 0.5f;
+        int x0 = Mathf.Clamp(Mathf.FloorToInt(fx), 0, MaskW - 1);
+        int z0 = Mathf.Clamp(Mathf.FloorToInt(fz), 0, MaskH - 1);
+        int x1 = Mathf.Min(x0 + 1, MaskW - 1);
+        int z1 = Mathf.Min(z0 + 1, MaskH - 1);
+        float tx = Mathf.Clamp01(fx - x0);
+        float tz = Mathf.Clamp01(fz - z0);
+        float a = Mathf.Lerp(mask[z0 * MaskW + x0], mask[z0 * MaskW + x1], tx);
+        float b = Mathf.Lerp(mask[z1 * MaskW + x0], mask[z1 * MaskW + x1], tx);
+        return Mathf.Lerp(a, b, tz);
+    }
+
+    static float CircleMask(float x, float z, float cx, float cz,
+                            float radius, float feather)
+    {
+        float d = Distance(x, z, cx, cz) - radius;
+        return 1f - Smooth01(d / feather);
+    }
+
+    static float RectMask(float x, float z, float cx, float cz,
+                          float halfX, float halfZ, float feather)
+    {
+        float dx = Mathf.Max(Mathf.Abs(x - cx) - halfX, 0f);
+        float dz = Mathf.Max(Mathf.Abs(z - cz) - halfZ, 0f);
+        float d = Mathf.Sqrt(dx * dx + dz * dz);
+        return 1f - Smooth01(d / feather);
+    }
+
+    static float Distance(float x, float z, float cx, float cz)
+    {
+        float dx = x - cx, dz = z - cz;
+        return Mathf.Sqrt(dx * dx + dz * dz);
+    }
+
+    static float DistanceToSegment(float x, float z, Vector3 a, Vector3 b)
+    {
+        float abx = b.x - a.x, abz = b.z - a.z;
+        float len2 = abx * abx + abz * abz;
+        float t = len2 > 0.0001f
+            ? Mathf.Clamp01(((x - a.x) * abx + (z - a.z) * abz) / len2)
+            : 0f;
+        return Distance(x, z, a.x + abx * t, a.z + abz * t);
+    }
+
+    static float Smooth01(float v)
+    {
+        v = Mathf.Clamp01(v);
+        return v * v * (3f - 2f * v);
+    }
+
+    // Value-Noise mit glatter Interpolation, deterministisch per Seed.
+    static float Noise(float x, float z, int seed)
+    {
+        int ix = Mathf.FloorToInt(x);
+        int iz = Mathf.FloorToInt(z);
+        float tx = x - ix, tz = z - iz;
+        float sx = tx * tx * (3f - 2f * tx);
+        float sz = tz * tz * (3f - 2f * tz);
+        float a = Hash01(ix, iz, seed);
+        float b = Hash01(ix + 1, iz, seed);
+        float c = Hash01(ix, iz + 1, seed);
+        float d = Hash01(ix + 1, iz + 1, seed);
+        return Mathf.Lerp(Mathf.Lerp(a, b, sx), Mathf.Lerp(c, d, sx), sz);
+    }
+
+    static float Hash01(int x, int z, int seed)
+    {
+        unchecked
+        {
+            int h = seed * 374761393 + x * 668265263 + z * -1640531527;
+            h = (h ^ (h >> 13)) * 1274126177;
+            h ^= h >> 16;
+            return (h & 0xffffff) / 16777215f;
+        }
+    }
+}

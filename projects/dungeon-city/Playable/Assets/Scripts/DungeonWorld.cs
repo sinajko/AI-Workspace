@@ -127,8 +127,11 @@ public static class DungeonWorld
 #if UNITY_EDITOR
         // Banner an den Säulen (Westseite) + Kohlenbecken an den
         // vier Platz-Ecken. Fehlt das Pack, bleibt das Tor wie es ist.
-        DungeonAssetProps.TryPlaceBannerAt(t, new Vector3(56.1f, 0f, 23f), -90f);
-        DungeonAssetProps.TryPlaceBannerAt(t, new Vector3(56.1f, 0f, 37f), -90f);
+        // Kleine Banner flach an der Westseite der Tor-Säulen
+        // (Oberkante y=3,25, Skala 0,5 – vorher Riesenteile bei
+        // y=0, die aus dem Level hingen, Janis 26.12.).
+        DungeonAssetProps.TryPlaceBannerAt(t, new Vector3(56.28f, 3.25f, 23f), -90f, 0.5f);
+        DungeonAssetProps.TryPlaceBannerAt(t, new Vector3(56.28f, 3.25f, 37f), -90f, 0.5f);
         DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(55.6f, 0f, 24.6f), 0f);
         DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(55.6f, 0f, 35.4f), 0f);
         DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(58.4f, 0f, 24.6f), 0f);
@@ -396,8 +399,10 @@ public static class DungeonWorld
         Planter(parent, new Vector3(25.1f, 0f, 24.5f), rng);
         Planter(parent, new Vector3(28.9f, 0f, 24.5f), rng);
 #if UNITY_EDITOR
-        DungeonAssetProps.TryPlaceBannerAt(parent, new Vector3(24f, 0f, 27.6f), 180f);
-        DungeonAssetProps.TryPlaceBannerAt(parent, new Vector3(30f, 0f, 27.6f), 180f);
+        // Kleine Banner an der Rückseite der Marktstände
+        // (Oberkante y=2,55, Skala 0,42), Front zum Markt.
+        DungeonAssetProps.TryPlaceBannerAt(parent, new Vector3(23.2f, 2.55f, 27.55f), 180f, 0.42f);
+        DungeonAssetProps.TryPlaceBannerAt(parent, new Vector3(30.8f, 2.55f, 27.55f), 180f, 0.42f);
         DungeonAssetProps.TryPlaceCrateAt(parent, new Vector3(22.2f, 0f, 24.2f), 20f, false);
         DungeonAssetProps.TryPlaceBarrelAt(parent, new Vector3(31.9f, 0f, 24.4f), 0f);
 #endif

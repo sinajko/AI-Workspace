@@ -471,6 +471,7 @@ public class FloorController : MonoBehaviour
         // Durchgang).
         ArenaRooms.Room[] floorRooms = BuildHalf(contentRoot, generator, floorSeed,
             openEast: OneBigLevel, openWest: false, skipEastHouse: OneBigLevel);
+        Transform eastRoot = null;
 
         if (OneBigLevel)
         {
@@ -480,6 +481,7 @@ public class FloorController : MonoBehaviour
             // geschoben – alle Platzierungen laufen lokal.
             var westSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
             var eastObj = new GameObject("LevelOst");
+            eastRoot = eastObj.transform;
             eastObj.transform.SetParent(contentRoot, false);
             var eastGen = eastObj.AddComponent<DungeonGenerator>();
             ArenaRooms.Room[] eastRooms = BuildHalf(eastObj.transform, eastGen, floorSeed + 555,
@@ -502,6 +504,22 @@ public class FloorController : MonoBehaviour
             // eine große Ebene hat keine untere Ebene mehr.
             CaveLevel.Build(contentRoot, floorSeed);
         }
+
+        // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
+        // eingemalt) – erst jetzt, weil die Weg-Segmente beider
+        // Hallen + Verbinder bekannt sein müssen.
+        DungeonGroundTexture.Apply(contentRoot, eastRoot, floorSeed);
+
+        // Berg-Kulisse rund ums Level + (ohne Packs im Player-
+        // Build) Code-Felsring statt Mauer.
+        DungeonTerrain.BuildMountainBackdrop(contentRoot, floorSeed);
+#if !UNITY_EDITOR
+        DungeonTerrain.BuildRockRingCode(contentRoot, floorSeed,
+            OneBigLevel, false);
+        if (eastRoot != null)
+            DungeonTerrain.BuildRockRingCode(eastRoot, floorSeed + 555,
+                false, true);
+#endif
 
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
@@ -580,7 +598,8 @@ public class FloorController : MonoBehaviour
         // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
         // beim Levelbau – im Player-Build fällt das weg, dann bleibt
         // der Code-Level. Fehlt das Pack, passiert still nichts.
-        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed);
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, openWest);
+        DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest);
         DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
 #endif
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,

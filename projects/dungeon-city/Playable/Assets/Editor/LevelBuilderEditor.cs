@@ -84,6 +84,17 @@ public static class LevelBuilderEditor
             maxX += FloorController.HalfWidth;
         }
 
+        // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
+        // eingemalt, Janis 26.12.) – Wege beider Hallen und der
+        // Verbinder stehen jetzt, die Textur wird mit der Szene
+        // gespeichert.
+        DungeonGroundTexture.Apply(root.transform,
+            eastRoot != null ? eastRoot.transform : null, floorSeed);
+
+        // Berg-Kulisse rund ums Level (Janis, 26.12.): Berge
+        // außerhalb der Felswand, Level steht in einer Landschaft.
+        DungeonTerrain.BuildMountainBackdrop(root.transform, floorSeed);
+
         // LevelData: rooms + grid bounds, so Play can use the scene level.
         levelData.roomMins = new Vector2[floorRooms.Length];
         levelData.roomMaxs = new Vector2[floorRooms.Length];
@@ -169,7 +180,11 @@ public static class LevelBuilderEditor
         // (Tische, Fässer, Truhen ...). Fehlt ein Pack, passiert
         // still gar nichts – der Level bleibt wie bisher. Fackeln
         // und Bäume kommen aus ArenaRooms/ReturnalBiome.
-        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed);
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, openWest);
+
+        // Felsring statt Mauer (Janis, 26.12.): große Pack-Felsen
+        // entlang der Außenwände, Durchgang/Fluss/Fackeln frei.
+        DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest);
 
         // Inferno-Lava im Boss-Bereich. Fehlt ein Pack, passiert
         // still gar nichts.
@@ -258,6 +273,7 @@ public static class LevelBuilderEditor
 
         // Dieselben Pack-Props wie oben, damit Level 2 genauso aussieht.
         DungeonAssetProps.PlaceRoomProps(root2.transform, floorRooms, floorSeed);
+        DungeonAssetProps.PlaceRockRing(root2.transform, floorSeed, false, false);
         DungeonAssetProps.PlaceInfernoBossArea(root2.transform, floorRooms, floorSeed);
         DungeonAssetProps.TryPlaceCyborgGuard(root2.transform, new Vector3(27f, 0f, 32f), 56f);
 
@@ -280,6 +296,9 @@ public static class LevelBuilderEditor
         Undo.RegisterCreatedObjectUndo(entranceRoot, "Dungeon City Level-2-Eingang bauen");
         CaveLevel.BuildEntranceArch(entranceRoot.transform,
             new Vector3(CaveLevel.CaveCenter.x, -Level2Depth + 1f, CaveLevel.CaveCenter.z));
+
+        // Boden-Textur wie beim Haupt-Level (West-Hälfte).
+        DungeonGroundTexture.Apply(root2.transform, null, floorSeed);
 
         // Pink-Fix wie beim Haupt-Level (siehe BuildLevelInScene).
         DungeonMaterialFix.FixUnder(root2);

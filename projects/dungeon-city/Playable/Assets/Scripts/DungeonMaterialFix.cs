@@ -7,6 +7,18 @@ using System.Collections.Generic;
 // URP pink/lila – Gridness-Props (Kessel, Töpfe, Tränke, Regal,
 // Banner) nutzen „Standard", PurePoly-/Armory-Waffen ebenso, der
 // Inferno-Lava-Shadergraph kann in 2022.3 kaputt sein. Janis soll
+// WICHTIG (Folgefehler 26.12., weiße Bäume): Nicht jeder Shader,
+// der nicht „Universal Render Pipeline/..." oder „Shader Graphs/..."
+// heißt, ist Built-in. Idyllic Fantasy Nature nutzt eigene
+// Shadergraph-Namen („Vegetation", „Surface" o. ä.) mit eigenen
+// Properties (_Texture, _TopColor/_BottomColor). Die erste Version
+// hat sie trotzdem auf URP Lit umgestellt und dabei Blattfarbe und
+// Blatt-Textur verloren – Bäume weiß. Darum: unterstützte Custom-/
+// Shadergraph-Shader bleiben unberührt; umgestellt werden nur
+// bekannte Built-in-Shader, der Fehler-Shader und Shader, die in
+// URP nicht unterstützt werden. Muss doch umgestellt werden,
+// werden die Custom-Properties der Packs mit übertragen (siehe
+// Convert), damit Blätter grün und Stämme braun bleiben.
 // NICHT manuell „Upgrade Project Materials" klicken müssen, deshalb
 // stellt der Code solche Materialien automatisch auf URP-
 // Äquivalente um: beim Levelbau im Editor (LevelBuilderEditor),
@@ -71,22 +83,52 @@ public static class DungeonMaterialFix
         return fixedSlots;
     }
 
-    // Pink wird alles, was keinen URP-Pass hat: Built-in-Shader
+    // Pink wird alles ohne URP-Pass: bekannte Built-in-Shader
     // („Standard", Legacy, Unlit, Particles, Mobile, Nature,
-    // Skybox ...), der interne Fehler-Shader und kaputte
-    // Shadergraphs (isSupported = false). URP-Shader, Sprites und
-    // TextMeshPro laufen in URP und bleiben unberührt.
+    // Skybox ...), der interne Fehler-Shader und Shader, die URP
+    // nicht unterstützt (kaputte Shadergraphs, isSupported =
+    // false). URP-Shader, Sprites, TextMeshPro und unterstützte
+    // Custom-Shader/Shadergraphs der Packs (Idyllic „Vegetation"/
+    // „Surface" – eigene Namen ohne „Shader Graphs/"-Präfix!)
+    // laufen in URP und bleiben unberührt. Genau die wurden vorher
+    // fälschlich umgestellt: _BaseColor ist bei den Blättern weiß,
+    // die echte Farbe steht in _TopColor/_BottomColor – Ergebnis
+    // waren weiße Bäume (Janis, 26.12.).
     static bool NeedsConversion(Material mat)
     {
         if (mat == null) return true; // leerer Slot = pink
         Shader shader = mat.shader;
         if (shader == null) return true;
         string name = shader.name;
+        if (name == "Hidden/InternalErrorShader") return true;
         if (name.StartsWith("Universal Render Pipeline/")) return false;
         if (name.StartsWith("Sprites/")) return false;
         if (name.StartsWith("TextMeshPro/")) return false;
-        if (name.StartsWith("Shader Graphs/")) return !shader.isSupported;
-        return true;
+        // Explizit für URP gebaut (Shadergraphs tragen dieses Tag).
+        if (mat.GetTag("RenderPipeline", false, "") == "UniversalPipeline")
+            return false;
+        if (!shader.isSupported) return true;
+        // Bekannte Built-in-Shader ohne URP-Pass -> umstellen.
+        // Alles andere ist ein unterstützter Custom-Shader eines
+        // Packs und bleibt, wie es ist.
+        return IsBuiltInShader(name);
+    }
+
+    static bool IsBuiltInShader(string name)
+    {
+        return name == "Standard" ||
+               name == "Standard (Specular setup)" ||
+               name.StartsWith("Legacy Shaders/") ||
+               name.StartsWith("Unlit/") ||
+               name.StartsWith("Particles/") ||
+               name.StartsWith("Mobile/") ||
+               name.StartsWith("Nature/") ||
+               name.StartsWith("Skybox/") ||
+               name.StartsWith("GUI/") ||
+               name.StartsWith("FX/") ||
+               name.StartsWith("Tree Creator/") ||
+               name.StartsWith("Hidden/") ||
+               name.StartsWith("HDRP/");
     }
 
     static Material Convert(Material src)
@@ -111,29 +153,35 @@ public static class DungeonMaterialFix
         var dst = new Material(target);
         dst.name = src.name + " (URP)";
 
-        // Farbe + Haupttextur (+ Tiling/Offset) übernehmen.
-        Color color = Color.white;
-        if (src.HasProperty("_BaseColor")) color = src.GetColor("_BaseColor");
-        else if (src.HasProperty("_Color")) color = src.GetColor("_Color");
-        else if (src.HasProperty("_TintColor")) color = src.GetColor("_TintColor");
+        // Farbe + Haupttextur (+ Tiling/Offset) übernehmen. Die
+        // Packs nutzen eigene Property-Namen: Idyllic-Blätter
+        // haben weiße _BaseColor/_Color, die echte Blattfarbe
+        // steht in _TopColor/_BottomColor und die Blatt-Textur in
+        // _Texture (Broadleaf hat gar keine _BaseMap). Wer nur
+        // _BaseColor/_BaseMap kopiert, bekommt weiße Bäume –
+        // genau der Folgefehler vom 26.12. Darum alle Kandidaten.
+        Color color = ResolveBaseColor(src);
         if (dst.HasProperty("_BaseColor")) dst.SetColor("_BaseColor", color);
         if (dst.HasProperty("_Color")) dst.SetColor("_Color", color);
 
-        Texture tex = null;
-        if (src.HasProperty("_BaseMap")) tex = src.GetTexture("_BaseMap");
-        if (tex == null && src.HasProperty("_MainTex")) tex = src.GetTexture("_MainTex");
+        string texProperty;
+        Texture tex = FirstTexture(src, out texProperty,
+            "_BaseMap", "_MainTex", "_Texture", "_Albedo",
+            "_Base_Map", "_AlbedoMap", "_DiffuseMap", "_ColorMap",
+            "_Coverage_Base_Map");
         if (tex != null)
         {
             if (dst.HasProperty("_BaseMap")) dst.SetTexture("_BaseMap", tex);
             if (dst.HasProperty("_MainTex")) dst.SetTexture("_MainTex", tex);
-            dst.mainTextureScale = src.mainTextureScale;
-            dst.mainTextureOffset = src.mainTextureOffset;
+            dst.mainTextureScale = src.GetTextureScale(texProperty);
+            dst.mainTextureOffset = src.GetTextureOffset(texProperty);
         }
 
         if (!particles && !unlit) CopyLitProperties(src, dst);
 
         // Alpha-Modus: Cutout (Alpha-Test) oder transparent/fade.
-        bool cutout = src.IsKeywordEnabled("_ALPHATEST_ON");
+        bool cutout = src.IsKeywordEnabled("_ALPHATEST_ON") ||
+                      (src.HasProperty("_AlphaClip") && src.GetFloat("_AlphaClip") > 0.5f);
         bool transparent = src.IsKeywordEnabled("_ALPHABLEND_ON") ||
                            src.IsKeywordEnabled("_ALPHAPREMULTIPLY_ON");
         if (src.HasProperty("_Mode"))
@@ -165,15 +213,27 @@ public static class DungeonMaterialFix
         else if (cutout)
         {
             if (dst.HasProperty("_AlphaClip")) dst.SetFloat("_AlphaClip", 1f);
-            if (src.HasProperty("_Cutoff") && dst.HasProperty("_Cutoff"))
-                dst.SetFloat("_Cutoff", src.GetFloat("_Cutoff"));
+            if (dst.HasProperty("_Cutoff"))
+                dst.SetFloat("_Cutoff", FirstFloat(src, 0.5f,
+                    "_Cutoff", "_Alpha_Cutoff", "_AlphaCutoff",
+                    "_AlphaClipThreshold"));
             dst.EnableKeyword("_ALPHATEST_ON");
             dst.renderQueue = (int)RenderQueue.AlphaTest;
         }
 
         // Doppelseitig (Banner, Flaggen, Blätter) übernehmen.
-        if (src.HasProperty("_Cull") && dst.HasProperty("_Cull"))
-            dst.SetFloat("_Cull", src.GetFloat("_Cull"));
+        // Vegetation ohne _Cull-Property trotzdem doppelseitig,
+        // sonst fehlen Blatt-Rückseiten.
+        if (dst.HasProperty("_Cull"))
+        {
+            if (src.HasProperty("_Cull"))
+                dst.SetFloat("_Cull", src.GetFloat("_Cull"));
+            else if (HasVegetationProperties(src))
+                dst.SetFloat("_Cull", 0f);
+        }
+        // Blätter/Gras matt: kein weißer Glanzschleier von der Sonne.
+        if (HasVegetationProperties(src) && dst.HasProperty("_Smoothness"))
+            dst.SetFloat("_Smoothness", 0f);
 
         Cache[src] = dst;
         return dst;
@@ -182,11 +242,15 @@ public static class DungeonMaterialFix
     // Standard/Legacy-Lit-Eigenschaften auf URP Lit übertragen.
     static void CopyLitProperties(Material src, Material dst)
     {
-        CopyTexture(src, dst, "_BumpMap", "_NORMALMAP");
+        if (!CopyTexture(src, dst, "_BumpMap", "_NORMALMAP"))
+            if (!CopyTexture(src, dst, "_Normal_Map", "_NORMALMAP", "_BumpMap"))
+                CopyTexture(src, dst, "_Normal", "_NORMALMAP", "_BumpMap");
         if (src.HasProperty("_BumpScale") && dst.HasProperty("_BumpScale"))
             dst.SetFloat("_BumpScale", src.GetFloat("_BumpScale"));
 
-        CopyTexture(src, dst, "_MetallicGlossMap", "_METALLICSPECGLOSSMAP");
+        if (!CopyTexture(src, dst, "_MetallicGlossMap", "_METALLICSPECGLOSSMAP"))
+            CopyTexture(src, dst, "_Metallic_Map", "_METALLICSPECGLOSSMAP",
+                        "_MetallicGlossMap");
         if (src.HasProperty("_Metallic") && dst.HasProperty("_Metallic"))
             dst.SetFloat("_Metallic", src.GetFloat("_Metallic"));
         // Standard nennt es _Glossiness, URP Lit _Smoothness.
@@ -216,6 +280,91 @@ public static class DungeonMaterialFix
             dst.SetColor("_EmissionColor", emission);
         if (hasEmissionMap || emission.maxColorComponent > 0.001f)
             dst.EnableKeyword("_EMISSION");
+    }
+
+
+    // Echte Grundfarbe eines Pack-Materials finden. Reihenfolge:
+    // Standard-Properties, dann Custom-Namen. Ist die Grundfarbe
+    // (fast) weiß und das Material trägt Vegetations-Farben
+    // (_TopColor/_BottomColor, Idyllic), ist Weiß nur der
+    // neutrale Multiplikator – die Blattfarbe ist der Blend aus
+    // Bottom (dunkel) und Top (hell). Eine echte Nicht-Weiß-
+    // Grundfarbe (Gras_01 ist schon grün) bleibt dagegen stehen,
+    // und Blumen (weiß + weiße Top/Bottom, Farbe in der Textur)
+    // bleiben weiß.
+    static Color ResolveBaseColor(Material src)
+    {
+        Color color = Color.white;
+        bool found = false;
+        foreach (string prop in new[]
+                 { "_BaseColor", "_Color", "_TintColor", "_AlbedoColor",
+                   "_MainColor", "_DiffuseColor" })
+        {
+            if (!src.HasProperty(prop)) continue;
+            color = src.GetColor(prop);
+            found = true;
+            break;
+        }
+        if (IsNearWhite(color) && HasVegetationProperties(src))
+        {
+            Color top = FirstColor(src, Color.white, "_TopColor", "_Top_Color");
+            Color bottom = FirstColor(src, top, "_BottomColor", "_Bottom_Color");
+            Color leaf = Color.Lerp(bottom, top, 0.62f);
+            leaf.a = 1f;
+            if (!IsNearWhite(leaf)) color = leaf;
+        }
+        if (!found || IsNearWhite(color))
+        {
+            // Letzte Rettung nach Materialname, damit nie wieder
+            // ein Baum weiß wird, nur weil ein Pack seine Farbe
+            // in einer Property versteckt, die wir nicht kennen.
+            string n = src.name.ToLowerInvariant();
+            if (n.Contains("broadleaf") || n.Contains("willow") ||
+                n.Contains("leaf") || n.Contains("leaves") ||
+                n.Contains("bush") || n.Contains("grass"))
+                color = new Color(0.08f, 0.32f, 0.05f, 1f);
+            else if (n.Contains("bark") || n.Contains("trunk"))
+                color = new Color(0.36f, 0.24f, 0.14f, 1f);
+        }
+        return color;
+    }
+
+    static bool HasVegetationProperties(Material src)
+    {
+        return src.HasProperty("_TopColor") || src.HasProperty("_Top_Color") ||
+               src.HasProperty("_BottomColor") || src.HasProperty("_Bottom_Color");
+    }
+
+    static bool IsNearWhite(Color c)
+    {
+        return c.r > 0.92f && c.g > 0.92f && c.b > 0.92f;
+    }
+
+    static Color FirstColor(Material src, Color fallback, params string[] props)
+    {
+        foreach (string prop in props)
+            if (src.HasProperty(prop)) return src.GetColor(prop);
+        return fallback;
+    }
+
+    static float FirstFloat(Material src, float fallback, params string[] props)
+    {
+        foreach (string prop in props)
+            if (src.HasProperty(prop)) return src.GetFloat(prop);
+        return fallback;
+    }
+
+    static Texture FirstTexture(Material src, out string property,
+                                params string[] props)
+    {
+        foreach (string prop in props)
+        {
+            if (!src.HasProperty(prop)) continue;
+            Texture tex = src.GetTexture(prop);
+            if (tex != null) { property = prop; return tex; }
+        }
+        property = null;
+        return null;
     }
 
     static bool CopyTexture(Material src, Material dst, string property, string keyword)
