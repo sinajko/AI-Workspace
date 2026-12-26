@@ -1,3 +1,10 @@
+## Dungeon City – Ladesequenz/Ladebalken (26.12.2026, 23:57 Uhr)
+- Janis: „wenn ich auf play game druecke dauert es ja ein bischen.. da muessen wir eine ladesequens einbauen. oder ladebalken :)"
+- Neu DungeonLoading.cs: Ladebildschirm mit Titelbild, DUNGEON CITY Schriftzug, Ladebalken mit Prozent + Status-Text (Held, Kamera, Stadt Suedwest/Ruinen Suedost/Stadt Nordwest/Ruinen Nordost je Boden-Waende/Biome-Wege/Haeuser/Assets-Deko/Wege-frei, Terrain, Boden-Textur, Berge/Sonderraeume, Wege frei, Gegner-Wege, Materialien, Monster erwachen, Bereit). Balken laeuft weich zum echten Fortschritt, nie voraus/rueckwaerts.
+- Levelbau in Schritten statt Freeze: BootstrapFull.BuildWorldRoutine + FloorController.BuildFloorRoutine/BuildHalfRoutine als Coroutinen, jeder Schritt meldet Fortschritt und gibt einen Frame ab (yield), damit der Balken malt. Keine doppelte Ladezeit, danach nahtlos ins Spiel (Wellen starten bei 99 %, Balken blendet bei 100 % aus). Szenen-Level-Pfad (UseSceneLevelRoutine) meldet auch Fortschritt. Ego/Top-down unveraendert, Balance/Janis_Level unberuehrt.
+- Nur statische Checks (Klammern/Referenzen), kein Unity-Lauf.
+- Test: Play -> START GAME, Ladebildschirm mit Balken/Prozent/Status laeuft durch, dann Spiel ohne Freeze, Console ohne Fehler.
+
 ## Dungeon City – Wege aufgeraeumt + Code-Check (26.12.2026, 23:48 Uhr)
 - Janis: „schau das nichts im weg rum steht auf den wegen raeume mal ein bischen auf. und chek den code auf fehler"
 - Editor.log geprueft (Stand 1c857f8, Play lief): keine Compile-Fehler, keine Laufzeit-Exceptions, keine Warnungen aus eigenen Scripts (nur CS0618 aus Free_Rocks-ImageEffects). Zeichnungs-Wege gebaut (61/68/76/53 Stuecke), Asset-Haeuser 84, Code-Fallbacks 0, Held Mann mit Ruestung, Hoehen-Terrain aktiv. Aber: „1508 Sachen vom Weg gerauemt" – Sweep musste sehr viel schieben.

@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 public class BootstrapFull : MonoBehaviour
@@ -36,16 +37,24 @@ public class BootstrapFull : MonoBehaviour
         // Title screen first (key art + START GAME); the world is only
         // built after Start is pressed.
         var title = gameObject.AddComponent<TitleScreen>();
-        title.OnStart = () => BuildWorld(camGo);
+        title.OnStart = () => StartCoroutine(BuildWorldRoutine(camGo));
     }
 
-    void BuildWorld(GameObject camGo)
+    // Weltbau in Schritten mit Ladebalken (Janis, 26.12. 23:57):
+    // Jeder Schritt meldet Fortschritt und gibt einen Frame ab,
+    // damit der Ladebildschirm malt statt einzufrieren.
+    IEnumerator BuildWorldRoutine(GameObject camGo)
     {
-        if (worldBuilt) return;
+        if (worldBuilt) yield break;
         worldBuilt = true;
+        yield return null; // Ladebildschirm erst malen lassen
 
-        // Player
+        DungeonLoading.Set(0.04f, "Held wird gerufen ...");
+        yield return null;
         var player = BuildPlayer();
+
+        DungeonLoading.Set(0.07f, "Kamera und Ego-Modus ...");
+        yield return null;
 
         // Now let the camera follow the player.
         var follow = camGo.GetComponent<SimpleFollow>() ?? camGo.AddComponent<SimpleFollow>();
@@ -65,8 +74,11 @@ public class BootstrapFull : MonoBehaviour
         Transform body = player.transform.Find("PlayerBody");
         ego.Configure(player.transform, body != null ? body.gameObject : null, follow, director);
 
-        // Floor controller
+        // Floor controller (Bau startet erst nach den
+        // Bootstrap-Schritten, sonst kaemen sich die
+        // Coroutinen in die Quere).
         var floor = new GameObject("Floor").AddComponent<FloorController>();
+        floor.deferBuild = true;
         floor.totalFloors = totalFloors;
         floor.baseSeed = seed;
         floor.theme = startTheme;
@@ -77,6 +89,8 @@ public class BootstrapFull : MonoBehaviour
         hud.player = player.transform;
         hud.floor = floor;
 
+        DungeonLoading.Set(0.09f, "Questgeber, Wetter und Auto ...");
+        yield return null;
         // Quest giver near the safe room + rain and thunderstorm.
         QuestGiver.Ensure(new Vector3(24f,
             DungeonHeight.HeightAtWorld(24f, 30f), 30f));
@@ -97,6 +111,11 @@ public class BootstrapFull : MonoBehaviour
         // Der Editor-Levelbau stellt sie schon um; hier fängt es
         // alte Szenen-Level ohne Neubau und alles andere ab.
         DungeonMaterialFix.FixScene();
+
+        // Jetzt der eigentliche Levelbau (4 Hallen, Terrain,
+        // Wege, Haeuser, Gegner) - meldet selbst Fortschritt
+        // bis 100 % und blendet den Ladebildschirm aus.
+        floor.BeginBuild();
     }
 
     GameObject BuildPlayer()

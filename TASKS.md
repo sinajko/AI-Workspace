@@ -1,3 +1,6 @@
+## Naechster Schritt – Ladebalken pruefen (26.12.2026, 23:57 Uhr)
+- [ ] Play -> START GAME: Ladebildschirm (Titelbild + DUNGEON CITY) mit Ladebalken, Prozent und Status-Text laeuft echt durch (Held, 4 Hallen, Terrain, Wege, Haeuser, Gegner), kein Freeze, danach nahtlos Spiel. Console ohne Fehler. Details STATUS.md oben.
+
 ## Dungeon City – Wege aufgeraeumt + Code-Check (26.12.2026, 23:48 Uhr)
 - Janis: „schau das nichts im weg rum steht auf den wegen raeume mal ein bischen auf. und chek den code auf fehler"
 - Editor.log geprueft (Stand 1c857f8, Play lief): keine Compile-Fehler, keine Laufzeit-Exceptions, keine Warnungen aus eigenen Scripts (nur CS0618 aus Free_Rocks-ImageEffects). Zeichnungs-Wege gebaut (61/68/76/53 Stuecke), Asset-Haeuser 84, Code-Fallbacks 0, Held Mann mit Ruestung, Hoehen-Terrain aktiv. Aber: „1508 Sachen vom Weg gerauemt" – Sweep musste sehr viel schieben.

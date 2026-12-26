@@ -553,13 +553,31 @@ public class FloorController : MonoBehaviour
         pathfinder = GetComponent<GridPathfinder3D>() ?? gameObject.AddComponent<GridPathfinder3D>();
     }
 
+    // Ladebalken (Janis, 26.12. 23:57): Bootstrap setzt
+    // deferBuild und ruft BeginBuild, wenn seine Schritte
+    // durch sind. Ohne Bootstrap (Szene direkt) baut Start.
+    public bool deferBuild;
+    private bool buildStarted;
+
     private void Start()
     {
-        BuildFloor();
+        if (!deferBuild) BeginBuild();
     }
 
-    private void BuildFloor()
+    public void BeginBuild()
     {
+        if (buildStarted) return;
+        buildStarted = true;
+        StartCoroutine(BuildFloorRoutine());
+    }
+
+    // Levelbau in Schritten: Jeder Schritt meldet echten
+    // Fortschritt an den Ladebalken und gibt einen Frame ab,
+    // damit der Balken malt statt das Spiel einzufrieren.
+    private System.Collections.IEnumerator BuildFloorRoutine()
+    {
+        DungeonLoading.Set(0.11f, "Altes Level wird geraeumt ...");
+        yield return null;
         // Eine große Ebene: ein altes Level 2 unter dem Boden
         // (samt Eingangs-Bogen) aus der Szene entfernen, damit
         // nichts unter y=0 hängt und kein Teleporter nach unten
@@ -592,8 +610,8 @@ public class FloorController : MonoBehaviour
             LevelData sceneLevel = FindObjectOfType<LevelData>();
             if (sceneLevel != null)
             {
-                UseSceneLevel(sceneLevel);
-                return;
+                yield return StartCoroutine(UseSceneLevelRoutine(sceneLevel));
+                yield break;
             }
         }
 
@@ -604,10 +622,13 @@ public class FloorController : MonoBehaviour
         // West-Hälfte (das bisherige Level). Eine große Ebene: mit
         // Durchgang in der Ostwand, Ost-Haus weg (stand vor dem
         // Durchgang).
-        ArenaRooms.Room[] floorRooms = BuildHalf(contentRoot, generator, floorSeed,
+        ArenaRooms.Room[] floorRooms = null;
+        yield return StartCoroutine(BuildHalfRoutine(contentRoot, generator, floorSeed,
             openEast: OneBigLevel, openWest: false,
             openNorth: OneBigLevel, openSouth: false,
-            east: false, skipEastHouse: OneBigLevel, mainHall: true);
+            east: false, skipEastHouse: OneBigLevel, mainHall: true,
+            0.13f, 0.31f, "Stadt Suedwest",
+            r => floorRooms = r));
         Transform eastRoot = null;
         Transform northWestRoot = null;
         Transform northEastRoot = null;
@@ -628,10 +649,13 @@ public class FloorController : MonoBehaviour
             eastRoot = eastObj.transform;
             eastObj.transform.SetParent(contentRoot, false);
             var eastGen = eastObj.AddComponent<DungeonGenerator>();
-            ArenaRooms.Room[] eastRooms = BuildHalf(eastObj.transform, eastGen, floorSeed + 555,
+            ArenaRooms.Room[] eastRooms = null;
+            yield return StartCoroutine(BuildHalfRoutine(eastObj.transform, eastGen, floorSeed + 555,
                 openEast: false, openWest: true,
                 openNorth: true, openSouth: false,
-                east: true, skipEastHouse: false, mainHall: false);
+                east: true, skipEastHouse: false, mainHall: false,
+                0.32f, 0.49f, "Ruinen Suedost",
+                r => eastRooms = r));
             eastObj.transform.position = new Vector3(HalfWidth, 0f, 0f);
             floorRooms = MergeRooms(floorRooms, eastRooms, new Vector2(HalfWidth, 0f));
             MergePathSegments(savedSegs, new Vector3(HalfWidth, 0f, 0f));
@@ -641,10 +665,13 @@ public class FloorController : MonoBehaviour
             northWestRoot = northWestObj.transform;
             northWestObj.transform.SetParent(contentRoot, false);
             var northWestGen = northWestObj.AddComponent<DungeonGenerator>();
-            ArenaRooms.Room[] northWestRooms = BuildHalf(northWestObj.transform, northWestGen, floorSeed + 1111,
+            ArenaRooms.Room[] northWestRooms = null;
+            yield return StartCoroutine(BuildHalfRoutine(northWestObj.transform, northWestGen, floorSeed + 1111,
                 openEast: true, openWest: false,
                 openNorth: false, openSouth: true,
-                east: false, skipEastHouse: true, mainHall: false);
+                east: false, skipEastHouse: true, mainHall: false,
+                0.50f, 0.64f, "Stadt Nordwest",
+                r => northWestRooms = r));
             northWestObj.transform.position = new Vector3(0f, 0f, HalfWidth);
             floorRooms = MergeRooms(floorRooms, northWestRooms, new Vector2(0f, HalfWidth));
             MergePathSegments(savedSegs, new Vector3(0f, 0f, HalfWidth));
@@ -654,10 +681,13 @@ public class FloorController : MonoBehaviour
             northEastRoot = northEastObj.transform;
             northEastObj.transform.SetParent(contentRoot, false);
             var northEastGen = northEastObj.AddComponent<DungeonGenerator>();
-            ArenaRooms.Room[] northEastRooms = BuildHalf(northEastObj.transform, northEastGen, floorSeed + 1666,
+            ArenaRooms.Room[] northEastRooms = null;
+            yield return StartCoroutine(BuildHalfRoutine(northEastObj.transform, northEastGen, floorSeed + 1666,
                 openEast: false, openWest: true,
                 openNorth: false, openSouth: true,
-                east: true, skipEastHouse: false, mainHall: false);
+                east: true, skipEastHouse: false, mainHall: false,
+                0.65f, 0.78f, "Ruinen Nordost",
+                r => northEastRooms = r));
             northEastObj.transform.position = new Vector3(HalfWidth, 0f, HalfWidth);
             floorRooms = MergeRooms(floorRooms, northEastRooms, new Vector2(HalfWidth, HalfWidth));
             MergePathSegments(savedSegs, new Vector3(HalfWidth, 0f, HalfWidth));
@@ -682,16 +712,22 @@ public class FloorController : MonoBehaviour
         // immer noch gleich eben): Boden wird Hoehen-Mesh,
         // alles Gebaute wird aufs Gelaende gehoben. Vor der
         // Boden-Textur, damit sie auf dem Gitter landet.
+        DungeonLoading.Set(0.80f, "Terrain: Huegel und Senken ...");
+        yield return null;
         DungeonHeight.Apply(contentRoot);
 
         // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
         // eingemalt) – erst jetzt, weil die Weg-Segmente beider
         // Hallen + Verbinder bekannt sein müssen.
+        DungeonLoading.Set(0.86f, "Boden-Textur wird gemalt ...");
+        yield return null;
         DungeonGroundTexture.Apply(contentRoot, eastRoot,
             northWestRoot, northEastRoot, floorSeed);
 
         // Berg-Kulisse rund ums Level + (ohne Packs im Player-
         // Build) Code-Felsring statt Mauer.
+        DungeonLoading.Set(0.90f, "Berge und Sonderraeume ...");
+        yield return null;
         DungeonTerrain.BuildMountainBackdrop(contentRoot, floorSeed);
 #if !UNITY_EDITOR
         DungeonTerrain.BuildRockRingCode(contentRoot, floorSeed,
@@ -727,6 +763,8 @@ public class FloorController : MonoBehaviour
         // dem Hallen-Sweep gebaut, darum hier nochmal mit
         // Welt-Segmenten und Hoehen-Korrektur ueber alle
         // Hallen-Roots.
+        DungeonLoading.Set(0.93f, "Wege werden freigeraeumt ...");
+        yield return null;
         DungeonPaths.ClearPaths(contentRoot, true);
         if (eastRoot != null) DungeonPaths.ClearPaths(eastRoot, true);
         if (northWestRoot != null) DungeonPaths.ClearPaths(northWestRoot, true);
@@ -742,6 +780,8 @@ public class FloorController : MonoBehaviour
             Mathf.CeilToInt(mapWidth / pathCellSize),
             Mathf.CeilToInt(mapHeight / pathCellSize),
             pathCellSize);
+        DungeonLoading.Set(0.96f, "Gegner finden ihre Wege ...");
+        yield return null;
         pathfinder.RebuildGrid();
 
         RestoreBiomeScripts();
@@ -752,6 +792,8 @@ public class FloorController : MonoBehaviour
         // Levelbau (FloorController.Start kommt später), darum
         // hier nochmal nach dem Bau – sonst wären die frisch
         // gebauten Pack-Props lila.
+        DungeonLoading.Set(0.98f, "Materialien werden gerichtet ...");
+        yield return null;
         DungeonMaterialFix.FixScene();
 
         waves.contentRoot = contentRoot;
@@ -761,9 +803,15 @@ public class FloorController : MonoBehaviour
         if (waves.player == null)
         {
             Debug.LogError("FloorController: Kein Player mit Tag 'Player' gefunden.", this);
-            return;
+            DungeonLoading.Hide();
+            yield break;
         }
+        DungeonLoading.Set(0.99f, "Monster erwachen ...");
+        yield return null;
         waves.StartWaves(floorIndex);
+        DungeonLoading.Set(1f, "Bereit!");
+        yield return null;
+        DungeonLoading.Hide();
 
         if (OneBigLevel)
         {
@@ -799,13 +847,22 @@ public class FloorController : MonoBehaviour
         if (controller != null) controller.enabled = true;
     }
 
-    private ArenaRooms.Room[] BuildHalf(Transform parent, DungeonGenerator gen, int seed,
+    // Eine Halle in Teilschritten (Ladebalken): Boden/Waende,
+    // Biome, Stadt/Haeuser, Pack-Props, Deko, Wege frei.
+    // p0..p1 ist der Fortschritts-Bereich dieser Halle.
+    private System.Collections.IEnumerator BuildHalfRoutine(
+        Transform parent, DungeonGenerator gen, int seed,
         bool openEast, bool openWest, bool openNorth, bool openSouth,
-        bool east, bool skipEastHouse, bool mainHall)
+        bool east, bool skipEastHouse, bool mainHall,
+        float p0, float p1, string label,
+        System.Action<ArenaRooms.Room[]> done)
     {
+        float Step(float f) => p0 + (p1 - p0) * f;
         ThemeProfile themeProfile = ThemeProfile.Make(theme);
         themeProfile.Apply();
 
+        DungeonLoading.Set(Step(0f), label + ": Boden und Waende ...");
+        yield return null;
         gen.contentRoot = parent;
         gen.theme = themeProfile;
         gen.layout = layout;
@@ -820,14 +877,21 @@ public class FloorController : MonoBehaviour
         ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ,
             openEast, openWest, openNorth, openSouth);
 
+        DungeonLoading.Set(Step(0.25f), label + ": Biome und Wege ...");
+        yield return null;
+
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
         ReturnalBiome.SkipEastHouse = skipEastHouse;
         // Schöne Welt: West-Hallen = Stadt, Ost-Hallen = Crimson-
         // Wildnis (Identität hängt an der Spalte, nicht am Tor).
         ReturnalBiome.EastHall = east;
         ReturnalBiome.Build(parent, rooms, seed);
+        DungeonLoading.Set(Step(0.5f), label + ": Haeuser ...");
+        yield return null;
         ReturnalBiome.BuildCity(parent, rooms, seed, east);
 
+        DungeonLoading.Set(Step(0.7f), label + ": Assets und Deko ...");
+        yield return null;
 #if UNITY_EDITOR
         // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
         // beim Levelbau – im Player-Build fällt das weg, dann bleibt
@@ -858,10 +922,13 @@ public class FloorController : MonoBehaviour
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer) – Code-Deko läuft
         // auch im Player-Build, Pack-Teile nur im Editor.
+        DungeonLoading.Set(Step(0.9f), label + ": Wege frei raeumen ...");
+        yield return null;
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, east, openSouth);
         // Nichts mitten im Weg (Janis, 26.12. 23:39).
         DungeonPaths.ClearPaths(parent);
-        return rooms;
+        DungeonLoading.Set(p1, label + " fertig");
+        done?.Invoke(rooms);
     }
 
     // Raum-Zonen beider Hallen zu einer Liste (Ost-Zonen um
@@ -972,8 +1039,10 @@ public class FloorController : MonoBehaviour
     // city, cave and safe room already exist in the scene. Only the
     // pathfinding grid (rebuilt from the scene colliders, so moved walls
     // count) and the waves still need to start.
-    private void UseSceneLevel(LevelData level)
+    private System.Collections.IEnumerator UseSceneLevelRoutine(LevelData level)
     {
+        DungeonLoading.Set(0.5f, "Level aus der Szene ...");
+        yield return null;
         contentRoot = level.transform;
 
         // Steinwege aus der Szene wieder eintragen (ArenaRooms.Build
@@ -990,6 +1059,8 @@ public class FloorController : MonoBehaviour
 
         pathfinder.Configure(new Vector3(level.minX, 0f, level.minZ),
             level.mapCellsX, level.mapCellsZ, level.cellSize);
+        DungeonLoading.Set(0.85f, "Gegner finden ihre Wege ...");
+        yield return null;
         pathfinder.RebuildGrid();
 
         RestoreBiomeScripts();
@@ -1001,8 +1072,12 @@ public class FloorController : MonoBehaviour
         if (waves.player == null)
         {
             Debug.LogError("FloorController: Kein Player mit Tag 'Player' gefunden.", this);
-            return;
+            DungeonLoading.Hide();
+            yield break;
         }
+        DungeonLoading.Set(1f, "Bereit!");
+        yield return null;
+        DungeonLoading.Hide();
         waves.StartWaves(floorIndex);
     }
 

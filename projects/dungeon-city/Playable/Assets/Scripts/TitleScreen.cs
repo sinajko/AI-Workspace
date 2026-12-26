@@ -65,6 +65,10 @@ public class TitleScreen : MonoBehaviour
         {
             started = true;
             DungeonAudio.PlayClick();
+            // Ladebalken sofort zeigen, Levelbau laeuft danach
+            // in Schritten (Janis, 26.12. 23:57).
+            DungeonLoading.Show();
+            DungeonLoading.Set(0.02f, "Dungeon City erwacht ...");
             OnStart?.Invoke();
         }
         GUI.Label(new Rect(cx - 400, Screen.height * 0.6f + 150, 800, 30),
