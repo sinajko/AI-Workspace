@@ -67,6 +67,16 @@ public static class HumanoidBuilder
 
         // Weapon in the right hand: neon sword with a round guard, or the
         // hero's neon axe (twin glowing blades, like the key art).
+        // Pack-Waffe zuerst: echte Schwerter aus PurePoly/Armory statt
+        // des Code-Schwert-Würfels (nur Gegner – der Held behält seine
+        // Neon-Axt). Fehlt das Pack, bleibt das Code-Schwert.
+        bool useCodeSword = true;
+        if (weapon && !axe)
+        {
+#if UNITY_EDITOR
+            useCodeSword = !DungeonAssetProps.TryAttachPackWeapon(armR.gameObject, s);
+#endif
+        }
         if (weapon)
         {
             if (axe)
@@ -80,7 +90,7 @@ public static class HumanoidBuilder
                     bladeR.GetComponent<Renderer>().material = glow;
                 }
             }
-            else
+            else if (useCodeSword)
             {
                 GameObject sword = Part(armR.gameObject, PrimitiveType.Cube, "Sword", new Vector3(0, -0.62f * s, 0.25f * s), new Vector3(0.07f * s, 0.07f * s, 0.85f * s), accent);
                 if (glow != null) sword.GetComponent<Renderer>().material = glow;

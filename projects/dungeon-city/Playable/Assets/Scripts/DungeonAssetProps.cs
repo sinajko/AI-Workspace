@@ -45,6 +45,41 @@ public static class DungeonAssetProps
     public const string EmberChairPrefab        = EmberRoot + "06_Furniture/SM_LPD_Furn_ChairPlain_01.prefab";
     public const string EmberCupboardPrefab     = EmberRoot + "06_Furniture/SM_LPD_Furn_CupboardClosed_01.prefab";
 
+    // EMBERHOLD-Bodenplatten für die Steinwege (02_Floors):
+    // Flagstone ist die Hauptplatte, Worn/Cracked/Cobble die
+    // Abwechslung. PavingBorderCourse ist die Bordsteinkante.
+    public const string EmberFloorFlagstonePrefab = EmberRoot + "02_Floors/SM_LPD_Floor_PavingFlagstone_01.prefab";
+    public const string EmberFloorWornPrefab      = EmberRoot + "02_Floors/SM_LPD_Floor_PavingFlagstoneWorn_01.prefab";
+    public const string EmberFloorCrackedPrefab   = EmberRoot + "02_Floors/SM_LPD_Floor_PavingCracked_01.prefab";
+    public const string EmberFloorCobblePrefab    = EmberRoot + "02_Floors/SM_LPD_Floor_PavingCobble_01.prefab";
+    public const string EmberFloorBorderPrefab    = EmberRoot + "02_Floors/SM_LPD_Floor_PavingBorderCourse_01.prefab";
+
+    // Pack-Waffen für die Gegner (erste Wahl PurePoly – ein Ordner,
+    // klare Namen; zweite Wahl Fantasy Armory). Der Held behält seine
+    // Neon-Axt aus dem Code (Key Art); die Gegner bekommen echte
+    // Schwerter/Äxte statt des Code-Schwert-Würfels.
+    public const string PurePolySwordOneHandedPrefab = "Assets/PurePoly/Free Fantasy RPG Weapons/Prefabs/PP_Theme_11_Sword_One-Handed_003.prefab";
+    public const string PurePolySwordTwoHandedPrefab = "Assets/PurePoly/Free Fantasy RPG Weapons/Prefabs/PP_Theme_06_Sword_Two-Handed_001.prefab";
+    public const string PurePolyAxeOneHandedPrefab   = "Assets/PurePoly/Free Fantasy RPG Weapons/Prefabs/PP_Theme_11_Axe_One_Handed_002.prefab";
+    public const string ArmorySwordPrefab            = "Assets/Daniel Mistage/Stylized Fantasy Armory/Prefabs/Weapons and Shields/Swords/Sword.001.prefab";
+    public const string ArmoryBroadswordPrefab       = "Assets/Daniel Mistage/Stylized Fantasy Armory/Prefabs/Weapons and Shields/Broadswords/Broadsword.001.prefab";
+    public const string ArmoryAxePrefab              = "Assets/Daniel Mistage/Stylized Fantasy Armory/Prefabs/Weapons and Shields/Axes/Axe.001.prefab";
+
+    // Cyborg-Pawn: eine echte geriggte Roboter-Figur mit Animator +
+    // Controller (keine eigenen Skripte, keine Collider im Prefab).
+    // Steht als Wächter/Figur-Referenz im Safe Room – noch kein
+    // Gegner-Ersatz (siehe TASKS.md).
+    public const string CyborgPawnPrefab = "Assets/Cyborg-Pawn/Prefabs/Cyborg-Pawn.prefab";
+
+    // Inferno World (Lava-Welt): kein Lava-Prefab, nur ein Lava-
+    // Material (Unity-6-Shadergraph – in 2022.3 evtl. pink, dann
+    // greift die prozedurale Lava) plus Lavastein-Felsen und ein
+    // Kohlenbecken als Deko um die Lava-Tümpel.
+    public const string InfernoLavaMat       = "Assets/ithappy/Inferno_World_Free/Materials/Lava.mat";
+    public const string InfernoCrag1Prefab   = "Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/Crag_001.prefab";
+    public const string InfernoCrag3Prefab   = "Assets/ithappy/Inferno_World_Free/Prefabs/Rocks/Crag_003.prefab";
+    public const string InfernoBrazierPrefab = "Assets/ithappy/Inferno_World_Free/Prefabs/Props/Brazier_002.prefab";
+
     // Lite Dungeon Pack (Gridness, zweite Wahl / nur hier vorhanden).
     public const string TorchPrefab       = LiteDungeonRoot + "Prefabs/Torch.001.prefab";
     public const string ChestBottomPrefab = LiteDungeonRoot + "Prefabs/SquareChest_Bottom.prefab";
@@ -58,6 +93,10 @@ public static class DungeonAssetProps
     public const string PotionBluePrefab  = LiteDungeonRoot + "Prefabs/Potion_Blue.prefab";
     public const string ShelfPrefab       = LiteDungeonRoot + "Prefabs/Shelf_Framed.prefab";
     public const string FlagPrefab        = LiteDungeonRoot + "Prefabs/Flag.004.prefab";
+
+    // Lite Dungeon Pack: flache Bodenplatte als zweite Wahl für die
+    // Steinwege (wenn EMBERHOLD fehlt).
+    public const string LiteFloorFlatPrefab = LiteDungeonRoot + "Prefabs/Floor_Flat.prefab";
 
     // Idyllic-Bäume, nur grün: Der lilafarbene Broadleaf-Baum
     // (seltener Alien-Akzent) ist raus – Janis will kein Lila mehr.
@@ -152,6 +191,365 @@ public static class DungeonAssetProps
         torch.name = "PackTorch";
         torch.transform.localRotation = Quaternion.LookRotation(wallNormal, Vector3.up);
         return true;
+    }
+
+    // Bounds eines Objekts (alle Renderer) im lokalen Raum von space.
+    // Robust auch, wenn space beim Bau nicht auf (0,0,0) steht (Level 2
+    // wird erst nach dem Bau 10 m nach unten geschoben).
+    static Bounds LocalBounds(Transform space, GameObject obj)
+    {
+        var bounds = new Bounds();
+        bool first = true;
+        foreach (var r in obj.GetComponentsInChildren<Renderer>())
+        {
+            if (r == null || !r.enabled) continue;
+            Bounds wb = r.bounds;
+            Vector3 c = wb.center, e = wb.extents;
+            for (int x = -1; x <= 1; x += 2)
+                for (int y = -1; y <= 1; y += 2)
+                    for (int z = -1; z <= 1; z += 2)
+                    {
+                        Vector3 p = space.InverseTransformPoint(c + new Vector3(e.x * x, e.y * y, e.z * z));
+                        if (first) { bounds = new Bounds(p, Vector3.zero); first = false; }
+                        else bounds.Encapsulate(p);
+                    }
+        }
+        return bounds;
+    }
+
+    // Alle Collider einer Pack-Instanz weg: Pack-Modelle haben oft
+    // MeshCollider – auf dem Weg würden sie den Pfadfinder-Grid
+    // blockieren, in der Hand den Gegner. (Die Pack-Bäume/Props
+    // behalten ihre Collider bewusst – nur Wege und Waffen nicht.)
+    static void DestroyColliders(GameObject obj)
+    {
+        foreach (var c in obj.GetComponentsInChildren<Collider>())
+            DungeonCityVisuals.DestroyObject(c);
+    }
+
+    // Ein Weg-Segment aus Pack-Bodenplatten: EMBERHOLD-Flagstone
+    // (mit Worn/Cracked/Cobble als Abwechslung), Bordsteine aus dem
+    // PavingBorderCourse. Zweite Wahl für die Platten: Gridness
+    // Floor_Flat. Die Platten werden ausgemessen (Fussabdruck bei
+    // Skalierung 1) und so skaliert, dass sie exakt 2,4 m breit
+    // liegen – egal, wie gross das Pack-Modell wirklich ist.
+    // Gibt false zurück, wenn kein Pack da ist oder etwas schiefgeht –
+    // dann baut DungeonPaths den Plane-Streifen (Fallback).
+    public static bool TryBuildPath(Transform parent, Vector3 a, Vector3 b, Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp, float len, Material curbMat)
+    {
+        try
+        {
+            string tilePath = FirstAvailable(EmberFloorFlagstonePrefab, LiteFloorFlatPrefab);
+            if (tilePath == null) return false;
+            bool ember = tilePath == EmberFloorFlagstonePrefab;
+
+            // Probe-Kachel messen (Fussabdruck), dann als erste Kachel
+            // wiederverwenden. Lange Seite läuft entlang des Weges.
+            var first = InstantiateProp(parent, tilePath, parent.InverseTransformPoint(new Vector3(mid.x, 0f, mid.z)), 0f, 1f);
+            if (first == null) return false;
+            first.transform.localRotation = rot;
+            DestroyColliders(first);
+            Bounds lb = LocalBounds(parent, first);
+            if (lb.size.x <= 0.01f || lb.size.z <= 0.01f) { Object.Destroy(first); return false; }
+            float across = lb.size.x, along = lb.size.z;
+            Quaternion tileRot = rot;
+            if (across > along)
+            {
+                tileRot = rot * Quaternion.Euler(0f, 90f, 0f);
+                float t = across; across = along; along = t;
+            }
+            float u = DungeonPaths.PathWidth / across;
+            float tileLen = along * u;
+            float tileY = 0.02f - lb.min.y * u;
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / tileLen));
+            float spacing = len / n;
+            Vector3 la = parent.InverseTransformPoint(a);
+            Vector3 lb2 = parent.InverseTransformPoint(b);
+            Vector3 ldir = lb2 - la; ldir.y = 0f; ldir.Normalize();
+
+            // Deterministische Abwechslung: meist Flagstone, manchmal
+            // Worn/Cracked/Cobble (nur EMBERHOLD, gleiche Plattengrösse).
+            int segSeed = (int)(a.x * 131f + a.z * 17f + b.x * 7f + b.z * 3f);
+            var rng = new System.Random(segSeed);
+
+            first.name = "PackPathTile";
+            first.transform.localRotation = tileRot;
+            first.transform.localScale = Vector3.one * u;
+            first.transform.localPosition = la + ldir * spacing * 0.5f + new Vector3(0f, tileY, 0f);
+            for (int i = 1; i < n; i++)
+            {
+                string variant = tilePath;
+                if (ember)
+                {
+                    double r = rng.NextDouble();
+                    if (r < 0.15) variant = EmberFloorWornPrefab;
+                    else if (r < 0.25) variant = EmberFloorCrackedPrefab;
+                    else if (r < 0.35) variant = EmberFloorCobblePrefab;
+                }
+                var tile = InstantiateProp(parent, variant, Vector3.zero, 0f, 1f);
+                if (tile == null) tile = InstantiateProp(parent, tilePath, Vector3.zero, 0f, 1f);
+                if (tile == null) continue;
+                tile.name = "PackPathTile";
+                tile.transform.localRotation = tileRot;
+                tile.transform.localScale = Vector3.one * u;
+                tile.transform.localPosition = la + ldir * spacing * (i + 0.5f) + new Vector3(0f, tileY, 0f);
+                DestroyColliders(tile);
+            }
+
+            // Bordsteine: EMBERHOLD-BorderCourse, sonst Code-Kisten.
+            if (!TryBuildPathCurbs(parent, a, b, mid, rot, dir, perp, len))
+                DungeonPaths.BuildCodeCurbs(parent, mid, rot, perp, len, curbMat);
+            return true;
+        }
+        catch
+        {
+            // Still zurückfallen: Der Aufrufer baut dann den
+            // Plane-Streifen. Kein Fehler, kein Log-Spam.
+            return false;
+        }
+    }
+
+    // Bordsteine aus dem EMBERHOLD-PavingBorderCourse, wie die Platten
+    // ausgemessen und auf 0,25 m Breite skaliert. Gibt false zurück,
+    // wenn das Prefab fehlt – dann Code-Bordsteine (Aufrufer).
+    static bool TryBuildPathCurbs(Transform parent, Vector3 a, Vector3 b, Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp, float len)
+    {
+        try
+        {
+            string curbPath = FirstAvailable(EmberFloorBorderPrefab);
+            if (curbPath == null) return false;
+            var probe = InstantiateProp(parent, curbPath, parent.InverseTransformPoint(new Vector3(mid.x, 0f, mid.z)), 0f, 1f);
+            if (probe == null) return false;
+            probe.transform.localRotation = rot;
+            DestroyColliders(probe);
+            Bounds lb = LocalBounds(parent, probe);
+            if (lb.size.x <= 0.01f || lb.size.z <= 0.01f) { Object.Destroy(probe); return false; }
+            float across = lb.size.x, along = lb.size.z;
+            Quaternion curbRot = rot;
+            if (across > along)
+            {
+                curbRot = rot * Quaternion.Euler(0f, 90f, 0f);
+                float t = across; across = along; along = t;
+            }
+            float u = 0.25f / across;
+            float curbLen = along * u;
+            float curbY = 0.01f - lb.min.y * u;
+            int n = Mathf.Max(1, Mathf.RoundToInt(len / curbLen));
+            float spacing = len / n;
+            Vector3 la = parent.InverseTransformPoint(a);
+            Vector3 lb2 = parent.InverseTransformPoint(b);
+            Vector3 ldir = lb2 - la; ldir.y = 0f; ldir.Normalize();
+            Vector3 lperp = new Vector3(ldir.z, 0f, -ldir.x);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 edge = lperp * (side * (DungeonPaths.PathWidth * 0.5f + 0.125f));
+                for (int i = 0; i < n; i++)
+                {
+                    GameObject piece;
+                    if (side == -1 && i == 0) piece = probe;
+                    else
+                    {
+                        piece = InstantiateProp(parent, curbPath, Vector3.zero, 0f, 1f);
+                        if (piece == null) continue;
+                        DestroyColliders(piece);
+                    }
+                    piece.name = "PackPathCurb";
+                    piece.transform.localRotation = curbRot;
+                    piece.transform.localScale = Vector3.one * u;
+                    piece.transform.localPosition = la + ldir * spacing * (i + 0.5f) + edge + new Vector3(0f, curbY, 0f);
+                }
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // Pack-Waffe (PurePoly/Armory) in die rechte Hand einer
+    // HumanoidBuilder-Figur statt des Code-Schwert-Würfels. Misst das
+    // Pack-Modell aus (längste Achse = Klinge), dreht die Klinge nach
+    // vorne (+Z, wie das Code-Schwert) und skaliert sie auf die
+    // Code-Schwert-Länge (0,85 × s). Der Griff sitzt an der Hand.
+    // Gibt false zurück, wenn kein Pack da ist oder etwas schiefgeht –
+    // dann baut HumanoidBuilder das Code-Schwert wie bisher.
+    public static bool TryAttachPackWeapon(GameObject handPivot, float s)
+    {
+        if (handPivot == null) return false;
+        try
+        {
+            string path = FirstAvailable(
+                PurePolySwordOneHandedPrefab,
+                ArmorySwordPrefab,
+                PurePolySwordTwoHandedPrefab,
+                ArmoryBroadswordPrefab,
+                PurePolyAxeOneHandedPrefab,
+                ArmoryAxePrefab);
+            if (path == null) return false;
+            var prefab = LoadPrefab(path);
+            if (prefab == null) return false;
+            var weapon = PrefabUtility.InstantiatePrefab(prefab, handPivot.transform) as GameObject;
+            if (weapon == null) weapon = Object.Instantiate(prefab, handPivot.transform);
+            weapon.name = "PackWeapon";
+            DestroyColliders(weapon);
+
+            // Messen: alle Renderer im lokalen Raum des Hand-Pivots.
+            Bounds lb = LocalBounds(handPivot.transform, weapon);
+            if (lb.size.x <= 0.01f && lb.size.y <= 0.01f && lb.size.z <= 0.01f)
+            {
+                Object.Destroy(weapon);
+                return false;
+            }
+            // Längste Achse finden und nach +Z (vorne) drehen.
+            float sx = lb.size.x, sy = lb.size.y, sz = lb.size.z;
+            Quaternion rot = Quaternion.identity;
+            float longest = sz;
+            if (sx >= sy && sx >= sz) { rot = Quaternion.Euler(0f, -90f, 0f); longest = sx; }
+            else if (sy >= sx && sy >= sz) { rot = Quaternion.Euler(90f, 0f, 0f); longest = sy; }
+            weapon.transform.localRotation = rot;
+
+            // Skalieren: längste Achse = Code-Schwert-Länge (0,85 × s).
+            float targetLen = 0.85f * s;
+            float u = longest > 0.01f ? targetLen / longest : 1f;
+            weapon.transform.localScale = Vector3.one * u;
+
+            // Neu messen (nach Drehung/Skalierung) und so setzen, dass
+            // die Klinge nach vorne zeigt und das Griff-Ende (das Ende
+            // näher am Hand-Pivot) an der Hand sitzt.
+            Bounds lb2 = LocalBounds(handPivot.transform, weapon);
+            Vector3 hand = new Vector3(0f, -0.62f * s, 0.1f * s);
+            float zNear = Mathf.Abs(lb2.min.z) <= Mathf.Abs(lb2.max.z) ? lb2.min.z : lb2.max.z;
+            float zGrip = hand.z - 0.1f * s;
+            weapon.transform.localPosition = new Vector3(
+                hand.x - lb2.center.x,
+                hand.y - lb2.center.y,
+                zGrip - zNear);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // Cyborg-Pawn als Wächter/Figur-Referenz im Safe Room (neben dem
+    // Questgeber): eine echte geriggte Figur mit Animator im Spiel.
+    // Noch kein Gegner – erst muss Janis in Play sehen, ob die Figur
+    // gut aussieht und sich bewegt (siehe TASKS.md). Misst die Figur
+    // aus und skaliert sie auf 1,9 m. Gibt false zurück, wenn das
+    // Pack fehlt oder der Punkt auf einem Weg liegt.
+    public static bool TryPlaceCyborgGuard(Transform parent, Vector3 pos, float rotY)
+    {
+        if (parent == null) return false;
+        if (DungeonPaths.IsOnPath(pos, 1f)) return false;
+        try
+        {
+            var prefab = LoadPrefab(CyborgPawnPrefab);
+            if (prefab == null) return false;
+            var guard = PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
+            if (guard == null) guard = Object.Instantiate(prefab, parent);
+            guard.name = "PackCyborgGuard";
+            guard.transform.localPosition = parent.InverseTransformPoint(pos);
+            guard.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+            // Auf 1,9 m skalieren (gemessene Höhe, egal wie gross das
+            // Pack-Modell wirklich ist), Füsse auf den Boden.
+            Bounds lb = LocalBounds(parent, guard);
+            float u = 1f;
+            if (lb.size.y > 0.1f)
+            {
+                u = 1.9f / lb.size.y;
+                guard.transform.localScale = Vector3.one * u;
+                Bounds lb2 = LocalBounds(parent, guard);
+                Vector3 lp = guard.transform.localPosition;
+                lp.y = -lb2.min.y;
+                guard.transform.localPosition = lp;
+            }
+            // Solider Körper, damit man nicht durch ihn durchläuft
+            // (der Pfadfinder-Grid baut sich danach neu und weicht aus).
+            var cap = guard.AddComponent<CapsuleCollider>();
+            cap.center = new Vector3(0f, 0.95f / u, 0f);
+            cap.height = 1.9f / u;
+            cap.radius = 0.4f / u;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // Inferno-Lava im Boss-Bereich: 3 Lava-Tümpel (Raum 5 oben rechts
+    // = Boss-Ecke, einer in Raum 2 unten rechts), mit Lavastein-Felsen
+    // und einem Kohlenbecken drumherum. Die Tümpel liegen abseits der
+    // Wege, der Teiche und der Räume-Grenzen (geprüft). Lava ist
+    // vorerst nur Deko (kein Schaden) – Schaden kommt als nächster
+    // Schritt, wenn Janis ihn will.
+    public static void PlaceInfernoBossArea(Transform parent, ArenaRooms.Room[] rooms, int seed)
+    {
+        if (parent == null) return;
+        Vector3[] pools =
+        {
+            new Vector3(51f, 0f, 51f),
+            new Vector3(42f, 0f, 53f),
+            new Vector3(52f, 0f, 8f),
+        };
+        float[] radii = { 2.5f, 2f, 2.5f };
+        // Teiche (ReturnalBiome.Water): Lava darf nicht ins Wasser laufen.
+        Vector3[] ponds = { new Vector3(44f, 0f, 44f), new Vector3(12f, 0f, 40f), new Vector3(27f, 0f, 12f) };
+        float[] pondRadii = { 6f, 4.5f, 4f };
+        var rng = new System.Random(seed + 777);
+        Material lavaMat = LoadLavaMaterial();
+        if (lavaMat == null)
+            lavaMat = DungeonCityVisuals.CreateMaterial(new Color(1f, 0.32f, 0.05f), true);
+        for (int i = 0; i < pools.Length; i++)
+        {
+            Vector3 p = pools[i];
+            if (DungeonPaths.IsOnPath(p, radii[i] + 0.5f)) continue;
+            bool insideRoom = false;
+            if (rooms != null)
+                foreach (var room in rooms)
+                    if (room.valid && p.x >= room.min.x && p.x <= room.max.x && p.z >= room.min.y && p.z <= room.max.y)
+                        insideRoom = true;
+            if (!insideRoom) continue;
+            bool nearPond = false;
+            for (int k = 0; k < ponds.Length; k++)
+                if (Vector3.Distance(p, ponds[k]) < pondRadii[k] + radii[i] + 0.5f) nearPond = true;
+            if (nearPond) continue;
+
+            var pool = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pool.name = "LavaPool";
+            DungeonCityVisuals.DestroyObject(pool.GetComponent<Collider>());
+            pool.transform.SetParent(parent, false);
+            pool.transform.localPosition = parent.InverseTransformPoint(p) + new Vector3(0f, 0.03f, 0f);
+            pool.transform.localScale = new Vector3(radii[i] * 2f, 0.06f, radii[i] * 2f);
+            if (lavaMat != null) pool.GetComponent<Renderer>().material = lavaMat;
+            // Warmes Glühen über dem Tümpel.
+            DungeonLights.AddGlowLight(parent, p + new Vector3(0f, 1.5f, 0f), new Color(1f, 0.35f, 0.05f), 6f, 4f);
+            // Lavastein-Felsen am Rand des Tümpels.
+            for (int r = 0; r < 3; r++)
+            {
+                float ang = (float)(rng.NextDouble() * 6.283);
+                Vector3 rp = p + new Vector3(Mathf.Cos(ang) * (radii[i] + 0.6f), 0f, Mathf.Sin(ang) * (radii[i] + 0.6f));
+                if (DungeonPaths.IsOnPath(rp, 0.5f)) continue;
+                string rockPath = rng.NextDouble() < 0.5 ? InfernoCrag1Prefab : InfernoCrag3Prefab;
+                var rock = InstantiateProp(parent, rockPath, rp, (float)rng.NextDouble() * 360f, 0.8f + (float)rng.NextDouble() * 0.6f);
+                if (rock != null) rock.name = "PackLavaRock";
+            }
+        }
+        // Kohlenbecken in der Boss-Ecke (Feuer-Deko, wie die
+        // EMBERHOLD-Kohlenbecken). Steht bewusst NICHT bei (48,48) –
+        // da ist der Teich (44,44) r6, das Becken stünde im Wasser.
+        var brazier = InstantiateProp(parent, InfernoBrazierPrefab, new Vector3(46f, 0f, 53f), 45f, 1f);
+        if (brazier != null) brazier.name = "PackInfernoBrazier";
+    }
+
+    // Inferno-Lava-Material – nur, wenn der Shader wirklich läuft.
+    // Ein Unity-6-Shadergraph kann in 2022.3 kaputt sein (dann ist der
+    // Shader der interne Fehler-Shader oder nicht unterstützt) – dann
+    // null, und der Aufrufer nimmt die prozedurale Lava.
+    static Material LoadLavaMaterial()
+    {
+        try
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(InfernoLavaMat);
+            if (mat == null || mat.shader == null) return null;
+            if (!mat.shader.isSupported) return null;
+            if (mat.shader.name == "Hidden/InternalErrorShader") return null;
+            return mat;
+        }
+        catch { return null; }
     }
 
     // Deko-Props aus EMBERHOLD und Lite-Dungeon-Pack in allen Räumen:

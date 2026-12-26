@@ -4,10 +4,17 @@ using System.Collections.Generic;
 // Richtige, begehbare Wege durch das Level: ein Steinweg-Ring durch
 // alle 6 Räume (Hauptroute, jede Tür wird benutzt, kein Raum isoliert,
 // keine Sackgasse) plus Abzweige zum Spawn, zum Safe Room und zum
-// Level-2-Bogen. Der Weg ist sichtbar: helle Steinplatten-Streifen
-// (floor_stone) mit Bordsteinen an beiden Seiten, 2,4 m breit.
-// Gebaut in ArenaRooms.Build – dadurch automatisch im Laufzeit-Level,
-// im Editor-Level ("Level in Szene bauen") und auf Level 2.
+// Level-2-Bogen. Gebaut in ArenaRooms.Build – dadurch automatisch im
+// Laufzeit-Level, im Editor-Level ("Level in Szene bauen") und auf
+// Level 2.
+// Die Wege sind aus den Asset-Packs gebaut, nicht aus Code-Primitiven:
+// Im Editor legt DungeonAssetProps.TryBuildPath echte EMBERHOLD-
+// Bodenplatten (Flagstone, mit Worn/Cracked/Cobble als Abwechslung)
+// und PavingBorderCourse-Bordsteine entlang der Strecke; zweite Wahl
+// ist das Gridness-Floor_Flat. Fehlt ein Pack, fällt der Code still
+// auf den bisherigen Plane-Streifen mit Code-Bordsteinen zurück –
+// kein Fehler, kein Log-Spam. Im Player-Build (ohne Editor) gilt
+// immer der Plane-Fallback, weil AssetDatabase dort nicht existiert.
 // Die Segmente stehen in einer statischen Liste, damit Bäume, Props
 // und Spawns den Weg frei halten (IsOnPath). Beim Play mit Szenen-
 // Level werden sie aus LevelData wieder eingetragen (SetSegments),
@@ -104,9 +111,22 @@ public static class DungeonPaths
         mid.y = 0.03f;
         float angleY = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
         Quaternion rot = Quaternion.Euler(0f, angleY, 0f);
+        Vector3 perp = new Vector3(dir.z, 0f, -dir.x);
 
-        // Steinplatten-Streifen: floor_stone-Textur, alle 2 m
-        // wiederholt (pro Segment eigenes Material wegen Tiling).
+#if UNITY_EDITOR
+        // Pack-Wege zuerst: echte EMBERHOLD-Platten + Bordsteine.
+        // Gibt false zurück, wenn kein Pack da ist – dann der
+        // bisherige Plane-Streifen (siehe unten).
+        if (DungeonAssetProps.TryBuildPath(parent, a, b, mid, rot, dir, perp, len, curbMat))
+        {
+            Segments.Add(new Segment(a, b));
+            return;
+        }
+#endif
+
+        // Fallback (kein Pack / Player-Build): Steinplatten-Streifen
+        // als Plane mit floor_stone-Textur, alle 2 m wiederholt
+        // (pro Segment eigenes Material wegen Tiling).
         var strip = GameObject.CreatePrimitive(PrimitiveType.Plane);
         strip.name = "StonePath";
         DungeonCityVisuals.DestroyObject(strip.GetComponent<Collider>());
@@ -123,10 +143,17 @@ public static class DungeonPaths
             strip.GetComponent<Renderer>().material = stripMat;
         }
 
-        // Bordsteine an beiden Seiten: lange, flache Kisten, 0,16 m
-        // hoch – der Spieler steigt einfach drüber (kein Collider,
-        // blockiert weder Spieler noch Gegner noch Pfadfinder).
-        Vector3 perp = new Vector3(dir.z, 0f, -dir.x);
+        BuildCodeCurbs(parent, mid, rot, perp, len, curbMat);
+
+        Segments.Add(new Segment(a, b));
+    }
+
+    // Bordsteine an beiden Seiten: lange, flache Kisten, 0,16 m hoch –
+    // der Spieler steigt einfach drüber (kein Collider, blockiert
+    // weder Spieler noch Gegner noch Pfadfinder). Fallback, wenn das
+    // EMBERHOLD-BorderCourse-Prefab fehlt.
+    public static void BuildCodeCurbs(Transform parent, Vector3 mid, Quaternion rot, Vector3 perp, float len, Material curbMat)
+    {
         for (int side = -1; side <= 1; side += 2)
         {
             var curb = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -138,7 +165,5 @@ public static class DungeonPaths
             curb.transform.localScale = new Vector3(0.25f, 0.16f, len);
             if (curbMat != null) curb.GetComponent<Renderer>().material = curbMat;
         }
-
-        Segments.Add(new Segment(a, b));
     }
 }

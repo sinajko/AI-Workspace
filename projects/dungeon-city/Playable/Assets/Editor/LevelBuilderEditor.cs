@@ -60,6 +60,12 @@ public static class LevelBuilderEditor
         // und Bäume kommen aus ArenaRooms/ReturnalBiome.
         DungeonAssetProps.PlaceRoomProps(root.transform, floorRooms, floorSeed);
 
+        // Inferno-Lava im Boss-Bereich + Cyborg-Wache im Safe Room
+        // (Pack-Figur als Referenz). Fehlt ein Pack, passiert still
+        // gar nichts.
+        DungeonAssetProps.PlaceInfernoBossArea(root.transform, floorRooms, floorSeed);
+        DungeonAssetProps.TryPlaceCyborgGuard(root.transform, new Vector3(27f, 0f, 32f), 56f);
+
         // Safe room at the centre (floor 1, same as FloorController).
         var special = root.AddComponent<SpecialRooms>();
         special.contentRoot = root.transform;
@@ -152,6 +158,8 @@ public static class LevelBuilderEditor
 
         // Dieselben Pack-Props wie oben, damit Level 2 genauso aussieht.
         DungeonAssetProps.PlaceRoomProps(root2.transform, floorRooms, floorSeed);
+        DungeonAssetProps.PlaceInfernoBossArea(root2.transform, floorRooms, floorSeed);
+        DungeonAssetProps.TryPlaceCyborgGuard(root2.transform, new Vector3(27f, 0f, 32f), 56f);
 
         var special = root2.AddComponent<SpecialRooms>();
         special.contentRoot = root2.transform;

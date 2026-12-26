@@ -450,6 +450,7 @@ public class FloorController : MonoBehaviour
         // beim Levelbau – im Player-Build fällt das weg, dann bleibt
         // der Code-Level. Fehlt das Pack, passiert still nichts.
         DungeonAssetProps.PlaceRoomProps(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
+        DungeonAssetProps.PlaceInfernoBossArea(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
 #endif
 
         // Underground cave level below the arena (rock arch entrance,
