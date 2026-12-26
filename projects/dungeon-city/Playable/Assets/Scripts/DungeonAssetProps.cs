@@ -2061,6 +2061,26 @@ public static class DungeonAssetProps
         catch { return false; }
     }
 
+
+    // Echter Pack-Busch statt Glow-Klumpen (Janis, 26.12. 21:29:
+    // "glow bush sieht auch immernoch kacke aus"): Ultimate-
+    // Nature-/Vegetation-Busch, gemessen ~1,1 m, kein Collider.
+    // False, wenn kein Pack da ist (Player-Build) – dann baut
+    // ReturnalBiome den Code-Busch.
+    public static bool TryPlacePackBush(Transform parent, Vector3 pos, int seed)
+    {
+#if UNITY_EDITOR
+        string name = "PackBush" + seed;
+        string path = seed % 2 == 0
+            ? NatureRoot + "Vegetation/Bushes/Prefabs/UNS_Bush.prefab"
+            : "Assets/Vegetation Part1/Prefab/Bush01 Variant.prefab";
+        PlaceMeasured(parent, path, pos, (seed * 47) % 360, 1.1f, false, name, 0.4f);
+        return parent.Find(name) != null;
+#else
+        return false;
+#endif
+    }
+
     // Ein Deko-Stück aus den neuen Packs: gemessen auf Zielhöhe
     // skaliert, Füße y=0, optional fester Box-Collider (Pfad-
     // finder läuft drumherum), Material-Fix gegen Pink. Steht

@@ -300,6 +300,7 @@ public static class ReturnalBiome
         // Torbogen über der Hauptstraße, Statuen-Fragment,
         // schwebende Kristalle, Sporen in der Luft. Nur
         // Inspiration, keine Original-Assets/Namen.
+        BuildHills(parent, rng);
         BuildAlienLandmarks(parent, rng);
     }
 
@@ -1999,26 +2000,159 @@ public static class ReturnalBiome
         }
     }
 
+
+    // Terrain nicht gleich eben (Janis, 26.12. 21:29): Huegel
+    // und Senken als Deko an Raendern/Ecken plus ein begehbarer
+    // Huegel mit Rampe pro Halle. Wege/Hauptstrasse/Tore/Fluesse
+    // bleiben eben und frei (IsOnPath/NearRiver-Pruefung), kein
+    // echtes Unity-Terrain im Spielfeld, weil Bewegung, Pfad-
+    // finder, Spawns und Bruecken auf y=0 ausgelegt sind –
+    // Hoehe kommt aus festen Meshes mit Collidern, um die der
+    // Pfadfinder herumroutet.
+    static void BuildHills(Transform parent, System.Random rng)
+    {
+        Vector3[] spots =
+        {
+            new Vector3(6f, 0f, 46f), new Vector3(50f, 0f, 48f),
+            new Vector3(8f, 0f, 10f), new Vector3(48f, 0f, 38f),
+            new Vector3(14f, 0f, 52f), new Vector3(52f, 0f, 14f),
+        };
+        Material hillMat = DungeonCityVisuals.CreateTexturedMaterial(
+            "ground_dark", new Vector2(3f, 3f));
+        if (hillMat != null)
+        {
+            Color tint = EastHall ? new Color(0.62f, 0.45f, 0.38f)
+                                  : new Color(0.42f, 0.62f, 0.40f);
+            if (hillMat.HasProperty("_BaseColor")) hillMat.SetColor("_BaseColor", tint);
+            if (hillMat.HasProperty("_Color")) hillMat.SetColor("_Color", tint);
+        }
+        int placed = 0;
+        foreach (var spot in spots)
+        {
+            if (placed >= 4) break;
+            Vector3 p = spot + new Vector3((float)rng.NextDouble() * 3f - 1.5f, 0f,
+                                           (float)rng.NextDouble() * 3f - 1.5f);
+            if (DungeonPaths.IsOnPath(p, 4.2f) || NearRiver(p, 3.5f) ||
+                NearSpecial(p) || NearTower(p, 4f)) continue;
+            float rx = 5.5f + (float)rng.NextDouble() * 3.5f;
+            float rz = 4.5f + (float)rng.NextDouble() * 3f;
+            float h = 1.1f + (float)rng.NextDouble() * 1.1f;
+            var hill = Part(parent, PrimitiveType.Sphere, "TerrainHill",
+                p + new Vector3(0f, -h * 0.35f, 0f),
+                new Vector3(rx, h * 2f, rz),
+                EastHall ? new Color(0.30f, 0.20f, 0.15f)
+                         : new Color(0.10f, 0.26f, 0.12f), true);
+            if (hillMat != null) hill.GetComponent<Renderer>().material = hillMat;
+            hill.transform.localRotation = Quaternion.Euler(0f,
+                (float)rng.NextDouble() * 360f, 0f);
+            // Gras/Pilze/Felsen auf dem Huegel.
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = (float)rng.NextDouble() * 6.28f;
+                float rad = (float)rng.NextDouble() * 0.45f;
+                Vector3 top = p + new Vector3(Mathf.Cos(ang) * rx * rad,
+                    h * (1f - rad * rad) * 0.92f, Mathf.Sin(ang) * rz * rad);
+                if (i % 2 == 0) Mushroom(parent, top, rng);
+                else Part(parent, PrimitiveType.Sphere, "HillRock", top,
+                    new Vector3(0.5f, 0.35f, 0.45f),
+                    new Color(0.32f, 0.31f, 0.30f), false);
+            }
+            placed++;
+        }
+        // Begehbarer Huegel mit Rampe (Plateau 0,9 m, Rampe zur
+        // Hallenmitte, Collider fest – Spieler/Auto kommen hoch,
+        // Pfadfinder routet um die Seiten).
+        Vector3[] plateauSpots =
+        {
+            new Vector3(12f, 0f, 38f), new Vector3(44f, 0f, 44f),
+            new Vector3(40f, 0f, 10f),
+        };
+        foreach (var spot in plateauSpots)
+        {
+            if (DungeonPaths.IsOnPath(spot, 4.5f) || NearRiver(spot, 3.5f) ||
+                NearSpecial(spot) || NearTower(spot, 4f)) continue;
+            var plateau = Part(parent, PrimitiveType.Cylinder, "TerrainPlateau",
+                spot + new Vector3(0f, 0.45f, 0f), new Vector3(6.4f, 0.9f, 6.4f),
+                EastHall ? new Color(0.34f, 0.23f, 0.17f)
+                         : new Color(0.13f, 0.30f, 0.14f), true);
+            if (hillMat != null) plateau.GetComponent<Renderer>().material = hillMat;
+            Vector3 toCenter = (new Vector3(27f, 0f, 27f) - spot).normalized;
+            Vector3 rampPos = spot + toCenter * 4.6f + new Vector3(0f, 0.42f, 0f);
+            var ramp = Part(parent, PrimitiveType.Cube, "TerrainRamp", rampPos,
+                new Vector3(2.6f, 0.18f, 4.4f),
+                new Color(0.36f, 0.30f, 0.24f), true);
+            ramp.transform.rotation = Quaternion.LookRotation(toCenter)
+                * Quaternion.Euler(-13f, 0f, 0f);
+            Mushroom(parent, spot + new Vector3(1.6f, 0.9f, 1.2f), rng);
+            Crystal(parent, spot + new Vector3(-1.8f, 0.9f, -1f), rng);
+            break;
+        }
+    }
+
     static void GlowBush(Transform parent, Vector3 pos, System.Random rng)
     {
-        // Glowing alien bush: dark foliage blobs with glowing orbs
-        // hanging in them (Returnal flora). No collider: walkable.
-        float s = 0.8f + (float)rng.NextDouble() * 0.6f;
-        Color leaf = new Color(0.02f, 0.16f, 0.10f);
-        Part(parent, PrimitiveType.Sphere, "GlowBushLeaf", pos + new Vector3(0, 0.5f * s, 0),
-            new Vector3(1.4f * s, 0.9f * s, 1.4f * s), leaf, false);
-        Part(parent, PrimitiveType.Sphere, "GlowBushLeaf2", pos + new Vector3(0.5f * s, 0.8f * s, 0.3f * s),
-            new Vector3(0.9f * s, 0.6f * s, 0.9f * s), new Color(0.03f, 0.22f, 0.14f), false);
-        Part(parent, PrimitiveType.Sphere, "GlowBushLeaf3", pos + new Vector3(-0.5f * s, 0.75f * s, -0.3f * s),
-            new Vector3(0.8f * s, 0.55f * s, 0.8f * s), leaf, false);
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
-        for (int i = 0; i < 5; i++)
+        // Glow-Busch komplett neu (Janis, 26.12. 21:29: "glow
+        // bush sieht auch immernoch kacke aus"): keine leuchten-
+        // den Kugeln/Klumpen mehr. Echter Pack-Busch mit kleinen
+        // Beeren-Punkten und Leuchtpilzen am Fuss; ohne Pack
+        // (Player-Build) unregelmaessiges dunkles Blatt-Cluster
+        // aus vielen kleinen flachen Teilen + Zweigen.
+        if (DungeonPaths.IsOnPath(pos, 0.7f) || NearRiver(pos, 0.7f)) return;
+        float s = 0.85f + (float)rng.NextDouble() * 0.5f;
+        Color berry = EastHall ? new Color(0.25f, 0.95f, 0.85f)
+                               : new Color(0.45f, 1f, 0.55f);
+        bool pack = DungeonAssetProps.TryPlacePackBush(parent, pos,
+            (int)(pos.x * 13f + pos.z * 7f));
+        if (!pack)
         {
-            Vector3 off = new Vector3((float)rng.NextDouble() * 1.2f - 0.6f,
-                0.6f * s + (float)rng.NextDouble() * 0.5f * s,
-                (float)rng.NextDouble() * 1.2f - 0.6f);
-            Part(parent, PrimitiveType.Sphere, "GlowBushOrb", pos + off,
-                new Vector3(0.22f, 0.22f, 0.22f), glow, false, true);
+            // Zweige vom Boden in die Krone.
+            for (int i = 0; i < 5; i++)
+            {
+                float ang = i * 1.26f + (float)rng.NextDouble() * 0.6f;
+                var twig = Part(parent, PrimitiveType.Cylinder, "BushTwig",
+                    pos + new Vector3(Mathf.Cos(ang) * 0.28f * s, 0.32f * s,
+                                      Mathf.Sin(ang) * 0.28f * s),
+                    new Vector3(0.05f, 0.65f * s, 0.05f),
+                    new Color(0.16f, 0.11f, 0.07f), false);
+                twig.transform.localRotation = Quaternion.Euler(
+                    Mathf.Sin(ang) * 24f, 0f, -Mathf.Cos(ang) * 24f);
+            }
+            // Blatt-Cluster: viele kleine, flache, versetzte Teile
+            // in dunklen Gruen-Toenen statt 3 grosser Kugeln.
+            for (int i = 0; i < 14; i++)
+            {
+                float ang = (float)rng.NextDouble() * 6.28f;
+                float rad = (float)rng.NextDouble() * 0.55f * s;
+                float y = (0.35f + (float)rng.NextDouble() * 0.55f) * s;
+                float ls = (0.34f + (float)rng.NextDouble() * 0.30f) * s;
+                Color leaf = Color.Lerp(new Color(0.015f, 0.10f, 0.05f),
+                    new Color(0.05f, 0.24f, 0.10f), (float)rng.NextDouble());
+                var leafPart = Part(parent, PrimitiveType.Sphere, "BushLeaf",
+                    pos + new Vector3(Mathf.Cos(ang) * rad, y, Mathf.Sin(ang) * rad),
+                    new Vector3(ls, ls * 0.55f, ls), leaf, false);
+                leafPart.transform.localRotation = Quaternion.Euler(
+                    (float)rng.NextDouble() * 40f - 20f,
+                    (float)rng.NextDouble() * 360f,
+                    (float)rng.NextDouble() * 40f - 20f);
+            }
+        }
+        // Dezente Beeren-Punkte statt Glow-Orbs.
+        for (int i = 0; i < 9; i++)
+        {
+            float ang = (float)rng.NextDouble() * 6.28f;
+            float rad = (0.35f + (float)rng.NextDouble() * 0.45f) * s;
+            Part(parent, PrimitiveType.Sphere, "BushBerry",
+                pos + new Vector3(Mathf.Cos(ang) * rad,
+                    (0.45f + (float)rng.NextDouble() * 0.55f) * s,
+                    Mathf.Sin(ang) * rad),
+                new Vector3(0.055f, 0.055f, 0.055f), berry, false, true);
+        }
+        // Leuchtpilze am Fuss.
+        for (int i = 0; i < 3; i++)
+        {
+            float ang = i * 2.1f + (float)rng.NextDouble();
+            Mushroom(parent, pos + new Vector3(Mathf.Cos(ang) * 0.75f * s, 0f,
+                Mathf.Sin(ang) * 0.75f * s), rng);
         }
     }
 

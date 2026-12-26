@@ -281,3 +281,9 @@ Janis: „die spielfigur ist auch nicht in der mitte des games glaub ich" Detail
 Janis: „wieso kann ich nicht alle ebenen sehen auch die die hinter dem tor sind? so kann ich sie ja garnicht bearbeiten"
 
 - [ ] In Unity oben im Menü: **Dungeon City → Level in Szene bauen** (baut alle 4 Hallen in die Szene und stellt die Übersicht ein), dann **Strg+S**. Danach jederzeit **Dungeon City → Alle Hallen zeigen (Übersicht)** für die Gesamtansicht. Eigene Sachen in der Hierarchy unter **Janis_Level** ziehen + Strg+S – bleibt beim Neubau und im Play erhalten.
+
+## Nächster Schritt – Glow-Büsche + Terrain-Höhen im Play Mode prüfen (26.12.2026, 21:29 Uhr)
+
+Janis: „glow bush sieht auch immernoch kacke aus" + „und das terrain ist auch immernoch gleich eben ."
+
+- [ ] Play → START: (1) Büsche echte dunkle Büsche mit kleinen Beeren-Punkten statt Leucht-Klumpen? (2) Hügel an Rändern/Ecken, begehbarer Hügel mit Rampe pro Halle (hochlaufen/fahren)? (3) Boden wirkt durch Schattierung hügelig, Wege/Tore/Flüsse eben und frei? FPS/Konsole ok?

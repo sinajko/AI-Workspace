@@ -453,3 +453,12 @@ Ursache: Play baut das Level frisch aus dem Code, die gespeicherte Szene war alt
 Fix (LevelBuilderEditor.ShowAllHalls): Neuer Menüpunkt „Dungeon City → Alle Hallen zeigen (Übersicht)" und automatischer Aufruf am Ende von „Level in Szene bauen": alle Wurzeln aktiv, Versteckt-Flags entfernt, Auswahl auf alle Hallen + Janis_Level, Scene-Kamera als Übersicht über Map-Mitte (57,57), Größe 85, Far-Clip 1200. Janis_Level wird nur gezeigt, nie gelöscht/überschrieben.
 
 Anleitung für Janis: Menü „Dungeon City → Level in Szene bauen", dann Strg+S. Bearbeiten: Objekt anklicken, W verschieben, E drehen, R skalieren. Eigene Sachen unter Janis_Level ziehen + Strg+S.
+
+## Dungeon City – Glow-Büsche neu + Terrain-Höhen (26.12.2026, 21:29 Uhr)
+
+Janis: „glow bush sieht auch immernoch kacke aus" + „und das terrain ist auch immernoch gleich eben ."
+
+- **Glow-Büsche komplett ersetzt:** Keine leuchtenden Kugeln/Klumpen mehr. Echter Pack-Busch (Ultimate Nature/Vegetation, ~1,1 m) mit kleinen Beeren-Punkten (0,055 m) und Leuchtpilzen am Fuß; ohne Pack (Player-Build) unregelmäßiges dunkles Blatt-Cluster aus 14 kleinen flachen Teilen + Zweigen. Büsche stehen jetzt auch nie mehr auf Wegen/im Fluss (Prüfung fehlte vorher).
+- **Terrain-Höhen:** Pro Halle bis zu 4 Deko-Hügel (1,1–2,2 m hoch, ground_dark-Textur, Gras/Pilze/Felsen oben, fester Collider) an Rändern/Ecken plus ein echt begehbarer Hügel: Plateau 0,9 m mit Rampe zur Hallenmitte (Spieler/Auto kommen hoch). Boden-Textur bekommt Höhen-Schattierung aus der Noise-Steigung.
+- **Ehrlich:** Begehbar höher ist nur das Plateau mit Rampe; die übrigen Hügel sind Deko-Höhe mit Collider (Pfadfinder routet herum). Kein echtes Unity-Terrain im Spielfeld, weil Bewegung/Pathfinder/Spawns/Brücken auf y=0 ausgelegt sind – Wege/Hauptstraße/Tore/Flüsse bleiben eben und frei.
+- Balance/Janis_Level unberührt, nichts pink, statische Checks, kein Unity-Lauf.

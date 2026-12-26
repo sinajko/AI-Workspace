@@ -264,6 +264,14 @@ public static class DungeonGroundTexture
                     ? new Color(0.75f, 0.72f, 0.55f)
                     : new Color(0.72f, 0.58f, 0.18f);
         }
+        // Hoehen-Schattierung (Janis, 26.12. 21:29: Terrain
+        // gleich eben): Licht/Schatten aus der Macro-Noise-
+        // Steigung, damit der Boden wie Huegel/Senken liest,
+        // obwohl das Spielfeld flach bleibt.
+        float slope = Noise((x + 1.6f) * 0.055f, (z + 1.6f) * 0.055f, seed + 11)
+                    - Noise((x - 1.6f) * 0.055f, (z - 1.6f) * 0.055f, seed + 11);
+        float shade = Mathf.Clamp(1f + slope * 1.15f, 0.72f, 1.30f);
+        col = new Color(col.r * shade, col.g * shade, col.b * shade);
         return new Color32(ToByte(col.r), ToByte(col.g), ToByte(col.b), 255);
     }
 
