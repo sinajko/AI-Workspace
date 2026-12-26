@@ -476,6 +476,7 @@ public static class LevelBuilderEditor
         // Schöne Welt: West = Stadt, Ost = Wildnis (openWest ist
         // die Ost-Halle mit Durchgang in der Westwand).
         ReturnalBiome.EastHall = east;
+        ReturnalBiome.MusterHall = withSafeRoomAndCyborg;
         ReturnalBiome.Build(parent, rooms, seed);
         ReturnalBiome.BuildCity(parent, rooms, seed, east);
 
@@ -523,6 +524,7 @@ public static class LevelBuilderEditor
         // Veridian/Kakteen/NewWorld/JanisAssets4/SafeRoom) –
         // vorher standen die danach platzierten Sachen
         // wieder auf den Wegen (Editor-Szene).
+        if (withSafeRoomAndCyborg) DungeonMusterHalle.Compose(parent);
         DungeonPaths.ClearPaths(parent);
         return rooms;
     }
@@ -586,6 +588,7 @@ public static class LevelBuilderEditor
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
         ReturnalBiome.SkipEastHouse = false;
         ReturnalBiome.EastHall = false;
+        ReturnalBiome.MusterHall = false;
         ReturnalBiome.Build(root2.transform, floorRooms, floorSeed);
         ReturnalBiome.BuildCity(root2.transform, floorRooms, floorSeed);
 

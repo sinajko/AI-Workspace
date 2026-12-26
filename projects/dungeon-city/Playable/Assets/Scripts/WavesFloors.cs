@@ -897,6 +897,9 @@ public class FloorController : MonoBehaviour
         // Schöne Welt: West-Hallen = Stadt, Ost-Hallen = Crimson-
         // Wildnis (Identität hängt an der Spalte, nicht am Tor).
         ReturnalBiome.EastHall = east;
+        // Muster-Halle nur Suedwest (mainHall), Plan in
+        // MUSTER-HALLE-PLAN.md.
+        ReturnalBiome.MusterHall = mainHall;
         ReturnalBiome.Build(parent, rooms, seed);
         DungeonLoading.Set(Step(0.5f), label + ": Haeuser ...");
         yield return null;
@@ -937,6 +940,7 @@ public class FloorController : MonoBehaviour
         DungeonLoading.Set(Step(0.9f), label + ": Wege frei raeumen ...");
         yield return null;
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, east, openSouth);
+        if (mainHall) DungeonMusterHalle.Compose(parent);
         // Nichts mitten im Weg (Janis, 26.12. 23:39).
         DungeonPaths.ClearPaths(parent);
         DungeonLoading.Set(p1, label + " fertig");

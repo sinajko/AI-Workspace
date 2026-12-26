@@ -29,6 +29,12 @@ public static class ReturnalBiome
     // true). DungeonWorld baut die festen Deko-Gruppen dazu.
     public static bool EastHall;
 
+    // Muster-Halle Suedwest (Janis, 27.12. 00:43): nur diese
+    // Halle wird nach Plan designt (Zonen + Gruppen statt
+    // Zufalls-Streuung, MUSTER-HALLE-PLAN.md). Aufrufer setzt
+    // das Flag vor Build/BuildCity, andere Hallen false.
+    public static bool MusterHall;
+
     // Außenwände der Arena (aus den Raum-Zonen gerechnet, Zonen haben
     // 1,5 m Abstand zur Wand) – Bäume und Steine stehen nur hier, nicht
     // an den alten Trennlinien in der Hallenmitte. Wird bei jedem Build
@@ -161,11 +167,13 @@ public static class ReturnalBiome
             // vier Hallen dieselbe ueberwucherte Ruinen-Sprache,
             // gleiche Dichten - Ost nur etwas dunkler/waermer,
             // kein Stilbruch mehr zwischen den Hallen.
-            int meadows = 18;
-            int mushrooms = 12;
-            int bushes = 12;
-            int pods = 8;
-            int crystals = 7;
+            // Muster-Halle: Zufalls-Streuung stark runter,
+            // Deko steht in Gruppen (DungeonMusterHalle).
+            int meadows = MusterHall ? 4 : 18;
+            int mushrooms = MusterHall ? 3 : 12;
+            int bushes = MusterHall ? 3 : 12;
+            int pods = MusterHall ? 0 : 8;
+            int crystals = MusterHall ? 1 : 7;
             for (int i = 0; i < meadows; i++)
             {
                 Vector3 p = RandomPointInRoom(room, rng, 2.5f);
@@ -182,7 +190,7 @@ public static class ReturnalBiome
             // Gegner verdeckt – Janis sah nach dem Asset-Umbau keine
             // Gegner mehr, obwohl sie gespawnt sind. An der Wand
             // stören sie niemanden, auch nicht in grösserer Zahl.
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < (MusterHall ? 2 : 6); i++)
             {
                 // Kein Baum im Fluss: Die Bäume stehen an den
                 // Außenwänden, aber ein Wandpunkt kann direkt am
@@ -219,7 +227,7 @@ public static class ReturnalBiome
         // aus wie grüne Kreise (Janis, 26.12.), die Primitive
         // waren tausende GameObjects. Jetzt: keine Scheiben,
         // Halme als zwei Meshes, Pack-Gras als echte Pflanzen.
-        for (int i = 0; i < 210; i++)
+        for (int i = 0; i < (MusterHall ? 70 : 210); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -230,7 +238,7 @@ public static class ReturnalBiome
                 0.8f + (float)rng.NextDouble() * 0.5f);
 #endif
         }
-        for (int i = 0; i < 800; i++)
+        for (int i = 0; i < (MusterHall ? 350 : 800); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -256,7 +264,7 @@ public static class ReturnalBiome
         Water(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         // Ost-Halle mehr Schrott (Ruinen), West-Halle aufgeräumter.
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < (MusterHall ? 0 : 12); i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 2f + (float)rng.NextDouble() * 53f);
             if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 1.5f)) continue;
@@ -294,8 +302,11 @@ public static class ReturnalBiome
         // IsPlotFree geprüft – passt keiner, fällt das Auto weg
         // (kein Fehler, nur eine Warnung).
         TryPlaceCar(parent, new Color(0.35f, 0.08f, 0.05f), rng, false);
-        TryPlaceCar(parent, new Color(0.05f, 0.25f, 0.28f), rng, true);
-        TryPlaceCar(parent, new Color(0.15f, 0.15f, 0.18f), rng, false);
+        if (!MusterHall)
+        {
+            TryPlaceCar(parent, new Color(0.05f, 0.25f, 0.28f), rng, true);
+            TryPlaceCar(parent, new Color(0.15f, 0.15f, 0.18f), rng, false);
+        }
 
         // Returnal-Leveldesign (Janis, 26.12. 18:11: „schau dir
         // Returnal an und bau unser Level schön"): Alien-
@@ -348,6 +359,9 @@ public static class ReturnalBiome
         // Nord-Reihe: alle 6 Plaetze echte Modelle, gross.
         for (int i = 0; i < 6; i++)
         {
+            // Muster-Halle: Luecke in der Nord-Skyline (x=24),
+            // damit Nord-Tor + Wasserfall dahinter wirken.
+            if (MusterHall && i == 2) continue;
             var tp = new Vector3(6f + i * 9f, 0f, 51f);
             bool ruinedT = east && (i == 1 || i == 4);
             float hgt = 8.5f + (i % 3) * 0.9f;
@@ -359,13 +373,18 @@ public static class ReturnalBiome
         // Ost-/West-Seiten: alle 8 Plaetze echte Modelle.
         foreach (float z in new float[] { 8f, 17f, 36f, 45f })
         {
+            // Muster-Halle: Westseite Luecke bei z=17 (Spawn-
+            // Blickachse), Ostseite Luecke bei z=17 (Kampfplatz
+            // offen statt zugebaut).
             bool ruinedE = east && z == 36f;
-            if (!DungeonExternalBuildings.TryPlaceAny(parent,
+            if (!(MusterHall && z == 17f) &&
+                !DungeonExternalBuildings.TryPlaceAny(parent,
                     DungeonExternalBuildings.TowerHouses, extIdx++,
                     new Vector3(51f, 0f, z), -90f, 8.6f, 8f, ruinedE, rng))
                 Tower(parent, new Vector3(51f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedE);
             bool ruinedW = east && z == 17f;
-            if (!DungeonExternalBuildings.TryPlaceAny(parent,
+            if (!(MusterHall && z == 17f) &&
+                !DungeonExternalBuildings.TryPlaceAny(parent,
                     DungeonExternalBuildings.TowerHouses, extIdx++,
                     new Vector3(6f, 0f, z), 90f, 8.6f, 8f, ruinedW, rng))
                 Tower(parent, new Vector3(6f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedW);
@@ -375,6 +394,9 @@ public static class ReturnalBiome
         int southIdx = east ? 2 : 0;
         foreach (float x in new float[] { 8.3f, 18f, 36f, 45.7f })
         {
+            // Muster-Halle: Luecke Suedreihe x=18 (Spawn-Platz
+            // bekommt Licht, keine geschlossene Hauswand).
+            if (MusterHall && x == 18f) continue;
             bool toppled = east && x == 36f;
             if (!DungeonExternalBuildings.TryPlaceAny(parent,
                     DungeonExternalBuildings.SouthHouses, southIdx++,
@@ -3023,7 +3045,7 @@ public static class ReturnalBiome
         tex.wrapMode = TextureWrapMode.Repeat;
         var trng = new System.Random(4242);
         float[] px = new float[26], py = new float[26], pr = new float[26];
-        for (int i = 0; i < 26; i++)
+        for (int i = 0; i < (MusterHall ? 8 : 26); i++)
         {
             px[i] = (float)trng.NextDouble();
             py[i] = (float)trng.NextDouble();
@@ -3271,7 +3293,7 @@ public static class ReturnalBiome
         int placed = 0;
         foreach (var spot in candidates)
         {
-            if (placed >= 10) break;
+            if (placed >= (MusterHall ? 4 : 10)) break;
             if (!LandmarkSpotFree(spot, 2.6f)) continue;
             if (!IsPlotFree(spot, 2.4f, 1.0f)) continue;
             float rotY = Mathf.Atan2(28f - spot.x, 28f - spot.z) * Mathf.Rad2Deg
@@ -3322,7 +3344,7 @@ public static class ReturnalBiome
         // "entferne diese gruenen runden kreise") - die
         // flachen gruenen Kugeln sahen aus wie Kreise.
         // Leuchtpilze bleiben, ohne Huegel darunter.
-        for (int i = 0; i < 27; i++)
+        for (int i = 0; i < (MusterHall ? 8 : 27); i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f,
                                     2f + (float)rng.NextDouble() * 53f);
@@ -3331,7 +3353,7 @@ public static class ReturnalBiome
             Mushroom(t, p, rng);
         }
         // Kleine Teal-Glow-Spitzen im Gras (dosiert).
-        for (int i = 0; i < 48; i++)
+        for (int i = 0; i < (MusterHall ? 14 : 48); i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f,
                                     2f + (float)rng.NextDouble() * 53f);
@@ -3499,8 +3521,12 @@ public static class ReturnalBiome
             new Vector3(13.5f, 0f, 54.4f),  // Nordrand, neben dem Tor
             new Vector3(13.5f, 0f, 3.4f),   // Südrand, neben dem Tor
         };
+        int monolithIdx = 0;
         foreach (var s in spots)
         {
+            // Muster-Halle: nur 3 Monolithen (Ecken), Rest
+            // wuerde die Zonen wieder zustellen.
+            if (MusterHall && monolithIdx++ >= 3) continue;
             if (!LandmarkSpotFree(s, 2.0f)) continue;
             float rotY = Mathf.Atan2(28f - s.x, 28f - s.z) * Mathf.Rad2Deg;
             float h = 10f + (float)rng.NextDouble() * 4f;
@@ -3531,7 +3557,7 @@ public static class ReturnalBiome
         // Glyphen-Steine an den Rändern: kleine Steinplatten mit
         // leuchtenden Schrift-Zeilen (eigenes Muster, keine
         // Original-Glyphen), wie Wegweiser einer toten Kultur.
-        for (int i = 0; i < 14; i++)
+        for (int i = 0; i < (MusterHall ? 5 : 14); i++)
         {
             float edge = (float)rng.NextDouble();
             Vector3 p = edge < 0.5f
