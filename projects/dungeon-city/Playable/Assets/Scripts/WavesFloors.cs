@@ -870,7 +870,7 @@ public class FloorController : MonoBehaviour
 
         // Cyan glow spilling from the portal.
         DungeonLights.AddGlowLight(contentRoot, new Vector3(0f, 1.5f, 3f),
-            new Color(0.2f, 0.8f, 1f), 10f, 2f);
+            new Color(0.2f, 0.8f, 1f), 10f, 4f); // Licht-Pass 26.12.: 2 -> 4
     }
 
     public void NextFloor()

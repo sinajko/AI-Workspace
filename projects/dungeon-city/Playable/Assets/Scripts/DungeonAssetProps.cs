@@ -11,9 +11,9 @@ using UnityEditor;
 //   Kohlenbecken. URP-tauglich.
 // - Lite Dungeon Pack (Gridness): Fackel, Truhe (Unterteil+Deckel),
 //   Fass, Tisch, Stuhl, Kessel, Töpfe, Tränke, Regal, Banner.
-//   Materialien sind Standard/Built-in – in URP pink, bis Janis sie
-//   einmal umstellt (Edit -> Render Pipeline -> Universal Render
-//   Pipeline -> Upgrade Project Materials).
+//   Materialien sind Standard/Built-in – in URP pink. Seit
+//   26.12. stellt DungeonMaterialFix sie beim Levelbau automatisch
+//   auf URP um, Janis muss nichts mehr manuell upgraden.
 // - Idyllic Fantasy Nature (Edenity): echte Bäume (Broadleaf,
 //   Willow, Blossom) mit LODs und Collider.
 //
@@ -422,6 +422,9 @@ public static class DungeonAssetProps
                 hand.x - lb2.center.x,
                 hand.y - lb2.center.y,
                 zGrip - zNear);
+            // Pink-Fix: PurePoly-/Armory-Materialien sind teils
+            // Standard/Built-in und wären in URP lila.
+            DungeonMaterialFix.FixUnder(weapon);
             return true;
         }
         catch { return false; }
@@ -525,8 +528,9 @@ public static class DungeonAssetProps
             pool.transform.localPosition = parent.InverseTransformPoint(p) + new Vector3(0f, 0.03f, 0f);
             pool.transform.localScale = new Vector3(radii[i] * 2f, 0.06f, radii[i] * 2f);
             if (lavaMat != null) pool.GetComponent<Renderer>().material = lavaMat;
-            // Warmes Glühen über dem Tümpel.
-            DungeonLights.AddGlowLight(parent, p + new Vector3(0f, 1.5f, 0f), new Color(1f, 0.35f, 0.05f), 6f, 4f);
+            // Warmes Glühen über dem Tümpel (Licht-Pass 26.12.:
+            // 4 -> 6, damit die Lava die Umgebung sichtbar färbt).
+            DungeonLights.AddGlowLight(parent, p + new Vector3(0f, 1.5f, 0f), new Color(1f, 0.35f, 0.05f), 7f, 6f);
             // Lavastein-Felsen: klein und an der Wandseite des
             // Tümpels (nicht mehr rundherum im Level, nicht in den
             // Türmen – die stehen direkt daneben).

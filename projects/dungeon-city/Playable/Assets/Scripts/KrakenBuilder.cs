@@ -7,15 +7,18 @@ using UnityEngine;
 public static class KrakenBuilder
 {
     // Material that never falls back to Unity's default grey: if the
-    // URP/Standard shader lookup fails, build a plain Standard material
-    // with the colour instead of leaving the part untextured grey.
+    // URP shader lookup fails, build a plain material with the
+    // colour instead of leaving the part untextured grey. URP
+    // first – „Standard" wäre in URP pink.
     static Material Mat(Color color, bool unlit)
     {
         var m = DungeonCityVisuals.CreateMaterial(color, unlit);
         if (m != null) return m;
-        var shader = Shader.Find("Standard") ?? Shader.Find("Unlit/Color");
+        var shader = unlit ? DungeonCityVisuals.FindUnlitShader()
+                           : DungeonCityVisuals.FindLitShader();
         if (shader == null) return null;
         var fallback = new Material(shader);
+        if (fallback.HasProperty("_BaseColor")) fallback.SetColor("_BaseColor", color);
         if (fallback.HasProperty("_Color")) fallback.SetColor("_Color", color);
         return fallback;
     }

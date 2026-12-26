@@ -78,6 +78,13 @@ Janis (26.12.2026, 15:48 Uhr): "Kannst du mal gucken, diese Lichtbögen, die da 
 - [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play und Gewitter abwarten (erster Einschlag nach ca. 8–15 s, danach alle 12–25 s): (1) Blitz als gezackter Lichtbogen mit Nebenästen statt starrer Würfel-Segmente, jedes Mal anders? (2) Heller weiß-cyaner Kern mit breitem Glühen (Bloom), schnelles Flackern und Formwechsel (Restrikes) statt gleichmäßigem Ausblenden? (3) Einschlag sichtbar am Boden (6–15 m vom Spieler) mit Flash-Licht, Funken und Brandfleck, Donner kurz danach? (4) Am Tor springen kleine Cyan-Lichtbögen zwischen den Torsäulen (meist über die ganze Öffnung, manchmal nur ein Teilstück), dezent und nicht dauerhaft blendend, Durchgang bleibt frei? (5) FPS ok, keine Console-Fehler?
 - [ ] Falls der Blitz zu dick/dünn, zu hell oder das Tor zu wild ist: Bescheid sagen, dann werden Breite/Intensität/Häufigkeit nachgestellt.
 
+## Nächster Schritt – Licht-Pass + lilane Sachen im Play Mode prüfen (26.12.2026)
+
+Janis (26.12.2026, 15:52 Uhr): „Nur das mit dem Licht müssen wir noch machen, ne?" und „Guck mal nach diesen lilanen Sachen auch." Beides gebaut, Details in STATUS.md „Dungeon City – Licht-Pass + lilane Sachen weg (26.12.2026)". Pinke Pack-Materialien werden jetzt automatisch auf URP umgestellt – kein manuelles „Upgrade Project Materials" mehr nötig.
+
+- [ ] In Unity „Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) nichts mehr lila/pink – Gridness-Props (Kessel, Töpfe, Tränke, Regal, Banner), Gegner-Waffen, Regen, Markt/Friedhof/Ruinen/Tor? (2) Licht besser: Sonne schräg von oben mit weichen Schatten, alles gut lesbar, Atmosphäre noch dunkel genug? (3) West warm / Ost kalt, Lava-Glühen und Tor-Cyan noch erkennbar, Neon glüht ohne auszubrennen? (4) FPS ok, keine Console-Fehler?
+- [ ] Falls zu hell/dunkel oder Schatten zu hart/weich: Bescheid sagen, Lichtwerte werden nachgestellt (Geschmackssache).
+
 ## Nächste Schritte – Asset-Packs (nicht jetzt, erst nach dem Play-Test oben)
 
 Was nicht sauber passt, wurde NICHT halb eingebaut:

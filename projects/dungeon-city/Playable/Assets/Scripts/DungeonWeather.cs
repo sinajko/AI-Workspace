@@ -76,10 +76,21 @@ public class DungeonWeather : MonoBehaviour
                 tex.SetPixel(x, y, new Color(1f, 1f, 1f, edge * vert));
             }
         tex.Apply();
-        Shader shader = Shader.Find("Particles/Standard Unlit");
+        // URP zuerst: „Particles/Standard Unlit" ist Built-in und
+        // rendert in URP pink (Janis, 26.12.: lilane Sachen).
+        Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
         if (shader == null) shader = Shader.Find("Unlit/Transparent");
         var mat = new Material(shader);
         mat.mainTexture = tex;
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        // Transparent schalten (URP Particles/Unlit), sonst sind die
+        // Regenstriche deckende Balken statt durchscheinender Tropfen.
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f); // Alpha
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+        mat.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
         return mat;
     }
 

@@ -453,32 +453,69 @@ public static class ReturnalBiome
         Part(tr, PrimitiveType.Cube, "Window", pos, scale, c, false, lit);
     }
 
+    // Licht-Pass (Janis, 26.12.: „Nur das mit dem Licht müssen wir
+    // noch machen" + Wunsch vom 25.12.: mehr Licht mit Sonne von
+    // oben). Ziel: dunkle Returnal-Stimmung bleibt, aber alles gut
+    // lesbar, kein Matsch. Werte alt -> neu:
+    // - Nebel: Dichte 0,018 -> 0,011 (Exp²; bei 40 m Sichtweite
+    //   bleiben ~82 % statt ~59 % Kontrast), Farbe etwas heller
+    //   (0,02/0,02/0,05 -> 0,03/0,035/0,07), damit die Ferne in
+    //   dunkles Blau ausläuft statt in Schwarz zu versinken.
+    // - Ambient: flach (0,16/0,16/0,22) -> Trilight Himmel
+    //   (0,24/0,26/0,34), Horizont (0,15/0,14/0,18), Boden
+    //   (0,07/0,06/0,06) – Figuren/Props bekommen Modellierung
+    //   statt flacher Aufhellung.
+    // - Sonne: wird angelegt, falls sie in der Szene fehlt;
+    //   schräg von oben (52°/-35°), warm-neutral, Intensität
+    //   0,9 -> 1,15, weiche Schatten an (das einzige Schatten-
+    //   Licht, Stärke 0,55 – Schatten lesen sich, ohne schwarz
+    //   zu sein). Schatten-Distanz stellt URPNeonSetupPlus.
+    //   TunePipeline (60 m, 2 Kaskaden).
+    // - Overhead-Spots: waren mit Intensität 5 bei 16 m Höhe
+    //   praktisch unsichtbar (URP-Punktlichter fallen mit 1/d²).
+    //   Jetzt Höhe 20 m, Winkel 100°, Intensität 220 (~0,55 am
+    //   Boden in der Hallenmitte), Reichweite 55 – ein echter
+    //   Lichtpool pro Halle, warm West / kalt Ost wie bisher.
     static void UndergroundMood(bool east = false)
     {
         RenderSettings.fog = true;
-        RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.05f);
-        RenderSettings.fogDensity = 0.018f;
-        RenderSettings.ambientLight = new Color(0.16f, 0.16f, 0.22f);
-        // Much more light from above: the sun shines down bright now,
-        // plus one big spotlight over the middle of each hall – warm
-        // over the west (city), cold over the east (wilderness), so
-        // the two halves read as different places (schöne Welt).
-        // Remove an older spotlight of the same hall first, so
-        // rebuilding the level does not stack a second one.
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = new Color(0.03f, 0.035f, 0.07f);
+        RenderSettings.fogDensity = 0.011f;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.24f, 0.26f, 0.34f);
+        RenderSettings.ambientEquatorColor = new Color(0.15f, 0.14f, 0.18f);
+        RenderSettings.ambientGroundColor = new Color(0.07f, 0.06f, 0.06f);
+        RenderSettings.ambientIntensity = 1f;
+
+        // Sonne von oben: vorhandene „Sun" aus der Szene nehmen
+        // oder anlegen, damit es immer ein Hauptlicht gibt.
         var sun = GameObject.Find("Sun");
-        if (sun != null)
-        {
-            var light = sun.GetComponent<Light>();
-            if (light != null) light.intensity = 0.9f;
-        }
+        if (sun == null) sun = new GameObject("Sun");
+        var sunLight = sun.GetComponent<Light>();
+        if (sunLight == null) sunLight = sun.AddComponent<Light>();
+        sunLight.type = LightType.Directional;
+        sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
+        sunLight.color = new Color(1f, 0.96f, 0.88f);
+        sunLight.intensity = 1.15f;
+        sunLight.shadows = LightShadows.Soft;
+        sunLight.shadowStrength = 0.55f;
+        sunLight.shadowBias = 0.05f;
+        sunLight.shadowNormalBias = 0.6f;
+
+        // Ein grosser Spot über der Mitte jeder Halle – warm über
+        // dem Westen (Stadt), kalt über dem Osten (Wildnis), damit
+        // sich die Hälften als verschiedene Orte lesen (schöne
+        // Welt). Älteren Spot derselben Halle erst entfernen, damit
+        // ein Level-Neubau keinen zweiten stapelt.
         string spotName = east ? "OverheadLightOst" : "OverheadLight";
         var oldSpot = GameObject.Find(spotName);
         if (oldSpot != null) DungeonCityVisuals.DestroyObject(oldSpot);
         // Ost-Halle steht um HalfWidth (60 m) versetzt – der Spot
         // ist Welt-Koordinate, kein Kind der Halle.
-        DungeonLights.AddSpotLight(new Vector3(east ? 88f : 28f, 16f, 28f),
+        DungeonLights.AddSpotLight(new Vector3(east ? 88f : 28f, 20f, 28f),
             east ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.95f, 0.8f),
-            42f, 5f, 80f, spotName);
+            55f, 220f, 100f, spotName);
     }
 
     static Vector3 RoomCenter(ArenaRooms.Room room)

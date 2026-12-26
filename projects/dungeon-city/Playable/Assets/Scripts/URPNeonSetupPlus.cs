@@ -3,15 +3,22 @@ using System;
 
 public class URPNeonSetupPlus : MonoBehaviour
 {
+    // Licht-Pass (Janis, 26.12.): Neon soll glühen, aber nichts
+    // ausbrennen, und die dunkle Welt muss lesbar bleiben.
+    // Bloom-Schwelle 0,9 -> 0,8 (auch LDR-Neonfarben glühen),
+    // Intensität 1,2 -> 1,1 (weniger Ausbrennen), Exposure
+    // 0,2 -> 0,4 (lesbarer, kompensiert das Tonemapping),
+    // Kontrast 15 -> 10 (Schatten saufen nicht ab). Dazu
+    // Tonemapping Neutral (siehe SetupURPVolume).
     [Header("Bloom")]
     public bool enableBloom = true;
-    [Range(0f, 5f)] public float intensity = 1.2f;
-    [Range(0f, 5f)] public float threshold = 0.9f;
+    [Range(0f, 5f)] public float intensity = 1.1f;
+    [Range(0f, 5f)] public float threshold = 0.8f;
 
     [Header("Color Adjustments")]
     public bool enableColor = true;
-    [Range(-2f, 2f)] public float postExposure = 0.2f;
-    [Range(-100f, 100f)] public float contrast = 15f;
+    [Range(-2f, 2f)] public float postExposure = 0.4f;
+    [Range(-100f, 100f)] public float contrast = 10f;
     public Color colorFilter = new Color(0.95f, 1.0f, 1.1f);
 
     void Start(){ try { EnsurePipelineAsset(); SetupURPVolume(); } catch (System.Exception e) { Debug.LogWarning("Dungeon City: URP-Setup fehlgeschlagen (kein Bloom): " + e.Message); } }
@@ -43,12 +50,50 @@ public class URPNeonSetupPlus : MonoBehaviour
         UnityEngine.Rendering.GraphicsSettings.renderPipelineAsset = (UnityEngine.Rendering.RenderPipelineAsset)asset;
     }
 
+    // Schatten-Einstellungen der aktiven URP-Pipeline (Licht-Pass
+    // 26.12.): Die Sonne ist das einzige Schatten-Licht. Distanz
+    // 60 m (Kamera sieht ca. 35 m weit, Level ist 120 m breit –
+    // Schatten nur im Sichtbereich, mobile-ready), 2 Kaskaden.
+    // Per Reflection, weil das Projekt keine URP-Referenz hat;
+    // schlägt etwas fehl, bleiben die Pipeline-Defaults.
+    public static void TunePipeline()
+    {
+        try
+        {
+            EnsurePipelineAsset();
+            var asset = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+            if (asset == null) return;
+            var type = asset.GetType();
+            SetAssetFloat(type, asset, "shadowDistance", 60f);
+            SetAssetInt(type, asset, "shadowCascadeCount", 2);
+            // Hauptlicht-Schattenauflösung 2048, falls einstellbar.
+            SetAssetInt(type, asset, "mainLightShadowmapResolution", 2048);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning("Dungeon City: Schatten-Setup übersprungen: " + e.Message);
+        }
+    }
+
+    static void SetAssetFloat(System.Type type, object asset, string property, float value)
+    {
+        var p = type.GetProperty(property);
+        if (p != null && p.CanWrite) p.SetValue(asset, value);
+    }
+
+    static void SetAssetInt(System.Type type, object asset, string property, int value)
+    {
+        var p = type.GetProperty(property);
+        if (p != null && p.CanWrite) p.SetValue(asset, value);
+    }
+
     void SetupURPVolume()
     {
         var volumeType = Type.GetType("UnityEngine.Rendering.Volume, Unity.RenderPipelines.Core.Runtime");
         var profileType = Type.GetType("UnityEngine.Rendering.VolumeProfile, Unity.RenderPipelines.Core.Runtime");
         var bloomType = Type.GetType("UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
         var colorAdjType = Type.GetType("UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
+        var tonemapType = Type.GetType("UnityEngine.Rendering.Universal.Tonemapping, Unity.RenderPipelines.Universal.Runtime");
         if (volumeType == null || profileType == null) return;
 
         var go = new GameObject("URP Volume (Full)");
@@ -71,6 +116,16 @@ public class URPNeonSetupPlus : MonoBehaviour
             SetFloat(ca, "postExposure", postExposure);
             SetFloat(ca, "contrast", contrast);
             SetColor(ca, "colorFilter", colorFilter);
+        }
+        // Tonemapping Neutral (Licht-Pass 26.12.): Lichter und Neon
+        // brennen nicht mehr hart auf Weiss aus, Farben bleiben
+        // erhalten (ACES würde sie entsättigen). Die höhere
+        // Exposure oben gleicht die Abdunklung aus.
+        if (tonemapType != null)
+        {
+            var tm = ScriptableObject.CreateInstance(tonemapType);
+            AddToProfile(profileType, prof, tonemapType, tm);
+            SetEnum(tm, "mode", "Neutral");
         }
 
         go.transform.SetParent(transform);
@@ -105,6 +160,21 @@ public class URPNeonSetupPlus : MonoBehaviour
     void SetColor(object volComp, string field, Color c)
     {
         SetParameter(volComp, field, c);
+    }
+
+    // Enum-Parameter (z. B. Tonemapping.mode) per Name setzen.
+    static void SetEnum(object volComp, string field, string enumName)
+    {
+        var f = volComp.GetType().GetField(field, System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
+        if (f == null) return;
+        var param = f.GetValue(volComp);
+        if (param == null) return;
+        var valueProp = param.GetType().GetProperty("value");
+        if (valueProp == null || !valueProp.CanWrite) return;
+        object value = System.Enum.Parse(valueProp.PropertyType, enumName);
+        valueProp.SetValue(param, value);
+        var osField = param.GetType().GetField("overrideState");
+        if (osField != null) osField.SetValue(param, true);
     }
 
     static void SetParameter(object volComp, string field, object value)

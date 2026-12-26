@@ -19,6 +19,8 @@ public class BootstrapFull : MonoBehaviour
     {
         // URP first: without an active pipeline all materials render pink.
         URPNeonSetupPlus.EnsurePipelineAsset();
+        // Schatten der Sonne (ein Schatten-Licht, mobile-ready).
+        URPNeonSetupPlus.TunePipeline();
 
         // Feedback sliders
         if (!GetComponent<FeedbackConfig>())
@@ -76,6 +78,12 @@ public class BootstrapFull : MonoBehaviour
         // URP Volume (optional)
         if (!GetComponent<URPNeonSetupPlus>())
             gameObject.AddComponent<URPNeonSetupPlus>();
+
+        // Pink-Fix als Sicherheitsnetz (Janis, 26.12.): Pack-
+        // Materialien mit Built-in-Shadern rendern in URP lila.
+        // Der Editor-Levelbau stellt sie schon um; hier fängt es
+        // alte Szenen-Level ohne Neubau und alles andere ab.
+        DungeonMaterialFix.FixScene();
     }
 
     GameObject BuildPlayer()

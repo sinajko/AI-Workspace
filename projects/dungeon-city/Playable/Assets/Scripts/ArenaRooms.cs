@@ -67,7 +67,7 @@ public static class ArenaRooms
             // von weitem sieht.
             DungeonLights.AddFlickerLight(parent,
                 new Vector3(maxX, 2.2f, (PassageMinZ + PassageMaxZ) * 0.5f),
-                new Color(1f, 0.55f, 0.15f), 10f, 1.8f);
+                new Color(1f, 0.55f, 0.15f), 11f, 3.2f); // Licht-Pass 26.12.: 1,8 -> 3,2
         }
         else
             Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
@@ -283,7 +283,7 @@ public static class ArenaRooms
         {
             if (withLight)
                 DungeonLights.AddFlickerLight(parent, pos + wallNormal * 0.7f + new Vector3(0, 2.2f, 0),
-                    new Color(1f, 0.55f, 0.15f), 9f, 1.6f);
+                    new Color(1f, 0.55f, 0.15f), 10f, 2.8f); // Licht-Pass 26.12.: 1,6 -> 2,8
             return;
         }
 #endif
@@ -297,7 +297,7 @@ public static class ArenaRooms
         if (mat != null) torch.GetComponent<Renderer>().material = mat;
         if (withLight)
             DungeonLights.AddFlickerLight(parent, pos + new Vector3(0, 2.2f, 0),
-                new Color(1f, 0.55f, 0.15f), 9f, 1.6f);
+                new Color(1f, 0.55f, 0.15f), 10f, 2.8f); // Licht-Pass 26.12.: 1,6 -> 2,8
     }
 
     // Stone wall: real cracked stone from Janis's texture sheet

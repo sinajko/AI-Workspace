@@ -50,6 +50,7 @@ public static class LevelBuilderEditor
             openEast: FloorController.OneBigLevel, openWest: false,
             skipEastHouse: FloorController.OneBigLevel, withSafeRoomAndCyborg: true);
         ArenaRooms.Room[] floorRooms = westRooms;
+        GameObject eastRoot = null;
 
         // Arena-Grenzen aus den Zonen (Zonen haben 1,5 m Abstand
         // zur Wand).
@@ -65,7 +66,7 @@ public static class LevelBuilderEditor
             // früher Level 2, danach um HalfWidth nach Osten
             // geschoben – alle Platzierungen laufen lokal.
             var westSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
-            var eastRoot = new GameObject(RootNameOst);
+            eastRoot = new GameObject(RootNameOst);
             Undo.RegisterCreatedObjectUndo(eastRoot, "Dungeon City Ost-Halle bauen");
             ArenaRooms.Room[] eastRooms = BuildHalf(eastRoot.transform, theme, layout, floorSeed + 555,
                 openEast: false, openWest: true,
@@ -111,6 +112,14 @@ public static class LevelBuilderEditor
             levelData.pathB[i] = DungeonPaths.Segments[i].b;
             levelData.pathW[i] = DungeonPaths.Segments[i].width;
         }
+
+        // Pink-Fix (Janis, 26.12.): Pack-Materialien mit Built-in-
+        // Shadern (Gridness & Co.) rendern in URP lila – automatisch
+        // auf URP umstellen, damit Janis nichts manuell upgraden muss.
+        DungeonMaterialFix.FixUnder(root);
+        if (eastRoot != null) DungeonMaterialFix.FixUnder(eastRoot);
+        // Schatten-Einstellungen der Pipeline (Sonne von oben).
+        URPNeonSetupPlus.TunePipeline();
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("Dungeon City: Level in die Szene gebaut (" + floorRooms.Length + " Zonen, " +
@@ -271,6 +280,11 @@ public static class LevelBuilderEditor
         Undo.RegisterCreatedObjectUndo(entranceRoot, "Dungeon City Level-2-Eingang bauen");
         CaveLevel.BuildEntranceArch(entranceRoot.transform,
             new Vector3(CaveLevel.CaveCenter.x, -Level2Depth + 1f, CaveLevel.CaveCenter.z));
+
+        // Pink-Fix wie beim Haupt-Level (siehe BuildLevelInScene).
+        DungeonMaterialFix.FixUnder(root2);
+        DungeonMaterialFix.FixUnder(entranceRoot);
+        URPNeonSetupPlus.TunePipeline();
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("Dungeon City: Level 2 gebaut (exakte Kopie vom Level oben, 10 m tiefer, " +

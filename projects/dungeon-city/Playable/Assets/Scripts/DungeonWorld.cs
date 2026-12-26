@@ -402,7 +402,7 @@ public static class DungeonWorld
         DungeonAssetProps.TryPlaceBarrelAt(parent, new Vector3(31.9f, 0f, 24.4f), 0f);
 #endif
         DungeonLights.AddFlickerLight(parent, new Vector3(27f, 3f, 25f),
-            new Color(1f, 0.65f, 0.25f), 11f, 1.7f);
+            new Color(1f, 0.65f, 0.25f), 12f, 3.0f); // Licht-Pass 26.12.: 1,7 -> 3,0
     }
 
     // Marktstand: Pfosten + gestreifte Markise + Theke (Pack-Tisch
@@ -505,7 +505,7 @@ public static class DungeonWorld
             c + new Vector3(0f, 0.45f, 0f), new Vector3(0.38f, 0.65f, 0.38f),
             new Color(1f, 0.85f, 0.3f), false, true);
         DungeonLights.AddFlickerLight(parent, c + new Vector3(0f, 1.1f, 0f),
-            new Color(1f, 0.55f, 0.15f), 9f, 1.8f);
+            new Color(1f, 0.55f, 0.15f), 10f, 3.2f); // Licht-Pass 26.12.: 1,8 -> 3,2
         // Sitzstämme rund ums Feuer.
         foreach (float angDeg in new[] { 20f, 140f, 260f })
         {
@@ -605,7 +605,7 @@ public static class DungeonWorld
                 (float)rng.NextDouble() * 4f - 2f, 0f,
                 (float)rng.NextDouble() * 4f - 2f), rng);
         DungeonLights.AddGlowLight(parent, c + new Vector3(0f, 1.6f, 0f),
-            new Color(0.2f, 0.9f, 0.75f), 8f, 1.4f);
+            new Color(0.2f, 0.9f, 0.75f), 9f, 2.6f); // Licht-Pass 26.12.: 1,4 -> 2,6
     }
 
     static void Gravestone(Transform parent, Vector3 pos, float rotY, bool cross, System.Random rng)
@@ -692,7 +692,7 @@ public static class DungeonWorld
                 (float)rng.NextDouble() * 20f - 10f);
         }
         DungeonLights.AddGlowLight(parent, new Vector3(17f, 2f, 46f),
-            new Color(0.25f, 0.8f, 1f), 9f, 1.5f);
+            new Color(0.25f, 0.8f, 1f), 10f, 2.8f); // Licht-Pass 26.12.: 1,5 -> 2,8
     }
 
     static void RuinWall(Transform parent, Vector3 pos, float rotY, float len, float height)

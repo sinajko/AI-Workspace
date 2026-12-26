@@ -42,6 +42,9 @@ public static class DungeonLights
         light.range = range;
         light.intensity = intensity;
         light.spotAngle = angle;
+        // Definierter Lichtpool mit weichem Rand statt vollem
+        // Verlauf über den ganzen Kegel (Licht-Pass 26.12.).
+        light.innerSpotAngle = angle * 0.55f;
         light.shadows = LightShadows.None;
         return light;
     }
