@@ -227,21 +227,6 @@ public static class LevelBuilderEditor
             FloorController.MergePathSegments(savedSegs,
                 new Vector3(FloorController.HalfWidth, 0f, FloorController.HalfWidth));
 
-            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorA, FloorController.ConnectorMid, DungeonPaths.MainRoadWidth);
-            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorMid, FloorController.ConnectorB, DungeonPaths.MainRoadWidth);
-            DungeonPaths.AddSegment(root.transform,
-                FloorController.ConnectorA + new Vector3(0f, 0f, FloorController.HalfWidth),
-                FloorController.ConnectorMid + new Vector3(0f, 0f, FloorController.HalfWidth), DungeonPaths.MainRoadWidth);
-            DungeonPaths.AddSegment(root.transform,
-                FloorController.ConnectorMid + new Vector3(0f, 0f, FloorController.HalfWidth),
-                FloorController.ConnectorB + new Vector3(0f, 0f, FloorController.HalfWidth), DungeonPaths.MainRoadWidth);
-            foreach (var seg in DungeonPaths.NorthConnectors)
-                DungeonPaths.AddSegment(root.transform, seg.a, seg.b, seg.width);
-            DungeonWorld.BuildPassagePlaza(root.transform);
-            DungeonWorld.BuildPassagePlaza(root.transform, FloorController.HalfWidth);
-            DungeonWorld.BuildNorthGatePlaza(root.transform, 30f);
-            DungeonWorld.BuildNorthGatePlaza(root.transform, 30f + FloorController.HalfWidth);
-            DungeonWorld.BuildNorthTrail(root.transform);
             maxX += FloorController.HalfWidth;
             maxZ += FloorController.HalfWidth;
         }
@@ -425,7 +410,7 @@ public static class LevelBuilderEditor
 
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer).
-        DungeonWorld.BuildHalfDeco(parent, rooms, seed, east);
+        DungeonWorld.BuildHalfDeco(parent, rooms, seed, east, openSouth);
         DungeonPaths.ClearPaths(parent); // nichts im Weg (Janis 23:39)
 
         // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm,

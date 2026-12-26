@@ -427,7 +427,7 @@ public static class ReturnalBiome
             // Zentren etwas zurueckgesetzt: Frontkante hinter den
             // Lichterketten-Masten (z=19,4/25,6), Laternen passen
             // zwischen Haus und Strassenrand.
-            var pos = new Vector3(x, 0f, northSide ? 18.9f : 5.1f); // an Sued-Querachse z=12 statt alter Avenue
+            var pos = new Vector3(x, 0f, east ? (northSide ? 18.9f : 5.1f) : (northSide ? 34.4f : 20.6f)); // West an Janis Suedwest-Kurve z~27,5, Ost an seiner Bodenlinie z~12 (Zeichnung 23:45)
             bool free = true;
             float hc = foot * 0.5f - 0.3f;
             foreach (float dx in new[] { -hc, 0f, hc })

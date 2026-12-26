@@ -119,33 +119,121 @@ public static class DungeonPaths
         Segments.Add(new Segment(a, b, width));
     }
 
-    // Nord-Verbinder der doppelt so großen Map (2x2 Hallen,
-    // Welt-Koordinaten): von der Süd-Halle durchs Nord-Tor
-    // (x 24..36 bei z=57) in die Nord-Halle, Route zwischen
-    // Süd-Haus und Süd-Block hindurch (geprüft). IsOnPath hält
-    // diese Strecken schon beim Bau jeder Halle frei, obwohl
-    // die Segmente erst nach allen Hallen gelegt werden.
-    public static readonly Segment[] NorthConnectors =
+    // Janis' Wege EXAKT nach seiner Zeichnung (26.12. 23:45:
+    // "du hast die wege nicht so eingezeichnet wie ich sie
+    // will"). Die roten Linien auf dem Editor-Screenshot
+    // (wege.png, ganze 120x120-Map, isometrisch) wurden
+    // vermessen: Map-Ecken im Bild SW(600,1025) SE(1745,585)
+    // NW(105,465) NE(1250,25), affine Umrechnung Bild->Welt,
+    // Linien als Welt-Polylinien digitalisiert (Overlay-Check
+    // gegen die Zeichnung, Abweichung ca. 1-2 m). Der grosse
+    // Bogen oben war ausserhalb der Map gezeichnet und ist
+    // auf den Nordrand (z=114) geklemmt; Linienenden an den
+    // Raendern enden am Map-Rand. KEINE zusaetzlichen Wege,
+    // keine regelmaessigen Achsen, keine Verbinder mehr.
+    public static readonly Vector2[][] DrawingLines =
     {
-        new Segment(new Vector3(27f, 0f, 42f), new Vector3(28.5f, 0f, 48f), MainRoadWidth),
-        new Segment(new Vector3(28.5f, 0f, 48f), new Vector3(28.5f, 0f, 57f), MainRoadWidth),
-        new Segment(new Vector3(28.5f, 0f, 57f), new Vector3(22.5f, 0f, 59.5f)),
-        new Segment(new Vector3(22.5f, 0f, 59.5f), new Vector3(21.85f, 0f, 62f)),
-        new Segment(new Vector3(21.85f, 0f, 62f), new Vector3(21.85f, 0f, 70f)),
-        new Segment(new Vector3(21.85f, 0f, 70f), new Vector3(27f, 0f, 72f)),
-        new Segment(new Vector3(87f, 0f, 42f), new Vector3(88.5f, 0f, 48f), MainRoadWidth),
-        new Segment(new Vector3(88.5f, 0f, 48f), new Vector3(88.5f, 0f, 57f), MainRoadWidth),
-        new Segment(new Vector3(88.5f, 0f, 57f), new Vector3(82.5f, 0f, 59.5f)),
-        new Segment(new Vector3(82.5f, 0f, 59.5f), new Vector3(81.85f, 0f, 62f)),
-        new Segment(new Vector3(81.85f, 0f, 62f), new Vector3(81.85f, 0f, 70f)),
-        new Segment(new Vector3(81.85f, 0f, 70f), new Vector3(87f, 0f, 72f)),
+        // West-Aussenlinie + Nordrand + Ost-Vertikale bis Sueden.
+        new[] { V(22,65), V(13,62), V(7,63), V(5,72), V(5,88), V(6,102), V(8,113), V(14,115), V(24,116), V(32,115), V(42,114), V(55,114), V(66,114), V(71,111), V(72,103), V(80,103), V(87,104), V(89,98), V(89,86), V(89,70), V(89,58), V(89,50), V(89,38), V(90,24), V(90,12) },
+        // D-Schleife Osten.
+        new[] { V(90,32), V(96,33), V(102,30), V(103,22), V(100,14), V(94,11), V(90,12) },
+        // Mittlere Nord-Linie.
+        new[] { V(22,65), V(21,76), V(21,85), V(26,88), V(36,90), V(46,93), V(53,96), V(54,86), V(54,74), V(54,67) },
+        // Diagonale + Vertikale x=22 zum Suedrand.
+        new[] { V(54,67), V(44,62), V(34,58), V(25,55), V(22,55), V(22,44), V(22,32), V(22,18), V(22,6), V(22,-1) },
+        // Vertikale x=32 am Nordrand.
+        new[] { V(32,114), V(32,102), V(32,89) },
+        // Suedwest-Kurve (Spawn/Auto) + Mittel-Vertikale.
+        new[] { V(3,-1), V(3,8), V(4,16), V(8,21), V(15,24), V(24,27), V(34,29), V(40,32), V(47,34), V(54,36), V(56,38), V(55,48), V(54,60), V(54,67) },
+        // Sued-Mitte + Bodenlinie nach Osten.
+        new[] { V(40,32), V(40,20), V(40,8), V(41,1), V(47,2), V(55,4), V(63,4), V(68,6), V(76,9), V(84,11), V(90,12) },
+        // Abzweig zum Suedrand.
+        new[] { V(68,6), V(68,-1) },
+        // Ost-Aussenlinie.
+        new[] { V(89,50), V(98,55), V(108,57), V(112,58), V(112,44), V(112,28), V(112,14), V(111,4), V(104,1), V(95,-1), V(88,-1) },
+        // Stummel Mitte-Ost.
+        new[] { V(71,59), V(79,61), V(86,64), V(89,65) },
+        // Grosser Bogen oben, auf die Map geklemmt.
+        new[] { V(65,114), V(78,114), V(92,112), V(101,104), V(98,93), V(92,87), V(89,85) },
     };
+    static Vector2 V(float x, float z) { return new Vector2(x, z); }
 
-    public static readonly Segment[] EastConnectors =
+    // Zeichnungs-Wege fuer eine Halle bauen: Polylinien auf
+    // das Hallen-Rechteck (Welt offset-3..offset+57) clippen,
+    // in Stuecke <= 4 m teilen (Terrain-Hoehen, Kurven) und
+    // in lokalen Hallen-Koordinaten bauen. Segmente stehen
+    // danach lokal in Segments (IsOnPath/ClearPaths/Bruecken
+    // im Hallenbau), MergePathSegments macht Welt daraus.
+    public static void BuildDrawingPathsForHall(Transform parent, float offsetX, float offsetZ)
     {
-        new Segment(new Vector3(47f, 0f, 27f), new Vector3(57f, 0f, 30f), MainRoadWidth),
-        new Segment(new Vector3(57f, 0f, 30f), new Vector3(70f, 0f, 27f), MainRoadWidth),
-    };
+        var segs = new List<Segment>();
+        float minX = offsetX - 3f, maxX = offsetX + 57f;
+        float minZ = offsetZ - 3f, maxZ = offsetZ + 57f;
+        foreach (var line in DrawingLines)
+            for (int i = 0; i < line.Length - 1; i++)
+            {
+                Vector2 a = line[i], b = line[i + 1];
+                if (!ClipToRect(ref a, ref b, minX, minZ, maxX, maxZ)) continue;
+                float len = Vector2.Distance(a, b);
+                int steps = Mathf.Max(1, Mathf.CeilToInt(len / 4f));
+                for (int k = 0; k < steps; k++)
+                {
+                    Vector2 p0 = Vector2.Lerp(a, b, (float)k / steps);
+                    Vector2 p1 = Vector2.Lerp(a, b, (float)(k + 1) / steps);
+                    segs.Add(new Segment(
+                        new Vector3(p0.x - offsetX, 0f, p0.y - offsetZ),
+                        new Vector3(p1.x - offsetX, 0f, p1.y - offsetZ)));
+                }
+            }
+        BuildSegmentList(parent, segs);
+        Debug.Log("Dungeon City: Zeichnungs-Wege Halle (" + offsetX + "," + offsetZ + "): " + segs.Count + " Stuecke.");
+    }
+
+    static bool ClipToRect(ref Vector2 a, ref Vector2 b,
+        float minX, float minZ, float maxX, float maxZ)
+    {
+        Vector2 d = b - a;
+        float t0 = 0f, t1 = 1f;
+        float[] p = { -d.x, d.x, -d.y, d.y };
+        float[] q = { a.x - minX, maxX - a.x, a.y - minZ, maxZ - a.y };
+        for (int i = 0; i < 4; i++)
+        {
+            if (Mathf.Abs(p[i]) < 0.00001f) { if (q[i] < 0f) return false; }
+            else
+            {
+                float t = q[i] / p[i];
+                if (p[i] < 0f) t0 = Mathf.Max(t0, t);
+                else t1 = Mathf.Min(t1, t);
+                if (t0 > t1) return false;
+            }
+        }
+        Vector2 na = a + d * t0, nb = a + d * t1;
+        a = na; b = nb;
+        return Vector2.Distance(a, b) > 0.05f;
+    }
+
+    // Wand-Oeffnungen, wo Janis' Linien eine Hallen-Naht
+    // kreuzen (sonst laeuft der Weg in die unsichtbare Wand):
+    // seamX=true: Naht x=57, Rueckgabe z-Werte; sonst Naht
+    // z=57, Rueckgabe x-Werte. Nur Kreuzungen im Bereich
+    // lo..hi (Hallen-Haelfte der Naht).
+    public static List<float> DrawingSeamCrossings(bool seamX, float lo, float hi)
+    {
+        var result = new List<float>();
+        foreach (var line in DrawingLines)
+            for (int i = 0; i < line.Length - 1; i++)
+            {
+                float a = seamX ? line[i].x : line[i].y;
+                float b = seamX ? line[i + 1].x : line[i + 1].y;
+                if ((a - 57f) * (b - 57f) >= 0f) continue;
+                float t = (57f - a) / (b - a);
+                float at = seamX
+                    ? Mathf.Lerp(line[i].y, line[i + 1].y, t)
+                    : Mathf.Lerp(line[i].x, line[i + 1].x, t);
+                if (at >= lo && at <= hi) result.Add(at);
+            }
+        return result;
+    }
 
     // Raeum-Sweep nach dem Bau (Janis, 26.12. 23:39: nichts
     // mitten im Weg): Gruppen direkt unter root, deren Mitte
@@ -235,28 +323,6 @@ public static class DungeonPaths
         Vector2 p = new Vector2(worldPos.x, worldPos.z);
         foreach (var s in Segments)
             if (NearSegment(p, s, extraMargin)) return true;
-        // Nord-Verbinder freihalten: Beim Bau einer Halle sind
-        // die Koordinaten lokal (0..57) – der Punkt wird in alle
-        // vier Hallen-Offsets übersetzt und gegen die Welt-
-        // Segmente geprüft. So steht keine Deko auf der Route,
-        // egal in welcher Halle sie gerade gebaut wird.
-        // Ost-Verbinder durchs Tor (47,27)-(57,30)-(70,27) und
-        // Nord-Reihe (+60 z): auch freihalten.
-        foreach (var s in EastConnectors)
-        {
-            if (NearSegment(p, s, extraMargin)) return true;
-            if (NearSegment(p + new Vector2(60f, 0f), s, extraMargin)) return true;
-            if (NearSegment(p + new Vector2(0f, 60f), s, extraMargin)) return true;
-            if (NearSegment(p + new Vector2(60f, 60f), s, extraMargin)) return true;
-            if (NearSegment(p - new Vector2(60f, 0f), s, extraMargin)) return true;
-        }
-        foreach (var s in NorthConnectors)
-        {
-            if (NearSegment(p, s, extraMargin)) return true;
-            if (NearSegment(p + new Vector2(60f, 0f), s, extraMargin)) return true;
-            if (NearSegment(p + new Vector2(0f, 60f), s, extraMargin)) return true;
-            if (NearSegment(p + new Vector2(60f, 60f), s, extraMargin)) return true;
-        }
         return false;
     }
 

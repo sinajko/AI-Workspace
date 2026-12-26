@@ -44,7 +44,7 @@ public static class DungeonWorld
     // wird danach um 60 m verschoben, wie alles andere auch).
     // Läuft NACH ArenaRooms/ReturnalBiome/Props, damit IsOnPath und
     // IsInRiver die fertigen Wege/Flüsse kennen.
-    public static void BuildHalfDeco(Transform parent, ArenaRooms.Room[] rooms, int seed, bool east)
+    public static void BuildHalfDeco(Transform parent, ArenaRooms.Room[] rooms, int seed, bool east, bool north = false)
     {
         if (parent == null) return;
         var rng = new System.Random(seed + 999);
@@ -52,10 +52,11 @@ public static class DungeonWorld
         root.transform.SetParent(parent, false);
         Transform t = root.transform;
 
-        MainRoadLamps(t, east, rng);
-        MainRoadEdgeStones(t, east, rng);
-        LanternStrings(t); // Lichterketten ueber der Hauptstrasse, alle Hallen
-        StrayStreet(t, east, rng); // Stray-Gassenstadt an der Avenue
+        MainRoadLamps(t, east, north, rng);
+        MainRoadEdgeStones(t, east, north, rng);
+        // Stray-Gasse + Lichterketten nur an Janis' Suedwest-
+        // Kurve (Zeichnung), nicht an der alten Achse.
+        if (!east && !north) { LanternStrings(t); StrayStreet(t, east, rng); }
         Riverbanks(t, rng);
 
         if (!east)
@@ -226,20 +227,25 @@ public static class DungeonWorld
     // Querachse des eingezeichneten Netzes (z=12) plus Ost-
     // Laengsachse zum Tor (47,27). Alte Avenue ist weg
     // (Janis, 26.12. 23:38).
-    static Vector3[] MainRoadPoints(bool east)
+    // Laternen-Linie je Halle: ein Stueck von Janis'
+    // Zeichnungs-Weg in dieser Halle (lokale Koordinaten).
+    static Vector3[] MainRoadPoints(bool east, bool north)
     {
-        return new[]
-        {
-            new Vector3(7f, 0f, 12f), new Vector3(47f, 0f, 12f),
-            new Vector3(47f, 0f, 27f),
-        };
+        if (!east && !north) // Suedwest-Kurve
+            return new[] { new Vector3(8f,0f,21f), new Vector3(24f,0f,27f), new Vector3(40f,0f,32f), new Vector3(52f,0f,35f) };
+        if (east && !north) // Suedost Bodenlinie + Vertikale
+            return new[] { new Vector3(8f,0f,6f), new Vector3(20f,0f,10f), new Vector3(30f,0f,12f), new Vector3(30f,0f,30f) };
+        if (!east && north) // Nordwest West-Aussenlinie
+            return new[] { new Vector3(5f,0f,12f), new Vector3(5f,0f,28f), new Vector3(6f,0f,42f), new Vector3(8f,0f,53f) };
+        // Nordost Vertikale x=89 Welt
+        return new[] { new Vector3(29f,0f,0f), new Vector3(29f,0f,20f), new Vector3(29f,0f,40f) };
     }
 
     // Laternen an der Hauptstraße: alle 11 m, Seite wechselt.
     // Blockiert eine Seite (Fluss, Ring-Weg, Turm), wird die andere
     // probiert, sonst fällt die Laterne weg. Nur emissiv – echte
     // Lichter gibt es an Markt/Lagerfeuer/Friedhof/Ruinen/Tor.
-    static void MainRoadLamps(Transform parent, bool east, System.Random rng)
+    static void MainRoadLamps(Transform parent, bool east, bool north, System.Random rng)
     {
         // Dichter + Trailer-Farben (20:10): alle 8 m statt 11 m,
         // West warm mit Pink/Cyan dazwischen wie in den Video-
@@ -253,7 +259,7 @@ public static class DungeonWorld
                       new Color(1f, 0.62f, 0.20f) };
         int side = 1;
         int i = 0;
-        foreach (var spot in WalkPolyline(MainRoadPoints(east), 5f, 8f))
+        foreach (var spot in WalkPolyline(MainRoadPoints(east, north), 5f, 8f))
         {
             Vector3 p = spot.point + spot.perp * (2.75f * side);
             if (!LampSpotFree(p)) p = spot.point - spot.perp * (2.75f * side);
@@ -280,7 +286,7 @@ public static class DungeonWorld
         {
             var root = new GameObject("WorldLanternString");
             root.transform.SetParent(parent, false);
-            root.transform.localPosition = new Vector3(x, 0f, 12f);
+            root.transform.localPosition = new Vector3(x, 0f, 27.5f);
             var sway = root.AddComponent<WindSway>();
             sway.amplitude = 0.7f;
             sway.phase = x * 0.8f;
@@ -344,7 +350,7 @@ public static class DungeonWorld
             foreach (float side in new[] { -1f, 1f })
             {
                 if ((idx + (side > 0 ? 1 : 0)) % 3 == 2) continue;
-                float z = 12f + side * 3.55f;
+                float z = 27.5f + side * 3.55f;
                 float h = 3.4f + (float)rng.NextDouble() * 1.8f;
                 Color c = neon[idx % neon.Length];
                 // Halterung zur Hausfront + Schildtafel quer.
@@ -373,7 +379,7 @@ public static class DungeonWorld
             for (int i = 0; i < seg; i++)
             {
                 float f0 = i / (float)seg, f1 = (i + 1) / (float)seg;
-                float z0 = 18.6f + f0 * 7.8f, z1 = 18.6f + f1 * 7.8f;
+                float z0 = 23.6f + f0 * 7.8f, z1 = 23.6f + f1 * 7.8f;
                 float y0 = topY - Mathf.Sin(f0 * Mathf.PI) * 0.8f;
                 float y1 = topY - Mathf.Sin(f1 * Mathf.PI) * 0.8f;
                 var wire = Part(parent, PrimitiveType.Cylinder,
@@ -387,7 +393,7 @@ public static class DungeonWorld
             }
             foreach (float f in new[] { 0.3f, 0.55f, 0.8f })
             {
-                float z = 18.6f + f * 7.8f;
+                float z = 23.6f + f * 7.8f;
                 float y = topY - Mathf.Sin(f * Mathf.PI) * 0.8f;
                 Part(parent, PrimitiveType.Cylinder, "StrayLanternDrop",
                     new Vector3(x, y - 0.22f, z),
@@ -405,7 +411,7 @@ public static class DungeonWorld
         {
             foreach (float side in new[] { -1f, 1f })
             {
-                float z = 12f + side * 3.9f;
+                float z = 27.5f + side * 3.9f;
                 Part(parent, PrimitiveType.Cube, "StrayAcUnit",
                     new Vector3(x + 1.2f, 2.6f, z),
                     new Vector3(0.9f, 0.7f, 0.35f),
@@ -421,7 +427,7 @@ public static class DungeonWorld
                 poster.transform.localRotation = Quaternion.Euler(
                     0f, 0f, (float)rng.NextDouble() * 8f - 4f);
                 Vector3 edge = new Vector3(x + 2f, 0f,
-                                           12f + side * 3.05f);
+                                           27.5f + side * 3.05f);
                 if (!LampSpotFree(edge)) continue;
                 int kind = (int)(x + (side > 0 ? 1 : 0)) % 3;
                 if (kind == 0)
@@ -468,7 +474,7 @@ public static class DungeonWorld
         {
             foreach (float side in new[] { -1f, 1f })
             {
-                Vector3 mp = new Vector3(mx, 0f, 12f + side * 3.3f);
+                Vector3 mp = new Vector3(mx, 0f, 27.5f + side * 3.3f);
                 if (!LampSpotFree(mp)) continue;
                 for (int i = 0; i < 4; i++)
                 {
@@ -504,11 +510,11 @@ public static class DungeonWorld
     // Kleine Randsteine an der Hauptstraße (Wegführung): alle
     // 3,5 m, Seite wechselt. West schlichte Steine mit seltenem
     // Bernstein-Glitzer, Ost Runensteine mit Cyan-Glühen.
-    static void MainRoadEdgeStones(Transform parent, bool east, System.Random rng)
+    static void MainRoadEdgeStones(Transform parent, bool east, bool north, System.Random rng)
     {
         int side = 1;
         int i = 0;
-        foreach (var spot in WalkPolyline(MainRoadPoints(east), 2f, 3.5f))
+        foreach (var spot in WalkPolyline(MainRoadPoints(east, north), 2f, 3.5f))
         {
             Vector3 p = spot.point + spot.perp * (2.35f * side);
             side = -side;

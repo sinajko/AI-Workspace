@@ -47,59 +47,32 @@ public static class ArenaRooms
         bool openEast = false, bool openWest = false,
         bool openNorth = false, bool openSouth = false)
     {
-        // Outer walls. Wände auf Wunsch mit Durchgangs-Öffnung
-        // (zwei Wandstücke statt einem), damit die Nachbar-Halle
-        // nahtlos anschliesst (Ost/West und seit der doppelt so
-        // großen Map auch Nord/Süd).
-        if (openSouth)
-        {
-            Wall(parent, new Vector3((minX - WallThick + PassageMinX) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
-                new Vector3(PassageMinX - (minX - WallThick), WallHeight, WallThick));
-            Wall(parent, new Vector3((PassageMaxX + maxX + WallThick) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
-                new Vector3((maxX + WallThick) - PassageMaxX, WallHeight, WallThick));
-        }
-        else
-            Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
-                new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
+        // Outer walls, mit Oeffnungen an den Toren UND wo
+        // Janis' Zeichnungs-Wege die Hallen-Naht kreuzen
+        // (26.12. 23:45). Hallen-Offset aus den open-Flags:
+        // openWest = Ost-Halle, openSouth = Nord-Halle.
+        float offX = openWest ? 60f : 0f;
+        float offZ = openSouth ? 60f : 0f;
+        // Suedwand (z=minZ): Tor x 24..36 lokal, wenn offen.
+        WallRun(parent, true, minZ - WallThick * 0.5f, minX - WallThick, maxX + WallThick,
+            openSouth ? Gaps(offX, offZ, false, PassageMinX, PassageMaxX) : null);
+        // Nordwand (z=maxZ).
+        WallRun(parent, true, maxZ + WallThick * 0.5f, minX - WallThick, maxX + WallThick,
+            openNorth ? Gaps(offX, offZ, false, PassageMinX, PassageMaxX) : null);
         if (openNorth)
-        {
-            Wall(parent, new Vector3((minX - WallThick + PassageMinX) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
-                new Vector3(PassageMinX - (minX - WallThick), WallHeight, WallThick));
-            Wall(parent, new Vector3((PassageMaxX + maxX + WallThick) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
-                new Vector3((maxX + WallThick) - PassageMaxX, WallHeight, WallThick));
-            // Warmes Licht im Nord-Durchgang, wie am Ost-Tor.
             DungeonLights.AddFlickerLight(parent,
                 new Vector3((PassageMinX + PassageMaxX) * 0.5f, 2.2f, maxZ),
                 new Color(1f, 0.55f, 0.15f), 11f, 3.2f);
-        }
-        else
-            Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
-                new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
-        if (openWest)
-        {
-            Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (minZ - WallThick + PassageMinZ) * 0.5f),
-                new Vector3(WallThick, WallHeight, PassageMinZ - (minZ - WallThick)));
-            Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (PassageMaxZ + maxZ + WallThick) * 0.5f),
-                new Vector3(WallThick, WallHeight, (maxZ + WallThick) - PassageMaxZ));
-        }
-        else
-            Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
-                new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
+        // Westwand (x=minX): Tor z 24..36 lokal, wenn offen.
+        WallRun(parent, false, minX - WallThick * 0.5f, minZ - WallThick, maxZ + WallThick,
+            openWest ? Gaps(offX, offZ, true, PassageMinZ, PassageMaxZ) : null);
+        // Ostwand (x=maxX).
+        WallRun(parent, false, maxX + WallThick * 0.5f, minZ - WallThick, maxZ + WallThick,
+            openEast ? Gaps(offX, offZ, true, PassageMinZ, PassageMaxZ) : null);
         if (openEast)
-        {
-            Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ - WallThick + PassageMinZ) * 0.5f),
-                new Vector3(WallThick, WallHeight, PassageMinZ - (minZ - WallThick)));
-            Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (PassageMaxZ + maxZ + WallThick) * 0.5f),
-                new Vector3(WallThick, WallHeight, (maxZ + WallThick) - PassageMaxZ));
-            // Warmes Licht im Durchgang, damit man die Öffnung
-            // von weitem sieht.
             DungeonLights.AddFlickerLight(parent,
                 new Vector3(maxX, 2.2f, (PassageMinZ + PassageMaxZ) * 0.5f),
-                new Color(1f, 0.55f, 0.15f), 11f, 3.2f); // Licht-Pass 26.12.: 1,8 -> 3,2
-        }
-        else
-            Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
-                new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
+                new Color(1f, 0.55f, 0.15f), 11f, 3.2f);
 
         // Keine Trennwände mehr (Janis, 26.12.): Nur noch die vier
         // Außenwände stehen – das Level ist eine große offene Halle
@@ -178,7 +151,7 @@ public static class ArenaRooms
             doorW1a, doorW1b, doorW2a, doorW2b,
             doorE1a, doorE1b, doorE2a, doorE2b,
             doorS1a, doorS1b, doorS2a, doorS2b,
-            minX, minZ, maxX, maxZ, openEast, openWest, openNorth);
+            minX, minZ, maxX, maxZ, openEast, openWest, openNorth, openSouth);
         return rooms;
     }
 
@@ -187,64 +160,71 @@ public static class ArenaRooms
         return new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
     }
 
-    // Wege: NUR Janis' eingezeichnetes Netz (26.12. 23:05
-    // Zeichnung, 23:38: "mach die alten wege weg und lass
-    // nurnoch die von mir eingezeichneten"). Alter Ring, alte
-    // Hauptstrassen-Avenue (z=22,5), Markt-Abzweig und alte
-    // Abzweige (Safe Room/Level-2-Bogen) sind entfernt.
-    // Netz je Halle: Sued-/Nord-Querachse, Laengsachsen,
-    // Mittelachse durchgehend (Safe Room/Questgeber an der
-    // Mittelachse), Diagonalen, D-Schleife Osten. Anschluesse:
-    // Ost-Tor ueber Laengsachse x=47 (Verbinder 47,27 -> 70,27
-    // auf die Ost-Laengsachse), Nord-Tor ueber Nord-Querachse
-    // (27,42, NorthConnectors), Spawn-Abzweig nur in der
-    // Suedwest-Halle (openEast + openNorth) von (1,1) ans Netz.
-    // Fluss-Kreuzungen bekommen Bruecken (FindCrossings sieht
-    // die Segmente, weil sie vor ReturnalBiome.Water stehen).
+    // Wege: EXAKT Janis' Zeichnung (26.12. 23:45), als
+    // Welt-Polylinien in DungeonPaths.DrawingLines, je
+    // Halle geclippt. Keine Achsen, keine Verbinder.
     static void BuildPaths(Transform parent, Room[] rooms,
         float divX1, float divX2, float divZ,
         float doorW1a, float doorW1b, float doorW2a, float doorW2b,
         float doorE1a, float doorE1b, float doorE2a, float doorE2b,
         float doorS1a, float doorS1b, float doorS2a, float doorS2b,
         float minX, float minZ, float maxX, float maxZ,
-        bool openEast, bool openWest, bool openNorth)
+        bool openEast, bool openWest, bool openNorth, bool openSouth)
     {
         if (rooms == null || rooms.Length < 6) return;
-        var segs = new System.Collections.Generic.List<DungeonPaths.Segment>();
-        var net = new[]
-        {
-            // Querachsen Sued/Nord (Bruecken ueber beide Fluesse).
-            new[] { new Vector3(7f, 0f, 12f), new Vector3(47f, 0f, 12f) },
-            new[] { new Vector3(7f, 0f, 42f), new Vector3(47f, 0f, 42f) },
-            // Laengsachsen West/Mitte-West/Ost.
-            new[] { new Vector3(10f, 0f, 12f), new Vector3(10f, 0f, 42f) },
-            new[] { new Vector3(17f, 0f, 12f), new Vector3(17f, 0f, 42f) },
-            new[] { new Vector3(47f, 0f, 12f), new Vector3(47f, 0f, 42f) },
-            // Mittelachse durchgehend Sued->Nord (Safe Room/
-            // Questgeber liegen daneben bei 24..27, 30..31).
-            new[] { new Vector3(27f, 0f, 12f), new Vector3(27f, 0f, 42f) },
-            // Diagonalen wie in der Zeichnung (Bloecke teilen).
-            new[] { new Vector3(10f, 0f, 42f), new Vector3(17f, 0f, 27f) },
-            new[] { new Vector3(17f, 0f, 12f), new Vector3(27f, 0f, 22.5f) },
-            new[] { new Vector3(37f, 0f, 42f), new Vector3(47f, 0f, 32f) },
-            // D-Schleife Osten (Zeichnung): Bogen oestlich der
-            // Mittelachse, Bruecke ueber den Ostfluss.
-            new[] { new Vector3(44f, 0f, 27f), new Vector3(48f, 0f, 32f) },
-            new[] { new Vector3(48f, 0f, 32f), new Vector3(48f, 0f, 38f) },
-            new[] { new Vector3(48f, 0f, 38f), new Vector3(44f, 0f, 42f) },
-        };
-        foreach (var n in net)
-            segs.Add(new DungeonPaths.Segment(n[0], n[1]));
-        // Spawn-Abzweig nur Suedwest: vom Spawn (0,0)/Auto
-        // (5,2/1,8) an die Sued-Querachse (Zeichnung: Linien
-        // laufen in die Ecke). Breiter, damit das Auto drauf
-        // aufs Netz kommt.
-        if (openEast && openNorth)
-            segs.Add(new DungeonPaths.Segment(
-                new Vector3(1f, 0f, 1f), new Vector3(7f, 0f, 12f),
-                DungeonPaths.MainRoadWidth));
+        float offX = openWest ? 60f : 0f;
+        float offZ = openSouth ? 60f : 0f;
         DungeonPaths.EastHallPaths = openWest;
-        DungeonPaths.BuildSegmentList(parent, segs);
+        DungeonPaths.BuildDrawingPathsForHall(parent, offX, offZ);
+    }
+
+    // Oeffnungen in einer Naht-Wand: Tor (gateMin..gateMax
+    // lokal) plus jede Zeichnungs-Kreuzung dieser Naht in
+    // dieser Hallen-Haelfte, je +-3,2 m, lokal umgerechnet.
+    static System.Collections.Generic.List<float[]> Gaps(
+        float offX, float offZ, bool seamX, float gateMin, float gateMax)
+    {
+        var gaps = new System.Collections.Generic.List<float[]>();
+        gaps.Add(new[] { gateMin, gateMax });
+        float lo = seamX ? offZ - 3f : offX - 3f;
+        float hi = seamX ? offZ + 57f : offX + 57f;
+        foreach (float at in DungeonPaths.DrawingSeamCrossings(seamX, lo, hi))
+        {
+            float local = at - (seamX ? offZ : offX);
+            gaps.Add(new[] { local - 3.2f, local + 3.2f });
+        }
+        return gaps;
+    }
+
+    // Wandlauf mit Oeffnungen: horizontal=true Wand entlang
+    // x bei festem z, sonst entlang z bei festem x.
+    static void WallRun(Transform parent, bool horizontal, float fixedCoord,
+        float from, float to, System.Collections.Generic.List<float[]> gaps)
+    {
+        var cuts = new System.Collections.Generic.List<float[]>();
+        if (gaps != null)
+            foreach (var g in gaps)
+                cuts.Add(new[] { Mathf.Max(from, g[0]), Mathf.Min(to, g[1]) });
+        cuts.Sort((a, b) => a[0].CompareTo(b[0]));
+        float cur = from;
+        foreach (var c in cuts)
+        {
+            if (c[0] > cur) WallPiece(parent, horizontal, fixedCoord, cur, c[0]);
+            cur = Mathf.Max(cur, c[1]);
+        }
+        if (cur < to) WallPiece(parent, horizontal, fixedCoord, cur, to);
+    }
+
+    static void WallPiece(Transform parent, bool horizontal, float fixedCoord, float a, float b)
+    {
+        if (b - a < 0.05f) return;
+        float mid = (a + b) * 0.5f, len = b - a;
+        if (horizontal)
+            Wall(parent, new Vector3(mid, WallHeight * 0.5f, fixedCoord),
+                new Vector3(len, WallHeight, WallThick));
+        else
+            Wall(parent, new Vector3(fixedCoord, WallHeight * 0.5f, mid),
+                new Vector3(WallThick, WallHeight, len));
     }
 
     // Glowing orange torch ember beside a door (Diablo vibe). With

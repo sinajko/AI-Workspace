@@ -666,23 +666,8 @@ public class FloorController : MonoBehaviour
             // in Hauptweg-Breite, Nord-Verbinder als geprüfte
             // Route (DungeonPaths.NorthConnectors). Dazu die
             // Tor-Plätze (Säulen, Banner, Wegweiser).
-            DungeonPaths.AddSegment(contentRoot, ConnectorA, ConnectorMid, DungeonPaths.MainRoadWidth);
-            DungeonPaths.AddSegment(contentRoot, ConnectorMid, ConnectorB, DungeonPaths.MainRoadWidth);
-            DungeonPaths.AddSegment(contentRoot,
-                ConnectorA + new Vector3(0f, 0f, HalfWidth),
-                ConnectorMid + new Vector3(0f, 0f, HalfWidth), DungeonPaths.MainRoadWidth);
-            DungeonPaths.AddSegment(contentRoot,
-                ConnectorMid + new Vector3(0f, 0f, HalfWidth),
-                ConnectorB + new Vector3(0f, 0f, HalfWidth), DungeonPaths.MainRoadWidth);
-            foreach (var seg in DungeonPaths.NorthConnectors)
-                DungeonPaths.AddSegment(contentRoot, seg.a, seg.b, seg.width);
-            DungeonWorld.BuildPassagePlaza(contentRoot);
-            DungeonWorld.BuildPassagePlaza(contentRoot, HalfWidth);
-            DungeonWorld.BuildNorthGatePlaza(contentRoot, 30f);
-            DungeonWorld.BuildNorthGatePlaza(contentRoot, 30f + HalfWidth);
             // Laternen-Spur zu den Nord-Toren, damit man die
             // neuen Nord-Hallen findet (Janis, 26.12. 20:01).
-            DungeonWorld.BuildNorthTrail(contentRoot);
         }
         else
         {
@@ -863,7 +848,7 @@ public class FloorController : MonoBehaviour
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer) – Code-Deko läuft
         // auch im Player-Build, Pack-Teile nur im Editor.
-        DungeonWorld.BuildHalfDeco(parent, rooms, seed, east);
+        DungeonWorld.BuildHalfDeco(parent, rooms, seed, east, openSouth);
         // Nichts mitten im Weg (Janis, 26.12. 23:39).
         DungeonPaths.ClearPaths(parent);
         return rooms;

@@ -352,3 +352,5 @@ Janis: „wieso kann ich nicht alle ebenen sehen auch die die hinter dem tor sin
 Janis: „glow bush sieht auch immernoch kacke aus" + „und das terrain ist auch immernoch gleich eben ."
 
 - [ ] Play → START: (1) Büsche echte dunkle Büsche mit kleinen Beeren-Punkten statt Leucht-Klumpen? (2) Hügel an Rändern/Ecken, begehbarer Hügel mit Rampe pro Halle (hochlaufen/fahren)? (3) Boden wirkt durch Schattierung hügelig, Wege/Tore/Flüsse eben und frei? FPS/Konsole ok?
+
+- Wege EXAKT nach Janis' Zeichnung (26.12. 23:45): rote Linien aus wege.png vermessen (Map-Ecken SW/SE/NW/NE, affine Bild->Welt-Umrechnung, Overlay-Check), als Welt-Polylinien in DungeonPaths.DrawingLines, je Halle geclippt gebaut. Regelmaessiges Netz, Verbinder, Tor-Plaetze und Laternen-Spur entfernt; Wand-Oeffnungen an Naht-Kreuzungen seiner Linien; Laternen/Stray/Haeuserzeile an seine Linien gehaengt. Bogen oben war ausserhalb der Map gezeichnet, auf Nordrand z=114 geklemmt. Abweichung ca. 1-2 m (Handzeichnung + Perspektive). Play/Editor-Test offen.
