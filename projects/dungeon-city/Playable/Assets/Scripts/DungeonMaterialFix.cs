@@ -77,7 +77,10 @@ public static class DungeonMaterialFix
             }
             if (changed) renderer.sharedMaterials = mats;
         }
-        if (fixedSlots > 0)
+        // Nur grosse Laeufe loggen (Janis, 27.12. 00:16): pro
+        // platziertem Prop eine Log-Zeile mit Stacktrace hat den
+        // Levelbau spuerbar gebremst (tausende Zeilen im Log).
+        if (fixedSlots >= 20)
             Debug.Log("Dungeon City: " + fixedSlots +
                       " pinke Material-Slots automatisch auf URP umgestellt (kein manuelles Upgrade nötig).");
         return fixedSlots;

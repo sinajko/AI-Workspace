@@ -1,3 +1,10 @@
+## Dungeon City – NOTFALL "alles weg" gefixt (27.12.2026, 00:16 Uhr)
+- Janis: "was hast du getan? es ist alles weg". Editor.log: Unity-Neustart 00:15, Compile ok, Play lief, Szenen-Level zur Laufzeit entfernt, Neubau kam nur bis Halle 1 (PlaceJanisAssets4), dann kein Fortschritt mehr im Log (letzte Zeile 00:16:46). Gespeicherte Szene NICHT leer: SampleScene.unity 190 MB, 5 Wurzeln sichtbar, Janis_Level unberuehrt.
+- Ursache: Raeum-Sweep rekursiv (23:59) rief pro Knoten GetComponentsInChildren auf = quadratisch bei zehntausenden Objekten, Bau fror in Halle 1 ein; Szenen-Level war schon weg, Neubau nie fertig. Dazu tausende MaterialFix-Log-Zeilen mit Stacktrace.
+- Fix: (1) ClearPaths linear: eine Traversierung, Bounds bottom-up gecacht, Kandidaten top-down, 3 Paesse mit Cache. (2) Szenen-Level bleibt waehrend Neubau stehen, wird erst vor Pfadfinder/Wellen entfernt - friert ein Schritt ein, ist die Welt nicht leer. (3) MaterialFix loggt nur noch grosse Laeufe (>=20 Slots). (4) Bau-Logs: Start, "Halle fertig" je Halle, "Level fertig gebaut".
+- Nur statische Checks, kein Unity-Lauf. Test: Play -> START GAME, Ladebalken durch, Console Halle fertig x4 + Level fertig, Welt da, Wege frei, keine Fehler.
+- Wichtig fuer Janis: Play stoppen stellt die gespeicherte Szene immer wieder her, nichts war geloescht.
+
 ## Dungeon City – Compiler-Fehler gefixt (27.12.2026, 00:14 Uhr)
 - Janis: „compi fehler". Editor.log: DungeonAssetProps.cs(1359) CS0103 'vine' + WavesFloors.cs(1292) CS0103 'BuildFloor'.
 - Fix: Ranken-Farbe direkt als Color; NextFloor startet BuildFloorRoutine-Coroutine. Alle Scripts gegreppt, keine weiteren Stellen.

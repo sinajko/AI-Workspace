@@ -261,66 +261,70 @@ public static class DungeonPaths
     // hoehe, y wird um die Hoehendifferenz korrigiert).
     // Beim Hallenbau (vor Apply) bleibt y unveraendert,
     // sonst wuerde Apply doppelt heben.
+    // NOTFALL-FIX (Janis, 27.12. 00:16: "es ist alles weg"):
+    // Die rekursive Version rief pro Knoten
+    // GetComponentsInChildren auf (quadratisch bei zehntausenden
+    // Objekten) und fror den Levelbau in Halle 1 ein - Szenen-
+    // Level war schon entfernt, Neubau kam nie an. Jetzt linear:
+    // eine Traversierung, Bounds bottom-up gecacht, Kandidaten
+    // top-down, drei Paesse nur noch mit gecachten Werten.
+    struct SweepCandidate
+    {
+        public Transform t;
+        public Vector3 center;
+        public float radius;
+    }
+
     public static int ClearPaths(Transform root, bool reground = false)
     {
         if (root == null || Segments.Count == 0) return 0;
         int moved = 0;
-        // Rekursiv (Janis, 26.12. 23:59: Wege nicht frei):
-        // Vorher nur direkte Kinder von root - Props in
-        // Gruppen/Hallen-Roots blieben stehen. Jetzt jede
-        // platzierte Gruppe (Bounds <= 7 m) unter root,
-        // ausser Keep-Strukturen und deren Kinder.
-        var children = new System.Collections.Generic.List<Transform>();
-        CollectSweepCandidates(root, children);
+        var candidates = CollectSweepCandidates(root);
         // Drei Durchlaeufe: Geschobenes darf nicht auf dem
         // naechsten Wegstueck landen (Kurven/Kreuzungen der
         // Zeichnungs-Wege).
         for (int pass = 0; pass < 3; pass++)
-        foreach (var c in children)
+        for (int i = 0; i < candidates.Count; i++)
         {
-            bool keep = false;
-            foreach (var k in SweepKeep)
-                if (c.name.StartsWith(k)) { keep = true; break; }
-            if (keep) continue;
-            var rends = c.GetComponentsInChildren<Renderer>();
-            if (rends.Length == 0) continue;
-            Bounds b = rends[0].bounds;
-            foreach (var r in rends) b.Encapsulate(r.bounds);
-            if (b.size.x > 7f || b.size.z > 7f) continue; // Gruppen/Haeuser
-            Vector3 center = b.center;
+            var c = candidates[i];
+            if (c.t == null) continue;
+            Vector3 center = c.center;
             // Naechstes Segment + Abstand zur Wegkante.
             float bestDist = float.MaxValue; Vector3 bestPoint = center; float bestHalf = 1.2f;
             foreach (var seg in Segments)
             {
                 Vector2 a = new Vector2(seg.a.x, seg.a.z);
                 Vector2 bb = new Vector2(seg.b.x, seg.b.z);
-                Vector2 p = new Vector2(center.x, center.z);
+                Vector2 pp = new Vector2(center.x, center.z);
                 Vector2 ab = bb - a;
                 float t = ab.sqrMagnitude > 0.0001f
-                    ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                    ? Mathf.Clamp01(Vector2.Dot(pp - a, ab) / ab.sqrMagnitude) : 0f;
                 Vector2 q = a + ab * t;
-                float d = Vector2.Distance(p, q);
+                float d = Vector2.Distance(pp, q);
                 if (d < bestDist)
                 {
                     bestDist = d; bestHalf = seg.width * 0.5f;
                     bestPoint = new Vector3(q.x, center.y, q.y);
                 }
             }
-            float radius = Mathf.Max(b.extents.x, b.extents.z);
+            float radius = c.radius;
             if (bestDist >= bestHalf + radius + 1.2f) continue;
             Vector3 away = center - bestPoint; away.y = 0f;
             if (away.sqrMagnitude < 0.001f) away = Vector3.right;
             away.Normalize();
             float push = bestHalf + radius + 1.6f - bestDist;
-            Vector3 before = c.position;
-            c.position += away * push;
+            Vector3 before = c.t.position;
+            c.t.position += away * push;
+            c.center += away * push;
             if (reground)
             {
-                Vector3 after = c.position;
+                Vector3 after = c.t.position;
                 float dy = DungeonHeight.HeightAtWorld(after.x, after.z)
                          - DungeonHeight.HeightAtWorld(before.x, before.z);
-                c.position = after + Vector3.up * dy;
+                c.t.position = after + Vector3.up * dy;
+                c.center += Vector3.up * dy;
             }
+            candidates[i] = c;
             if (pass == 0) moved++;
         }
         if (moved > 0)
@@ -328,29 +332,80 @@ public static class DungeonPaths
         return moved;
     }
 
-    static void CollectSweepCandidates(Transform node,
-        System.Collections.Generic.List<Transform> into)
+    static bool IsSweepKeep(Transform t)
     {
-        foreach (Transform c in node)
+        foreach (var k in SweepKeep)
+            if (t.name.StartsWith(k)) return true;
+        return false;
+    }
+
+    // Linear statt quadratisch: alle Transforms einmal holen,
+    // Keep-Teilbaeume markieren, Renderer-Bounds von unten nach
+    // oben zusammenfuehren, dann die hoechsten Gruppen <= 7 m
+    // als Kandidaten nehmen (Kinder gehoeren zur Gruppe).
+    static System.Collections.Generic.List<SweepCandidate>
+        CollectSweepCandidates(Transform root)
+    {
+        var result = new System.Collections.Generic.List<SweepCandidate>();
+        Transform[] all = root.GetComponentsInChildren<Transform>(true);
+        var keepTree = new System.Collections.Generic.HashSet<Transform>();
+        foreach (var t in all)
         {
-            if (c == null) continue;
-            bool keep = false;
-            foreach (var k in SweepKeep)
-                if (c.name.StartsWith(k)) { keep = true; break; }
-            if (keep) continue;
-            var rends = c.GetComponentsInChildren<Renderer>();
-            if (rends.Length > 0)
-            {
-                Bounds b = rends[0].bounds;
-                foreach (var r in rends) b.Encapsulate(r.bounds);
-                if (b.size.x <= 7f && b.size.z <= 7f)
-                {
-                    into.Add(c);
-                    continue; // Kinder gehoeren zur Gruppe
-                }
-            }
-            CollectSweepCandidates(c, into);
+            if (t == root) continue;
+            if (IsSweepKeep(t) || (t.parent != null && keepTree.Contains(t.parent)))
+                keepTree.Add(t);
         }
+        var bounds = new System.Collections.Generic.Dictionary<Transform, Bounds>();
+        for (int i = all.Length - 1; i >= 0; i--)
+        {
+            Transform t = all[i];
+            Bounds b;
+            bool has = bounds.TryGetValue(t, out b);
+            var rend = t.GetComponent<Renderer>();
+            if (rend != null)
+            {
+                if (has) b.Encapsulate(rend.bounds);
+                else { b = rend.bounds; has = true; }
+            }
+            if (!has) continue;
+            bounds[t] = b;
+            Transform parent = t.parent;
+            if (parent != null && parent != root.parent)
+            {
+                Bounds pb;
+                if (bounds.TryGetValue(parent, out pb))
+                {
+                    pb.Encapsulate(b);
+                    bounds[parent] = pb;
+                }
+                else bounds[parent] = b;
+            }
+        }
+        // Top-down: hoechste Gruppe <= 7 m ist Kandidat.
+        var stack = new System.Collections.Generic.Stack<Transform>();
+        for (int i = root.childCount - 1; i >= 0; i--)
+            stack.Push(root.GetChild(i));
+        while (stack.Count > 0)
+        {
+            Transform t = stack.Pop();
+            if (t == null || keepTree.Contains(t) ||
+                !t.gameObject.activeInHierarchy) continue;
+            Bounds b;
+            if (bounds.TryGetValue(t, out b) &&
+                b.size.x <= 7f && b.size.z <= 7f)
+            {
+                result.Add(new SweepCandidate
+                {
+                    t = t,
+                    center = b.center,
+                    radius = Mathf.Max(b.extents.x, b.extents.z)
+                });
+                continue; // Kinder gehoeren zur Gruppe
+            }
+            for (int i = t.childCount - 1; i >= 0; i--)
+                stack.Push(t.GetChild(i));
+        }
+        return result;
     }
 
     static bool NearSegment(Vector2 p, Segment s, float extraMargin)

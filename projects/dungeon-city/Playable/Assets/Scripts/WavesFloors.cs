@@ -601,9 +601,15 @@ public class FloorController : MonoBehaviour
         // immer den aktuellen Stand zeigt. Die gespeicherte
         // Szene ändert sich dadurch nicht, und „Janis_Level"
         // bleibt immer stehen.
+        // NOTFALL-FIX (Janis, 27.12. 00:16: "es ist alles weg"):
+        // Szenen-Level bleibt waehrend des Neubaus stehen und
+        // wird erst entfernt, wenn der frische Bau fertig ist
+        // (vor Pfadfinder/Wellen unten). Friert ein Bauschritt
+        // ein oder bricht ab, ist die Welt nicht leer. Die
+        // gespeicherte Szene aendert sich nie, Janis_Level nie.
         if (AlwaysFreshBuild)
         {
-            RemoveSceneLevelRoots();
+            Debug.Log("Dungeon City: Levelbau startet, Szenen-Level bleibt bis zum fertigen Neubau stehen.");
         }
         else
         {
@@ -770,6 +776,11 @@ public class FloorController : MonoBehaviour
         if (northWestRoot != null) DungeonPaths.ClearPaths(northWestRoot, true);
         if (northEastRoot != null) DungeonPaths.ClearPaths(northEastRoot, true);
 
+        // Frischer Bau steht: jetzt erst das alte Szenen-Level
+        // zur Laufzeit entfernen, damit Pfadfinder/Wellen nur
+        // den neuen Stand sehen (Janis_Level bleibt immer).
+        if (AlwaysFreshBuild) RemoveSceneLevelRoots();
+
         float mapWidth = generator.width * generator.tileSize * (OneBigLevel ? 2f : 1f);
         float mapHeight = generator.height * generator.tileSize * (OneBigLevel ? 2f : 1f);
         Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
@@ -812,6 +823,7 @@ public class FloorController : MonoBehaviour
         DungeonLoading.Set(1f, "Bereit!");
         yield return null;
         DungeonLoading.Hide();
+        Debug.Log("Dungeon City: Level fertig gebaut, Spiel laeuft.");
 
         if (OneBigLevel)
         {
@@ -928,6 +940,7 @@ public class FloorController : MonoBehaviour
         // Nichts mitten im Weg (Janis, 26.12. 23:39).
         DungeonPaths.ClearPaths(parent);
         DungeonLoading.Set(p1, label + " fertig");
+        Debug.Log("Dungeon City: Halle fertig: " + label);
         done?.Invoke(rooms);
     }
 
