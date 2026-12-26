@@ -144,3 +144,9 @@ Janis: „Du könntest jetzt auch weiter an den Videos arbeiten, ne?" – Voiceo
 - [ ] Janis hört/schaut den Entwurf (`your_files/faktensog-bhopal/bhopal-video-entwurf.mp4`, 8:50 Min.): Stimme ok? Tempo ok? Bilder ok?
 - [ ] Optional: Untertitel einbrennen, dezente Hintergrundmusik (lizenzfrei), Feinschnitt.
 - [ ] Upload erst nach Janis' ausdrücklichem Ja. Vorher nichts hochladen.
+
+## Nächster Schritt – Häuser wie echte Häuser + kaputte/umgekippte Gebäude prüfen (26.12.2026)
+
+Janis (26.12.2026, 16:19 Uhr): „Können wir auch so machen, dass die Häuser aussehen wie richtige Häuser. Und dass es auch so kaputte Gebäude gibt, die auch umgekippt sind oder die halt aussehen wie echte Gebäude." Details in STATUS.md „Dungeon City – Häuser wie echte Häuser + kaputte/umgekippte Gebäude (26.12.2026)".
+
+- [ ] Einfach Play drücken: (1) West-Halle: Häuser wie echte Häuser – Satteldach, Tür mit Vordach + Laterne, warm leuchtende Fenster mit Rahmen/Läden, Schornstein, Fundament? Süd-Haus + kleine Süd-Häuser bewohnt wirkend? (2) Ost-Halle: kaputte Gebäude – eingestürzte Front, halbes Dach, dunkle/vernagelte Fenster, Trümmer, Ranken/Leuchtpilze, ein paar Türme abgebrochen/schief? (3) Umgekipptes Gebäude an der Südkante der Ost-Halle (x=36) liegt auf der Front, Dach zur Halle, nichts schwebt/versinkt? (4) Ost-Haus am End-Platz zeigt jetzt mit Tür/Fenstern zur Halle statt in die Wand? (5) Nichts blockiert Hauptweg/Brücken/Tor/Spawn/Quest, Gegner laufen um Häuser drumherum, FPS ok, keine Console-Fehler?

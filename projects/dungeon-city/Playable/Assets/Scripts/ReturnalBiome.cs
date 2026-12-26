@@ -262,11 +262,17 @@ public static class ReturnalBiome
         // Drehung, sonst ragt eine Ecke durch die Außenwand oder
         // auf den Weg). IsPlotFree prüft Wege, Fluss, Türme,
         // Sonderstellen und schon vergebene Plätze.
-        TryPlaceHouse(parent, new Vector3(27f, 0f, 5f), 0f, rng);
+        // Häuser wie echte Häuser (Janis, 26.12.): West-Halle =
+        // bewohnte Häuser (Satteldach, Tür, warm leuchtende
+        // Fenster, Schornstein, Laterne), Ost-Halle = kaputte
+        // Gebäude (eingestürzt, schief, Trümmer, Bewuchs).
+        TryPlaceHouse(parent, new Vector3(27f, 0f, 5f), 0f, rng, EastHall);
         // Ost-Haus nur, wenn hier kein Durchgang zur Ost-Halle ist
-        // (eine große Ebene – siehe SkipEastHouse oben).
+        // (eine große Ebene – siehe SkipEastHouse oben). Front
+        // zeigt in die Halle (-90°: Tür/Fenster nach Westen zum
+        // End-Platz, vorher zeigte die Tür in die Ostwand).
         if (!SkipEastHouse)
-            TryPlaceHouse(parent, new Vector3(54f, 0f, 26f), 90f, rng);
+            TryPlaceHouse(parent, new Vector3(54f, 0f, 26f), -90f, rng, EastHall);
 
         // Spielplatz: raus aus dem Level. Er stand auf Raummitte 2
         // – genau auf dem Wegpunkt des Steinweg-Rings – und an den
@@ -301,17 +307,35 @@ public static class ReturnalBiome
             : new[] { new Color(1f, 0.6f, 0.1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.75f, 0.25f), new Color(0.6f, 1f, 0.3f) };
         // Full skyline ring around the edges: smaller high-rises (8-11 m)
         // on the north, east and west sides.
+        // Kaputte Gebäude in der Ost-Halle (Janis, 26.12.): ein
+        // paar Türme sind eingestürzt/schief, Fenster dunkel,
+        // Trümmer am Fuß. West bleibt die bewohnte Stadt.
         for (int i = 0; i < 6; i++)
-            Tower(parent, new Vector3(6f + i * 9f, 0f, 51f), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)]);
+            Tower(parent, new Vector3(6f + i * 9f, 0f, 51f), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)],
+                east && (i == 1 || i == 4));
         foreach (float z in new float[] { 8f, 17f, 36f, 45f })
         {
-            Tower(parent, new Vector3(51f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)]);
-            Tower(parent, new Vector3(6f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)]);
+            Tower(parent, new Vector3(51f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)],
+                east && z == 36f);
+            Tower(parent, new Vector3(6f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)],
+                east && z == 17f);
         }
-        // South edge: low blocks only. The camera looks from the south, so
-        // tall towers there would hide the player.
+        // South edge: low houses only. The camera looks from the
+        // south, so tall towers there would hide the player. Die
+        // Süd-Blöcke sind jetzt echte kleine Häuser (Satteldach,
+        // Tür, warme Fenster – Janis, 26.12.: „Häuser wie
+        // richtige Häuser"), Front zur Halle (+z, keine Zufalls-
+        // Drehung mehr). Ost-Halle: kaputt, bei x=36 liegt ein
+        // Gebäude richtig umgekippt auf der Seite. West-Halle:
+        // bewohnt, nur x=45 ist eine Ruine (vereinzelt kaputt).
         foreach (float x in new float[] { 9f, 18f, 36f, 45f })
-            MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng);
+        {
+            if (east && x == 36f)
+                ToppledHouse(parent, new Vector3(x, 0f, 2f), rng);
+            else
+                MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng,
+                    east || x == 45f, 0f);
+        }
 
         // KEINE Mid-Rises mehr mitten in den Räumen (Janis, 26.12.):
         // ein 4,5-m-Block an einem Zufallspunkt stand regelmäßig auf
@@ -390,15 +414,23 @@ public static class ReturnalBiome
         new Color(0.3f, 0.3f, 0.25f)
     };
 
-    static void Tower(Transform parent, Vector3 pos, float height, Color neon)
+    // Turm/Hochhaus am Rand. Intakt (West): Fassade, Erdgeschoss
+    // mit Tür + Vordach, warme Fenster, Dachkante mit Obergeschoss,
+    // Klimaanlage, Wassertank, Antenne, Neon-Schild. Kaputt (Ost,
+    // Janis 26.12.): niedriger abgebrochen, schiefes Obergeschoss,
+    // dunkle Fenster, schiefes Neon-Schild, Brandflecken, Trümmer
+    // und Leuchtpilze am Fuß – Returnal-Ruine statt Klotz.
+    static void Tower(Transform parent, Vector3 pos, float height, Color neon, bool ruined = false)
     {
         var rng = new System.Random(pos.GetHashCode() + (int)(height * 100f));
-        var t = new GameObject("HighRise");
+        var t = new GameObject(ruined ? "RuinedTower" : "HighRise");
         t.transform.SetParent(parent, false);
         t.transform.position = pos;
         Transform tr = t.transform;
         float w = 5f, d = 5f;
+        if (ruined) height *= 0.62f;
         Color facade = Facades[rng.Next(Facades.Length)];
+        if (ruined) facade *= 0.55f;
         // Real facade texture from Janis's atlas instead of a flat colour.
         // Mit Tiling (2×3): Ohne Tiling wird eine einzige Fassaden-Kopie
         // über 8–11 m Wand gestreckt und das Haus sieht aus wie ein
@@ -408,61 +440,291 @@ public static class ReturnalBiome
         // Metallwand-Textur statt Flachfarbe.
         PartTexOrColor(tr, PrimitiveType.Cube, "TowerGround", new Vector3(0, 0.6f, 0), new Vector3(w + 0.1f, 1.2f, d + 0.1f), "wall_metal", new Vector2(2f, 1f), facade * 0.6f, false);
         Part(tr, PrimitiveType.Cube, "TowerDoor", new Vector3(0.8f, 0.9f, -d * 0.5f - 0.08f), new Vector3(1f, 1.8f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
-        Part(tr, PrimitiveType.Cube, "TowerAwning", new Vector3(0.8f, 2f, -d * 0.5f - 0.4f), new Vector3(1.8f, 0.12f, 0.9f), new Color(0.5f, 0.1f, 0.1f), false);
+        var awning = Part(tr, PrimitiveType.Cube, "TowerAwning", new Vector3(0.8f, 2f, -d * 0.5f - 0.4f), new Vector3(1.8f, 0.12f, 0.9f), new Color(0.5f, 0.1f, 0.1f), false);
+        if (ruined) awning.transform.localRotation = Quaternion.Euler(18f, 0f, 9f);
         // Individual windows per floor, south + east faces, some lit.
-        Windows(tr, w, d, height, rng, 2.8f);
-        // Setback top floor + roof clutter: AC unit, water tank, antenna.
-        // Obergeschoss ebenfalls mit Fassade statt Flachfarbe.
-        PartTexOrColor(tr, PrimitiveType.Cube, "TowerTopFloor", new Vector3(0, height + 1f, 0), new Vector3(w * 0.7f, 2f, d * 0.7f), "wall_facade", new Vector2(2f, 1f), facade * 0.85f, false);
-        Part(tr, PrimitiveType.Cube, "TowerAC", new Vector3(-1.4f, height + 0.4f, 1f), new Vector3(1f, 0.7f, 0.8f), new Color(0.45f, 0.45f, 0.42f), false);
-        Part(tr, PrimitiveType.Cylinder, "TowerTank", new Vector3(1.3f, height + 0.8f, -1f), new Vector3(1f, 1.6f, 1f), new Color(0.3f, 0.28f, 0.25f), false);
-        Part(tr, PrimitiveType.Cylinder, "TowerAntenna", new Vector3(0.5f, height + 1.8f, 1.2f), new Vector3(0.12f, 2.2f, 0.12f), new Color(0.1f, 0.1f, 0.12f), false);
+        // Kaputt = fast alle dunkel/gebrochen.
+        Windows(tr, w, d, height, rng, 2.8f, ruined, -1f); // Turm-Front = -z (zur Halle)
+        if (!ruined)
+        {
+            // Dachkante (Parapet) + setback top floor + roof clutter.
+            Part(tr, PrimitiveType.Cube, "TowerRoofEdge", new Vector3(0, height + 0.18f, 0), new Vector3(w + 0.35f, 0.36f, d + 0.35f), facade * 0.7f, false);
+            PartTexOrColor(tr, PrimitiveType.Cube, "TowerTopFloor", new Vector3(0, height + 1f, 0), new Vector3(w * 0.7f, 2f, d * 0.7f), "wall_facade", new Vector2(2f, 1f), facade * 0.85f, false);
+            Part(tr, PrimitiveType.Cube, "TowerAC", new Vector3(-1.4f, height + 0.4f, 1f), new Vector3(1f, 0.7f, 0.8f), new Color(0.45f, 0.45f, 0.42f), false);
+            Part(tr, PrimitiveType.Cylinder, "TowerTank", new Vector3(1.3f, height + 0.8f, -1f), new Vector3(1f, 1.6f, 1f), new Color(0.3f, 0.28f, 0.25f), false);
+            Part(tr, PrimitiveType.Cylinder, "TowerAntenna", new Vector3(0.5f, height + 1.8f, 1.2f), new Vector3(0.12f, 2.2f, 0.12f), new Color(0.1f, 0.1f, 0.12f), false);
+        }
+        else
+        {
+            // Abgebrochene Oberkante: schiefe Restwand + gekippte
+            // Dachplatte, die halb herunterhängt.
+            var stub = PartTexOrColor(tr, PrimitiveType.Cube, "TowerBrokenTop", new Vector3(-0.7f, height + 0.55f, 0.4f), new Vector3(w * 0.72f, 1.5f, d * 0.72f), "wall_facade", new Vector2(2f, 1f), facade * 0.8f, false);
+            stub.transform.localRotation = Quaternion.Euler(3f, 0f, -5f);
+            var slab = Part(tr, PrimitiveType.Cube, "TowerFallenRoof", new Vector3(1.6f, height - 0.4f, -1.2f), new Vector3(2.6f, 0.22f, 2.2f), new Color(0.12f, 0.11f, 0.12f), false);
+            slab.transform.localRotation = Quaternion.Euler(24f, 12f, -16f);
+            // Brandflecken an der Fassade (dunkle Platten).
+            for (int i = 0; i < 3; i++)
+                Part(tr, PrimitiveType.Cube, "TowerScorch",
+                    new Vector3(-1.6f + i * 1.5f, 1.4f + i * 1.3f, -d * 0.5f - 0.04f),
+                    new Vector3(1.1f, 1.7f, 0.06f), new Color(0.03f, 0.03f, 0.03f), false);
+            RubblePile(tr, new Vector3(0f, 0f, -d * 0.5f - 1.1f), 2.6f, rng);
+            GlowMushroomsAt(tr, new Vector3(-w * 0.5f - 0.5f, 0f, -1f), rng);
+        }
         // Neon sign on the south face (facing the camera).
-        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(-1.6f, height * 0.55f, -d * 0.5f - 0.15f), new Vector3(0.9f, 2.4f, 0.15f), neon, false, true);
+        var sign = Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(-1.6f, height * 0.55f, -d * 0.5f - 0.15f), new Vector3(0.9f, 2.4f, 0.15f), ruined ? neon * 0.25f : neon, false, !ruined);
+        if (ruined) sign.transform.localRotation = Quaternion.Euler(0f, 0f, 11f);
     }
 
-    static void MidRise(Transform parent, Vector3 pos, float height, System.Random rng)
+    // Kleines Haus an der Südkante (und in der Höhle). Intakt:
+    // Satteldach, Tür mit Vordach + Laterne, warme Fenster mit
+    // Rahmen, Fundament, Schornstein – wie ein richtiges Haus
+    // (Janis, 26.12.), nicht wie ein Klotz. Kaputt: halbes Dach
+    // eingestürzt, dunkle Fenster, schiefe Tür, Trümmer, Bewuchs.
+    // rotY < 0 = Zufalls-Drehung (Höhle), sonst feste Front.
+    static void MidRise(Transform parent, Vector3 pos, float height, System.Random rng,
+        bool ruined = false, float rotY = -1f)
     {
-        var b = new GameObject("CityBlock");
+        var b = new GameObject(ruined ? "RuinedBlockHouse" : "CityBlockHouse");
         b.transform.SetParent(parent, false);
         b.transform.position = pos;
-        b.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 90f, 0);
+        b.transform.rotation = Quaternion.Euler(0, rotY < 0f ? (float)rng.NextDouble() * 90f : rotY, 0);
         Transform tr = b.transform;
         float w = 4.5f, d = 4f;
         Color facade = Facades[rng.Next(Facades.Length)];
+        if (ruined) facade *= 0.55f;
+        // Fundament/Sockel aus Stein.
+        PartTexOrColor(tr, PrimitiveType.Cube, "BlockFoundation", new Vector3(0, 0.22f, 0), new Vector3(w + 0.35f, 0.44f, d + 0.35f), "ground_dark", new Vector2(2f, 1f), new Color(0.22f, 0.21f, 0.20f), false);
         // Real facade texture from Janis's atlas instead of a flat colour.
         // Mit Tiling (2×2), sonst wird eine Fassaden-Kopie über die
         // ganze Wand gestreckt und das Haus sieht kahl aus.
         string blockTex = rng.NextDouble() < 0.5 ? "building_facade" : "building_facade2";
         PartTexOrColor(tr, PrimitiveType.Cube, "BlockBase", new Vector3(0, height * 0.5f, 0), new Vector3(w, height, d), blockTex, new Vector2(2f, 2f), facade, true);
         PartTexOrColor(tr, PrimitiveType.Cube, "BlockGround", new Vector3(0, 0.55f, 0), new Vector3(w + 0.08f, 1.1f, d + 0.08f), "wall_metal", new Vector2(2f, 1f), facade * 0.6f, false);
-        Part(tr, PrimitiveType.Cube, "BlockDoor", new Vector3(-0.8f, 0.8f, -d * 0.5f - 0.08f), new Vector3(0.9f, 1.6f, 0.12f), new Color(0.05f, 0.05f, 0.06f), false);
-        Windows(tr, w, d, height, rng, 2.4f);
-        Part(tr, PrimitiveType.Cube, "BlockAC", new Vector3(1.2f, height + 0.3f, 0.8f), new Vector3(0.9f, 0.6f, 0.7f), new Color(0.45f, 0.45f, 0.42f), false);
+        // Tür an der Front (+z zur Halle) mit Rahmen, Stufe, Vordach
+        // und Laterne daneben.
+        HouseDoor(tr, new Vector3(-0.8f, 0f, d * 0.5f), ruined);
+        Windows(tr, w, d, height, rng, 2.4f, ruined, 1f, 2.75f); // Haus-Front = +z, Fenster über dem Tür-Vordach
+        if (!ruined)
+        {
+            // Satteldach mit Überstand + Firstbalken + Schornstein.
+            Color roofColor = rng.NextDouble() < 0.5
+                ? new Color(0.32f, 0.12f, 0.08f) : new Color(0.16f, 0.17f, 0.22f);
+            RoofPrism(tr, "BlockRoof", new Vector3(0f, height, 0f), w + 0.7f, d + 0.7f, 1.35f, roofColor, false);
+            Part(tr, PrimitiveType.Cube, "BlockRidge", new Vector3(0f, height + 1.38f, 0f), new Vector3(w + 0.8f, 0.14f, 0.3f), roofColor * 0.7f, false);
+            Part(tr, PrimitiveType.Cube, "BlockChimney", new Vector3(1.3f, height + 1.15f, -0.5f), new Vector3(0.55f, 1.5f, 0.55f), new Color(0.35f, 0.22f, 0.16f), false);
+            Part(tr, PrimitiveType.Cube, "BlockChimneyCap", new Vector3(1.3f, height + 1.95f, -0.5f), new Vector3(0.75f, 0.16f, 0.75f), new Color(0.22f, 0.21f, 0.20f), false);
+        }
+        else
+        {
+            // Eingestürztes Dach: eine Schräge hängt schief, die
+            // andere liegt als Platte vor dem Haus, Balken ragen raus.
+            var slope = Part(tr, PrimitiveType.Cube, "BlockBrokenRoof", new Vector3(-0.4f, height + 0.45f, -0.7f), new Vector3(w + 0.5f, 0.16f, 2.6f), new Color(0.14f, 0.10f, 0.09f), false);
+            slope.transform.localRotation = Quaternion.Euler(-26f, 0f, 6f);
+            var fallen = Part(tr, PrimitiveType.Cube, "BlockFallenRoof", new Vector3(0.9f, 0.55f, d * 0.5f + 1.15f), new Vector3(2.8f, 0.16f, 2.0f), new Color(0.14f, 0.10f, 0.09f), true);
+            fallen.transform.localRotation = Quaternion.Euler(28f, -14f, 0f);
+            for (int i = 0; i < 3; i++)
+            {
+                var beam = Part(tr, PrimitiveType.Cylinder, "BlockBrokenBeam",
+                    new Vector3(-1.4f + i * 1.3f, height + 0.35f, 0.5f),
+                    new Vector3(0.14f, 1.7f, 0.14f), new Color(0.25f, 0.16f, 0.08f), false);
+                beam.transform.localRotation = Quaternion.Euler(38f + i * 9f, 0f, -8f + i * 7f);
+            }
+            RubblePile(tr, new Vector3(-0.6f, 0f, d * 0.5f + 0.9f), 2.2f, rng);
+            Vines(tr, new Vector3(w * 0.5f + 0.06f, 0f, 0.6f), height * 0.8f, rng);
+            GlowMushroomsAt(tr, new Vector3(w * 0.5f + 0.55f, 0f, -1.2f), rng);
+        }
         Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.6f, 0.1f) };
         Color neon = neons[rng.Next(neons.Length)];
-        Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(1.2f, height * 0.5f, -d * 0.5f - 0.12f), new Vector3(0.8f, 1.8f, 0.12f), neon, false, true);
+        // Neon-Schild an der Seitenwand zwischen den Fenstern.
+        var sign = Part(tr, PrimitiveType.Cube, "NeonSign", new Vector3(w * 0.5f + 0.12f, height * 0.5f, 0f), new Vector3(0.12f, 1.8f, 0.8f), ruined ? neon * 0.25f : neon, false, !ruined);
+        if (ruined) sign.transform.localRotation = Quaternion.Euler(-13f, 0f, 0f);
     }
 
-    // Individual windows per floor: south face (3) + east face (2). Each
-    // window is randomly lit warm amber, dark, or teal.
-    static void Windows(Transform tr, float w, float d, float height, System.Random rng, float floorH)
+    // Tür an einer Frontwand (lokal +z = aussen): Rahmen, Blatt
+    // mit Griff, Stufe, schräges Vordach, Laterne daneben.
+    // Kaputt: Blatt hängt schief, Laterne dunkel.
+    static void HouseDoor(Transform tr, Vector3 basePos, bool ruined)
     {
-        for (float y = 2f; y < height - 0.3f; y += floorH)
+        Color wood = new Color(0.30f, 0.18f, 0.09f);
+        Color woodDark = new Color(0.20f, 0.12f, 0.06f);
+        Part(tr, PrimitiveType.Cube, "HouseDoorFrame", basePos + new Vector3(0f, 1.05f, 0.05f), new Vector3(1.15f, 2.15f, 0.14f), woodDark, false);
+        var leaf = Part(tr, PrimitiveType.Cube, "HouseDoorLeaf", basePos + new Vector3(0f, 1.0f, 0.13f), new Vector3(0.95f, 2.0f, 0.10f), ruined ? wood * 0.6f : wood, true);
+        if (ruined) leaf.transform.localRotation = Quaternion.Euler(0f, 0f, 7f);
+        Part(tr, PrimitiveType.Sphere, "HouseDoorKnob", basePos + new Vector3(0.32f, 1.0f, 0.22f), new Vector3(0.11f, 0.11f, 0.11f), new Color(0.75f, 0.62f, 0.25f), false, !ruined);
+        Part(tr, PrimitiveType.Cube, "HouseDoorStep", basePos + new Vector3(0f, 0.09f, 0.42f), new Vector3(1.4f, 0.18f, 0.7f), new Color(0.30f, 0.29f, 0.28f), false);
+        var awning = Part(tr, PrimitiveType.Cube, "HouseDoorAwning", basePos + new Vector3(0f, 2.32f, 0.38f), new Vector3(1.7f, 0.10f, 0.95f), ruined ? new Color(0.25f, 0.08f, 0.06f) : new Color(0.45f, 0.12f, 0.09f), false);
+        awning.transform.localRotation = Quaternion.Euler(ruined ? 30f : 16f, 0f, ruined ? 8f : 0f);
+        // Laterne neben der Tür (emissiv, kein echtes Licht –
+        // sonst zu viele Lichter; warm = bewohnt).
+        Part(tr, PrimitiveType.Cube, "HouseLanternArm", basePos + new Vector3(0.85f, 2.25f, 0.18f), new Vector3(0.07f, 0.07f, 0.4f), woodDark, false);
+        Part(tr, PrimitiveType.Sphere, "HouseLantern", basePos + new Vector3(0.85f, 2.05f, 0.38f), new Vector3(0.26f, 0.32f, 0.26f),
+            ruined ? new Color(0.10f, 0.10f, 0.10f) : new Color(1f, 0.72f, 0.32f), false, !ruined);
+    }
+
+    // Satteldach als Prisma (First entlang x): zwei Schrägen +
+    // Giebel-Dreiecke, damit das Haus von oben sofort als Haus
+    // liest statt als Klotz mit Platte.
+    static GameObject RoofPrism(Transform parent, string name, Vector3 pos,
+        float w, float d, float h, Color color, bool keepCollider)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        float hw = w * 0.5f, hd = d * 0.5f;
+        var verts = new[]
         {
-            for (int i = -1; i <= 1; i++)
-                Window(tr, new Vector3(i * 1.3f, y, -d * 0.5f - 0.06f), new Vector3(0.7f, 0.9f, 0.12f), rng);
-            for (int i = 0; i < 2; i++)
-                Window(tr, new Vector3(w * 0.5f + 0.06f, y, -d * 0.25f + i * d * 0.5f), new Vector3(0.12f, 0.9f, 0.7f), rng);
+            new Vector3(-hw, 0f, -hd), new Vector3(hw, 0f, -hd),
+            new Vector3(hw, 0f, hd), new Vector3(-hw, 0f, hd),
+            new Vector3(-hw, h, 0f), new Vector3(hw, h, 0f),
+        };
+        var mesh = new Mesh();
+        mesh.name = name;
+        mesh.vertices = verts;
+        mesh.uv = new[]
+        {
+            new Vector2(0f, 0f), new Vector2(w, 0f), new Vector2(w, d),
+            new Vector2(0f, d), new Vector2(0f, d * 0.5f), new Vector2(w, d * 0.5f),
+        };
+        mesh.triangles = new[]
+        {
+            0, 5, 1, 0, 4, 5,   // Rückschräge
+            3, 2, 5, 3, 5, 4,   // Frontschräge
+            0, 3, 4,            // Giebel links
+            1, 5, 2,            // Giebel rechts
+            0, 1, 2, 0, 2, 3,   // Unterseite
+        };
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = go.AddComponent<MeshRenderer>();
+        var mat = DungeonCityVisuals.CreateMaterial(color);
+        if (mat != null)
+        {
+            if (mat.HasProperty("_Cull")) mat.SetFloat("_Cull", 0f);
+            renderer.sharedMaterial = mat;
+        }
+        if (keepCollider) go.AddComponent<MeshCollider>().sharedMesh = mesh;
+        return go;
+    }
+
+    // Trümmerhaufen: Steine + Balken, halb eingegraben wirkend,
+    // aber nichts unter y=0. Kein Collider (kleine Stücke),
+    // grosse Platten bekommen ihren eigenen.
+    static void RubblePile(Transform parent, Vector3 center, float radius, System.Random rng)
+    {
+        Color stone = new Color(0.30f, 0.29f, 0.28f);
+        Color dark = new Color(0.16f, 0.15f, 0.15f);
+        for (int i = 0; i < 9; i++)
+        {
+            float s = 0.28f + (float)rng.NextDouble() * 0.55f;
+            var chunk = Part(parent, PrimitiveType.Cube, "RubbleChunk",
+                center + new Vector3((float)rng.NextDouble() * radius * 2f - radius,
+                    s * 0.28f, (float)rng.NextDouble() * radius * 1.2f - radius * 0.6f),
+                new Vector3(s, s * 0.65f, s * 0.85f),
+                rng.NextDouble() < 0.5 ? stone : dark, false);
+            chunk.transform.localRotation = Quaternion.Euler(
+                (float)rng.NextDouble() * 36f - 18f, (float)rng.NextDouble() * 360f,
+                (float)rng.NextDouble() * 36f - 18f);
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            var beam = Part(parent, PrimitiveType.Cylinder, "RubbleBeam",
+                center + new Vector3((float)rng.NextDouble() * radius - radius * 0.5f, 0.16f,
+                    (float)rng.NextDouble() * radius * 0.8f - radius * 0.4f),
+                new Vector3(0.15f, 1.5f, 0.15f), new Color(0.26f, 0.17f, 0.09f), false);
+            beam.transform.localRotation = Quaternion.Euler(84f, (float)rng.NextDouble() * 180f, 0f);
         }
     }
 
-    static void Window(Transform tr, Vector3 pos, Vector3 scale, System.Random rng)
+    // Ranken an einer Ruinenwand: dunkelgrüne Stränge + Blätter,
+    // dazu ein paar Leuchtpunkte (Returnal-Bewuchs).
+    static void Vines(Transform parent, Vector3 basePos, float height, System.Random rng)
+    {
+        Color leaf = new Color(0.04f, 0.22f, 0.10f);
+        for (int i = 0; i < 4; i++)
+        {
+            float zOff = (float)rng.NextDouble() * 2.4f - 1.2f;
+            float h = height * (0.55f + (float)rng.NextDouble() * 0.45f);
+            var vine = Part(parent, PrimitiveType.Cylinder, "RuinVine",
+                basePos + new Vector3(0f, h * 0.5f, zOff),
+                new Vector3(0.09f, h, 0.09f), leaf, false);
+            vine.transform.localRotation = Quaternion.Euler(
+                (float)rng.NextDouble() * 16f - 8f, 0f, (float)rng.NextDouble() * 16f - 8f);
+            for (int j = 0; j < 3; j++)
+                Part(parent, PrimitiveType.Sphere, "RuinVineLeaf",
+                    basePos + new Vector3(0.12f, h * (0.35f + j * 0.28f), zOff + (float)rng.NextDouble() * 0.3f - 0.15f),
+                    new Vector3(0.34f, 0.26f, 0.34f), leaf, false);
+        }
+    }
+
+    static void GlowMushroomsAt(Transform parent, Vector3 pos, System.Random rng)
+    {
+        for (int i = 0; i < 4; i++)
+            Mushroom(parent, pos + new Vector3(
+                (float)rng.NextDouble() * 1.2f - 0.6f, 0f,
+                (float)rng.NextDouble() * 1.2f - 0.6f), rng);
+    }
+
+    // Individual windows per floor: front face (+z, 3) + east face
+    // (2). Each window is randomly lit warm amber, dark, or teal.
+    // Kaputt: fast alle dunkel, manche mit Brettern vernagelt.
+    static void Windows(Transform tr, float w, float d, float height, System.Random rng, float floorH, bool ruined = false, float frontSign = 1f, float startY = 2f)
+    {
+        for (float y = startY; y < height - 0.3f; y += floorH)
+        {
+            for (int i = -1; i <= 1; i++)
+                Window(tr, new Vector3(i * 1.3f, y, frontSign * (d * 0.5f + 0.06f)), new Vector3(0.7f, 0.9f, 0.12f), rng, ruined);
+            for (int i = 0; i < 2; i++)
+                Window(tr, new Vector3(w * 0.5f + 0.06f, y, -d * 0.25f + i * d * 0.5f), new Vector3(0.12f, 0.9f, 0.7f), rng, ruined);
+        }
+    }
+
+    static void Window(Transform tr, Vector3 pos, Vector3 scale, System.Random rng, bool ruined = false)
     {
         double r = rng.NextDouble();
-        Color c = r < 0.55 ? new Color(0.9f, 0.7f, 0.35f) : r < 0.85 ? new Color(0.05f, 0.05f, 0.07f) : new Color(0.1f, 0.9f, 0.9f);
-        bool lit = r < 0.55 || r >= 0.85;
+        Color c;
+        bool lit;
+        if (ruined)
+        {
+            // Kaputt: dunkel/gebrochen, selten ein kaltes Glimmen.
+            lit = r >= 0.92;
+            c = lit ? new Color(0.1f, 0.7f, 0.75f) : new Color(0.03f, 0.03f, 0.04f);
+        }
+        else
+        {
+            c = r < 0.55 ? new Color(0.9f, 0.7f, 0.35f) : r < 0.85 ? new Color(0.05f, 0.05f, 0.07f) : new Color(0.1f, 0.9f, 0.9f);
+            lit = r < 0.55 || r >= 0.85;
+        }
+        // Rahmen dahinter, Scheibe davor, Kreuz-Sprosse drüber –
+        // liest sich als echtes Fenster statt als Farbklecks.
+        bool front = scale.z < scale.x;
+        Vector3 frameScale = front
+            ? new Vector3(scale.x + 0.16f, scale.y + 0.16f, 0.08f)
+            : new Vector3(0.08f, scale.y + 0.16f, scale.z + 0.16f);
+        Vector3 framePos = front
+            ? new Vector3(pos.x, pos.y, pos.z - 0.03f * Mathf.Sign(pos.z))
+            : new Vector3(pos.x - 0.03f * Mathf.Sign(pos.x), pos.y, pos.z);
+        Part(tr, PrimitiveType.Cube, "WindowFrame", framePos, frameScale, new Color(0.16f, 0.12f, 0.08f), false);
         Part(tr, PrimitiveType.Cube, "Window", pos, scale, c, false, lit);
+        if (ruined && rng.NextDouble() < 0.45)
+        {
+            // Mit Brettern vernagelt.
+            var plank = Part(tr, PrimitiveType.Cube, "WindowPlank", pos,
+                front ? new Vector3(scale.x + 0.25f, 0.16f, 0.16f) : new Vector3(0.16f, 0.16f, scale.z + 0.25f),
+                new Color(0.30f, 0.20f, 0.11f), false);
+            plank.transform.localRotation = front
+                ? Quaternion.Euler(0f, 0f, 14f) : Quaternion.Euler(14f, 0f, 0f);
+        }
+        else if (!ruined)
+        {
+            // Kreuz-Sprosse nur bei intakten Fenstern.
+            Part(tr, PrimitiveType.Cube, "WindowBarV", pos,
+                front ? new Vector3(0.07f, scale.y, 0.14f) : new Vector3(0.14f, scale.y, 0.07f),
+                new Color(0.16f, 0.12f, 0.08f), false);
+            Part(tr, PrimitiveType.Cube, "WindowBarH", pos,
+                front ? new Vector3(scale.x, 0.07f, 0.14f) : new Vector3(0.14f, 0.07f, scale.z),
+                new Color(0.16f, 0.12f, 0.08f), false);
+        }
     }
 
     // Licht-Pass (Janis, 26.12.: „Nur das mit dem Licht müssen wir
@@ -1516,20 +1778,20 @@ public static class ReturnalBiome
     }
 
     // Haus an einem festen Randplatz, Drehung an der Wand
-    // ausgerichtet (7 m Seite entlang der Wand). Passt der Platz
-    // nicht (Wege/Fluss/Türme), wird das Haus weggelassen statt
-    // mitten in die Halle zu rutschen – lieber ein Haus weniger
-    // als eins im Weg.
-    static void TryPlaceHouse(Transform parent, Vector3 center, float rotY, System.Random rng)
+    // ausgerichtet (7 m Seite entlang der Wand, Front +z lokal
+    // zeigt in die Halle). Passt der Platz nicht (Wege/Fluss/
+    // Türme), wird das Haus weggelassen statt mitten in die
+    // Halle zu rutschen – lieber ein Haus weniger als eins im Weg.
+    static void TryPlaceHouse(Transform parent, Vector3 center, float rotY, System.Random rng, bool ruined)
     {
-        float halfX = rotY == 90f ? 2.5f : 3.5f;
-        float halfZ = rotY == 90f ? 3.5f : 2.5f;
+        float halfX = Mathf.Abs(rotY) == 90f ? 2.5f : 3.5f;
+        float halfZ = Mathf.Abs(rotY) == 90f ? 3.5f : 2.5f;
         if (!IsPlotFree(center, halfX, halfZ))
         {
             Debug.LogWarning("Dungeon City: Hausplatz " + center + " ist nicht frei – Haus weggelassen.");
             return;
         }
-        House(parent, center, rng, rotY);
+        House(parent, center, rng, rotY, ruined);
         ClaimPlot(center, halfX, halfZ);
     }
 
@@ -1556,32 +1818,224 @@ public static class ReturnalBiome
         Debug.LogWarning("Dungeon City: Kein freier Randplatz für ein Wrack-Auto gefunden – Auto weggelassen.");
     }
 
-    static void House(Transform parent, Vector3 center, System.Random rng, float rotY = -1f)
+    // Haus wie ein echtes Haus (Janis, 26.12.): 7×5 m, Wände mit
+    // Janis' Gebäude-Fassade, Fundament, Satteldach mit Überstand
+    // und First, Tür mit Vordach + Laterne, warme Fenster mit
+    // Rahmen/Sprossen/Fensterläden, Schornstein, Fachwerk-Balken.
+    // Kaputt (Ost-Halle): Frontwand halb eingestürzt, halbes Dach
+    // weg + Platte daneben, dunkle/vernagelte Fenster, schiefe
+    // Tür, Brandflecken, Trümmer, Ranken + Leuchtpilze.
+    // Front ist lokal +z. Collider an Wänden/Tür/Dach – der
+    // Pfadfinder routet drumherum, Türen sind Deko (nicht offen).
+    static void House(Transform parent, Vector3 center, System.Random rng, float rotY, bool ruined)
     {
-        var house = new GameObject("RuinedHouse");
+        var house = new GameObject(ruined ? "RuinedHouse" : "RealHouse");
         house.transform.SetParent(parent, false);
         house.transform.position = center;
-        house.transform.rotation = Quaternion.Euler(0, rotY < 0f ? (float)rng.NextDouble() * 90f : rotY, 0);
+        house.transform.rotation = Quaternion.Euler(0, rotY, 0);
         Transform t = house.transform;
 
-        // 4 walls (7 x 5 m) with a 2 m door gap on the front side.
-        // Die Wände hatten gar keine Textur – nur flaches Dunkelgrau,
-        // also kahle Klötze. Jetzt Janis' Gebäude-Fassade drauf
-        // (mit Tiling, sonst wird sie über 7 m gestreckt). Fehlt die
-        // Textur, bleibt das bisherige Dunkelgrau, kein weisser Klotz.
-        float w = 7f, d = 5f, h = 2.6f, th = 0.4f;
-        Color houseGrey = new Color(0.16f, 0.14f, 0.16f);
-        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallBack", new Vector3(0, h * 0.5f, -d * 0.5f), new Vector3(w, h, th), "building_facade", new Vector2(2f, 1f), houseGrey, true);
-        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallLeft", new Vector3(-w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), "building_facade", new Vector2(2f, 1f), houseGrey, true);
-        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallRight", new Vector3(w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), "building_facade", new Vector2(2f, 1f), houseGrey, true);
-        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontL", new Vector3(-2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), "building_facade", new Vector2(1f, 1f), houseGrey, true);
-        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontR", new Vector3(2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), "building_facade", new Vector2(1f, 1f), houseGrey, true);
-        // Tilted broken roof slab.
-        var roof = Part(t, PrimitiveType.Cube, "HouseRoof", new Vector3(0.4f, h + 0.25f, 0), new Vector3(w + 0.6f, 0.25f, d + 0.6f), new Color(0.1f, 0.09f, 0.12f), true);
-        roof.transform.localRotation = Quaternion.Euler(0, 0, 10f);
-        // Glowing window slits.
-        Part(t, PrimitiveType.Cube, "HouseWindow", new Vector3(-1.2f, 1.6f, -d * 0.5f - 0.05f), new Vector3(1f, 0.5f, 0.1f), new Color(0.1f, 0.95f, 1f), false, true);
-        Part(t, PrimitiveType.Cube, "HouseWindow2", new Vector3(1.4f, 1.6f, -d * 0.5f - 0.05f), new Vector3(1f, 0.5f, 0.1f), new Color(0.3f, 1f, 0.45f), false, true);
+        float w = 7f, d = 5f, h = 2.9f, th = 0.4f;
+        Color facade = Facades[rng.Next(Facades.Length)];
+        if (ruined) facade *= 0.5f;
+        Color woodDark = new Color(0.20f, 0.12f, 0.06f);
+
+        // Fundament/Sockel.
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseFoundation", new Vector3(0, 0.22f, 0), new Vector3(w + 0.4f, 0.44f, d + 0.4f), "ground_dark", new Vector2(3f, 1f), new Color(0.22f, 0.21f, 0.20f), false);
+        // Wände mit Fassade (Tiling, sonst gestreckt/kahl).
+        // Rück- und Seitenwände voll, Front mit Türöffnung in der
+        // Mitte (Türblatt füllt sie, siehe HouseDoor).
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallBack", new Vector3(0, h * 0.5f, -d * 0.5f), new Vector3(w, h, th), "building_facade", new Vector2(2f, 1f), facade, true);
+        float sideH = ruined ? h * 0.82f : h;
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallLeft", new Vector3(-w * 0.5f, sideH * 0.5f, 0), new Vector3(th, sideH, d), "building_facade", new Vector2(2f, 1f), facade, true);
+        PartTexOrColor(t, PrimitiveType.Cube, "HouseWallRight", new Vector3(w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), "building_facade", new Vector2(2f, 1f), facade, true);
+        if (!ruined)
+        {
+            PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontL", new Vector3(-2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), "building_facade", new Vector2(1f, 1f), facade, true);
+            PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontR", new Vector3(2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th), "building_facade", new Vector2(1f, 1f), facade, true);
+            // Sturz über der Tür.
+            PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontTop", new Vector3(0, h - 0.3f, d * 0.5f), new Vector3(2f, 0.6f, th), "building_facade", new Vector2(1f, 1f), facade, true);
+        }
+        else
+        {
+            // Eingestürzte Front: links nur noch Stumpf, rechts
+            // schief stehend, Mitte offen/dunkel.
+            PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontL", new Vector3(-2.25f, 0.65f, d * 0.5f), new Vector3(2.5f, 1.3f, th), "building_facade", new Vector2(1f, 1f), facade, true);
+            var frontR = PartTexOrColor(t, PrimitiveType.Cube, "HouseWallFrontR", new Vector3(2.25f, h * 0.42f, d * 0.5f), new Vector3(2.5f, h * 0.84f, th), "building_facade", new Vector2(1f, 1f), facade, true);
+            frontR.transform.localRotation = Quaternion.Euler(0f, 0f, -4f);
+            Part(t, PrimitiveType.Cube, "HouseDarkOpening", new Vector3(0, 1.1f, d * 0.5f - 0.35f), new Vector3(1.9f, 2.2f, 0.15f), new Color(0.02f, 0.02f, 0.03f), true);
+            // Brandflecken + Risse an der Front.
+            for (int i = 0; i < 3; i++)
+                Part(t, PrimitiveType.Cube, "HouseScorch",
+                    new Vector3(-2.4f + i * 2.2f, 1.5f + (i % 2) * 0.7f, d * 0.5f + 0.23f),
+                    new Vector3(1.2f, 1.6f, 0.06f), new Color(0.03f, 0.03f, 0.03f), false);
+            var crack = Part(t, PrimitiveType.Cube, "HouseCrack", new Vector3(2.9f, 1.6f, d * 0.5f + 0.23f), new Vector3(0.09f, 2.2f, 0.06f), new Color(0.02f, 0.02f, 0.02f), false);
+            crack.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
+        }
+        // Fachwerk-Eckbalken + Querbalken unter der Traufe.
+        foreach (float sx in new[] { -w * 0.5f, w * 0.5f })
+            foreach (float sz in new[] { -d * 0.5f, d * 0.5f })
+                Part(t, PrimitiveType.Cube, "HouseCornerBeam", new Vector3(sx, h * 0.5f, sz), new Vector3(0.34f, h, 0.34f), woodDark, false);
+        Part(t, PrimitiveType.Cube, "HouseEaveBeam", new Vector3(0, h - 0.12f, d * 0.5f + 0.1f), new Vector3(w + 0.2f, 0.24f, 0.18f), woodDark, false);
+
+        // Tür + Fenster an der Front, Fenster an den Seiten.
+        HouseDoor(t, new Vector3(0f, 0f, d * 0.5f + 0.1f), ruined);
+        HouseWindow(t, new Vector3(-2.25f, 1.75f, d * 0.5f + 0.24f), true, rng, ruined);
+        HouseWindow(t, new Vector3(2.25f, 1.75f, d * 0.5f + 0.24f), true, rng, ruined);
+        HouseWindow(t, new Vector3(-w * 0.5f - 0.24f, 1.75f, 0f), false, rng, ruined);
+        HouseWindow(t, new Vector3(w * 0.5f + 0.24f, 1.75f, 0f), false, rng, ruined);
+        HouseWindow(t, new Vector3(-1.6f, 1.75f, -d * 0.5f - 0.24f), true, rng, ruined);
+
+        if (!ruined)
+        {
+            // Satteldach mit Überstand, Firstbalken, Schornstein.
+            Color roofColor = rng.NextDouble() < 0.5
+                ? new Color(0.34f, 0.13f, 0.09f) : new Color(0.17f, 0.18f, 0.24f);
+            RoofPrism(t, "HouseRoof", new Vector3(0f, h, 0f), w + 0.9f, d + 0.9f, 1.7f, roofColor, true);
+            Part(t, PrimitiveType.Cube, "HouseRidge", new Vector3(0f, h + 1.73f, 0f), new Vector3(w + 1.0f, 0.16f, 0.34f), roofColor * 0.7f, false);
+            Part(t, PrimitiveType.Cube, "HouseChimney", new Vector3(2.1f, h + 1.35f, -0.6f), new Vector3(0.6f, 1.7f, 0.6f), new Color(0.36f, 0.23f, 0.17f), false);
+            Part(t, PrimitiveType.Cube, "HouseChimneyCap", new Vector3(2.1f, h + 2.25f, -0.6f), new Vector3(0.82f, 0.18f, 0.82f), new Color(0.22f, 0.21f, 0.20f), false);
+            // Giebel-Fenster (warm) an beiden Enden.
+            Part(t, PrimitiveType.Cube, "HouseGableWindow", new Vector3(-w * 0.5f - 0.52f, h + 0.75f, 0f), new Vector3(0.12f, 0.65f, 0.55f), new Color(0.95f, 0.72f, 0.35f), false, true);
+            Part(t, PrimitiveType.Cube, "HouseGableWindow", new Vector3(w * 0.5f + 0.52f, h + 0.75f, 0f), new Vector3(0.12f, 0.65f, 0.55f), new Color(0.95f, 0.72f, 0.35f), false, true);
+            // Blumenkästen unter den Frontfenstern.
+            foreach (float wx in new[] { -2.25f, 2.25f })
+            {
+                Part(t, PrimitiveType.Cube, "HouseFlowerBox", new Vector3(wx, 1.08f, d * 0.5f + 0.38f), new Vector3(1.15f, 0.24f, 0.3f), woodDark, false);
+                for (int i = 0; i < 4; i++)
+                    Part(t, PrimitiveType.Sphere, "HouseFlower", new Vector3(wx - 0.42f + i * 0.28f, 1.3f, d * 0.5f + 0.38f), new Vector3(0.18f, 0.16f, 0.18f),
+                        i % 2 == 0 ? new Color(0.85f, 0.35f, 0.25f) : new Color(0.95f, 0.75f, 0.3f), false, true);
+            }
+        }
+        else
+        {
+            // Halbes Dach: Rückschräge hängt schief, Frontschräge
+            // liegt als Platte vor dem Haus, Sparren ragen raus.
+            var slope = Part(t, PrimitiveType.Cube, "HouseBrokenRoof", new Vector3(0.3f, h + 0.55f, -1.15f), new Vector3(w + 0.6f, 0.18f, 3.1f), new Color(0.15f, 0.10f, 0.09f), true);
+            slope.transform.localRotation = Quaternion.Euler(24f, 0f, -5f);
+            var fallen = Part(t, PrimitiveType.Cube, "HouseFallenRoof", new Vector3(1.8f, 0.7f, d * 0.5f + 1.5f), new Vector3(3.4f, 0.18f, 2.4f), new Color(0.15f, 0.10f, 0.09f), true);
+            fallen.transform.localRotation = Quaternion.Euler(30f, 16f, 0f);
+            for (int i = 0; i < 4; i++)
+            {
+                var rafter = Part(t, PrimitiveType.Cylinder, "HouseRafter",
+                    new Vector3(-2.6f + i * 1.7f, h + 0.4f, 0.7f),
+                    new Vector3(0.15f, 2.0f, 0.15f), new Color(0.26f, 0.17f, 0.09f), false);
+                rafter.transform.localRotation = Quaternion.Euler(42f + i * 6f, 0f, -6f + i * 4f);
+            }
+            // Schornstein-Rest, schief.
+            var chimney = Part(t, PrimitiveType.Cube, "HouseBrokenChimney", new Vector3(2.1f, h + 0.55f, -0.6f), new Vector3(0.6f, 1.1f, 0.6f), new Color(0.28f, 0.18f, 0.14f), false);
+            chimney.transform.localRotation = Quaternion.Euler(0f, 0f, 8f);
+            RubblePile(t, new Vector3(0.6f, 0f, d * 0.5f + 1.3f), 2.4f, rng);
+            RubblePile(t, new Vector3(-2.6f, 0f, d * 0.5f + 0.7f), 1.4f, rng);
+            Vines(t, new Vector3(w * 0.5f + 0.26f, 0f, -0.8f), h * 0.9f, rng);
+            GlowMushroomsAt(t, new Vector3(-w * 0.5f - 0.6f, 0f, 1.4f), rng);
+        }
+    }
+
+    // Fenster mit Rahmen, Sprosse, Fensterbank und Läden.
+    // front=true: Wand in xy-Ebene (Front/Rück), sonst Seitenwand.
+    // Kaputt: dunkel, teils vernagelt, Läden schief/weg.
+    static void HouseWindow(Transform t, Vector3 pos, bool front, System.Random rng, bool ruined)
+    {
+        Color frame = new Color(0.18f, 0.13f, 0.09f);
+        bool lit = !ruined && rng.NextDouble() < 0.8;
+        Color glass = ruined ? new Color(0.03f, 0.03f, 0.04f)
+            : lit ? new Color(0.95f, 0.72f, 0.35f) : new Color(0.06f, 0.08f, 0.11f);
+        Vector3 frameScale = front ? new Vector3(1.06f, 1.26f, 0.14f) : new Vector3(0.14f, 1.26f, 1.06f);
+        Vector3 glassScale = front ? new Vector3(0.88f, 1.08f, 0.16f) : new Vector3(0.16f, 1.08f, 0.88f);
+        Part(t, PrimitiveType.Cube, "HouseWindowFrame", pos, frameScale, frame, false);
+        Part(t, PrimitiveType.Cube, "HouseWindowGlass", pos, glassScale, glass, false, lit);
+        if (!ruined)
+        {
+            Part(t, PrimitiveType.Cube, "HouseWindowBarV", pos,
+                front ? new Vector3(0.08f, 1.08f, 0.18f) : new Vector3(0.18f, 1.08f, 0.08f), frame, false);
+            Part(t, PrimitiveType.Cube, "HouseWindowBarH", pos,
+                front ? new Vector3(0.88f, 0.08f, 0.18f) : new Vector3(0.18f, 0.08f, 0.88f), frame, false);
+            // Fensterläden links/rechts.
+            Color shutter = new Color(0.10f, 0.28f, 0.20f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 sp = front
+                    ? pos + new Vector3(side * 0.78f, 0f, -0.02f)
+                    : pos + new Vector3(-0.02f, 0f, side * 0.78f);
+                Part(t, PrimitiveType.Cube, "HouseShutter", sp,
+                    front ? new Vector3(0.42f, 1.2f, 0.08f) : new Vector3(0.08f, 1.2f, 0.42f), shutter, false);
+            }
+        }
+        else if (rng.NextDouble() < 0.6)
+        {
+            var plank = Part(t, PrimitiveType.Cube, "HouseWindowPlank", pos,
+                front ? new Vector3(1.25f, 0.18f, 0.2f) : new Vector3(0.2f, 0.18f, 1.25f),
+                new Color(0.30f, 0.20f, 0.11f), false);
+            plank.transform.localRotation = front
+                ? Quaternion.Euler(0f, 0f, -16f) : Quaternion.Euler(-16f, 0f, 0f);
+        }
+        // Fensterbank.
+        Vector3 sillPos = pos + new Vector3(0f, -0.7f, 0f);
+        Part(t, PrimitiveType.Cube, "HouseWindowSill", sillPos,
+            front ? new Vector3(1.25f, 0.12f, 0.3f) : new Vector3(0.3f, 0.12f, 1.25f),
+            new Color(0.32f, 0.31f, 0.30f), false);
+    }
+
+    // Umgekipptes Gebäude (Janis, 26.12.: „kaputte Gebäude, die
+    // auch umgekippt sind"): ein ganzes Haus liegt auf der Front,
+    // Dach zeigt zur Halle, Rückwand oben, Tür/Fenster seitlich
+    // verdreht, Trümmer + Ranken + Leuchtpilze drumherum. Steht
+    // an der Südkante der Ost-Halle (x=36) statt eines Süd-Blocks.
+    // Die innere Gruppe wird um die Längsachse (x) gekippt und so
+    // angehoben, dass nichts unter y=0 rutscht (tiefster Punkt =
+    // Frontwand-Fuss, siehe Rechnung im Code).
+    static void ToppledHouse(Transform parent, Vector3 center, System.Random rng)
+    {
+        var root = new GameObject("ToppledHouse");
+        root.transform.SetParent(parent, false);
+        root.transform.position = center;
+        Transform t = root.transform;
+
+        float w = 6f, d = 5f, h = 2.9f, th = 0.4f;
+        float tilt = 76f;
+        // Anhebung: rotierte Ecken (y in [0, h+1.7], z in [-d/2, d/2])
+        // um x: y' = y*cos - z*sin. Minimum bei y=0, z=+d/2.
+        float lift = (d * 0.5f) * Mathf.Sin(tilt * Mathf.Deg2Rad) + 0.05f;
+        var body = new GameObject("ToppledBody");
+        body.transform.SetParent(t, false);
+        body.transform.localPosition = new Vector3(0f, lift, 0f);
+        body.transform.localRotation = Quaternion.Euler(tilt, 0f, 4f);
+        Transform b = body.transform;
+
+        Color facade = Facades[rng.Next(Facades.Length)] * 0.55f;
+        Color woodDark = new Color(0.20f, 0.12f, 0.06f);
+        PartTexOrColor(b, PrimitiveType.Cube, "ToppledFoundation", new Vector3(0, 0.22f, 0), new Vector3(w + 0.4f, 0.44f, d + 0.4f), "ground_dark", new Vector2(3f, 1f), new Color(0.22f, 0.21f, 0.20f), true);
+        PartTexOrColor(b, PrimitiveType.Cube, "ToppledWallBack", new Vector3(0, h * 0.5f, -d * 0.5f), new Vector3(w, h, th), "building_facade", new Vector2(2f, 1f), facade, true);
+        PartTexOrColor(b, PrimitiveType.Cube, "ToppledWallLeft", new Vector3(-w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), "building_facade", new Vector2(2f, 1f), facade, true);
+        PartTexOrColor(b, PrimitiveType.Cube, "ToppledWallRight", new Vector3(w * 0.5f, h * 0.42f, 0), new Vector3(th, h * 0.84f, d), "building_facade", new Vector2(2f, 1f), facade, true);
+        PartTexOrColor(b, PrimitiveType.Cube, "ToppledWallFrontL", new Vector3(-1.9f, h * 0.5f, d * 0.5f), new Vector3(2.2f, h, th), "building_facade", new Vector2(1f, 1f), facade, true);
+        PartTexOrColor(b, PrimitiveType.Cube, "ToppledWallFrontR", new Vector3(1.9f, h * 0.5f, d * 0.5f), new Vector3(2.2f, h, th), "building_facade", new Vector2(1f, 1f), facade, true);
+        foreach (float sx in new[] { -w * 0.5f, w * 0.5f })
+            foreach (float sz in new[] { -d * 0.5f, d * 0.5f })
+                Part(b, PrimitiveType.Cube, "ToppledCornerBeam", new Vector3(sx, h * 0.5f, sz), new Vector3(0.34f, h, 0.34f), woodDark, false);
+        HouseDoor(b, new Vector3(0f, 0f, d * 0.5f + 0.1f), true);
+        HouseWindow(b, new Vector3(-1.9f, 1.75f, d * 0.5f + 0.24f), true, rng, true);
+        HouseWindow(b, new Vector3(1.9f, 1.75f, d * 0.5f + 0.24f), true, rng, true);
+        HouseWindow(b, new Vector3(-1.5f, 1.75f, -d * 0.5f - 0.24f), true, rng, true);
+        // Dach bleibt drauf (zeigt jetzt zur Halle), eine Ecke
+        // abgebrochen: Platte + Sparren daneben.
+        Color roofColor = new Color(0.20f, 0.10f, 0.08f);
+        RoofPrism(b, "ToppledRoof", new Vector3(0f, h, 0f), w + 0.9f, d + 0.9f, 1.7f, roofColor, true);
+        Part(b, PrimitiveType.Cube, "ToppledRidge", new Vector3(0f, h + 1.73f, 0f), new Vector3(w + 1.0f, 0.16f, 0.34f), roofColor * 0.7f, false);
+        var chimney = Part(b, PrimitiveType.Cube, "ToppledChimney", new Vector3(1.8f, h + 1.0f, -0.6f), new Vector3(0.6f, 1.4f, 0.6f), new Color(0.30f, 0.20f, 0.15f), false);
+        chimney.transform.localRotation = Quaternion.Euler(0f, 0f, 10f);
+
+        // Trümmer-Spur vor dem umgekippten Haus (Hallen-Seite, +z)
+        // + Ranken/Pilze an den Seiten. Positionen in Welt-lokal
+        // (nicht gekippt), Fussabdruck ca. x ±3, z -0,5..+4,8.
+        RubblePile(t, new Vector3(0.4f, 0f, 4.6f), 2.6f, rng);
+        RubblePile(t, new Vector3(-2.8f, 0f, 3.4f), 1.5f, rng);
+        var slab = Part(t, PrimitiveType.Cube, "ToppledSlab", new Vector3(2.9f, 0.65f, 4.2f), new Vector3(2.6f, 0.18f, 1.9f), new Color(0.16f, 0.11f, 0.09f), true);
+        slab.transform.localRotation = Quaternion.Euler(32f, -18f, 0f);
+        Vines(t, new Vector3(w * 0.5f + 0.3f, 0f, 1.6f), 2.2f, rng);
+        GlowMushroomsAt(t, new Vector3(-w * 0.5f - 0.5f, 0f, 2.6f), rng);
+        GlowMushroomsAt(t, new Vector3(1.8f, 0f, 5.6f), rng);
     }
 
     static void Playground(Transform parent, Vector3 center, System.Random rng)
