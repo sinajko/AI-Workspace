@@ -39,7 +39,7 @@ Janis (26.12.2026, 11:33 Uhr): "Kannst du dich um die richtigen Texturen kümmer
 
 ## Nächster Schritt – Flüsse statt Seen im Play Mode prüfen (26.12.2026)
 
-Janis (26.12.2026, 12:32 Uhr): "Das Wasser sollen keine Seen sein, sondern kleine Flüsse, wo auch Brücken drüber gehen." Gebaut, Details in STATUS.md "Dungeon City – Flüsse statt Seen (26.12.2026)". PC-Kopie folgt nach dem Push (PC ist online).
+Janis (26.12.2026, 12:32 Uhr): "Das Wasser sollen keine Seen sein, sondern kleine Flüsse, wo auch Brücken drüber gehen." Gebaut, Details in STATUS.md "Dungeon City – Flüsse statt Seen (26.12.2026)". PC-Kopie verifiziert (5 .cs-Dateien, Byte-Zahlen + Read-Back auf dem PC).
 
 - [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) keine Seen mehr – stattdessen zwei schmale Flüsse (Westfluss durch R0/R3 von Süd nach Nord, Ostfluss durch R2/R5 mit Quell-Becken bei (43,45)), (2) 4 Holzbrücken, wo die Wege die Flüsse kreuzen – begehbar, der Spieler läuft ÜBER den Fluss, (3) Wasser blockiert: kein Durchwaten mehr, nur über die Brücken, (4) Wege verbunden, kein Raum abgeschnitten, (5) keine Bäume/Props/Spawns im Fluss, Brücken frei, (6) Wasser fliesst sichtbar in eine Richtung (Textur-Scroll + Glitzer flussabwärts).
 - [ ] Falls eine Brücke fehlt oder der Weg an einer Kreuzung blockiert ist: Bescheid sagen (welche Brücke, welcher Weg). Falls etwas pink aussieht: Edit → Render Pipeline → URP → Upgrade Project Materials.
