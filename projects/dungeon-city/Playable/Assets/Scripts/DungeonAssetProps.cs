@@ -25,9 +25,19 @@ using UnityEditor;
 // ohne Log-Spam.
 //
 // NICHT drin: Fantasy Forest (TriForge) – nur heruntergeladen,
-// nicht importiert. RPG-Animationen (DoubleL) – die .anim-Clips
-// brauchen eine geriggte Figur mit Animator, und die Code-Figuren
-// haben weder Rig noch Animator.
+// nicht importiert.
+//
+// Neue Packs vom 26.12.2026 (Janis hat sie reingeladen):
+// - Mimic prototype (bl4st): prozedurales Bein-Wesen als
+//   Fallen-Truhe (DungeonNewAssets.MimicTrap).
+// - MonsterMutant 7: echtes animiertes Monster, ersetzt die
+//   Code-Ghul-Figur (schwerer Gegner).
+// - Birds (Zacxophone, URP): Vogelschwärme über den Hallen.
+// - Veridian BuildingBuilder: echte Häuser an der Stadt-Kante.
+// - RPGAnimationsPackFREE (DoubleL): Humanoid-Clips auf dem
+//   Cyborg-Wächter (Idle + Dialog-Gesten). Held hat kein Rig.
+// - ALP GrassFlowersFREE: nur Texturen/Terrain-Demo, keine
+//   Prefabs – nicht eingebaut (Wiese ist schon echt).
 public static class DungeonAssetProps
 {
     // Pfade der Packs nach dem Import.
@@ -153,6 +163,28 @@ public static class DungeonAssetProps
     // sitzt (Unterteil + Deckel = eine Truhe). Falls der Deckel in
     // der Szene schwebt oder versinkt, hier anpassen.
     public const float ChestLidHeight = 0.58f;
+
+    // Neue Packs vom 26.12.2026 (siehe Kopfkommentar).
+    public const string MimicPrefab = "Assets/Mimic/Prefabs/Mimic.prefab";
+    public const string MutantPrefab = "Assets/MonsterMutant 7/Prefab/Base mesh MonsterMutant7 skin1.prefab";
+    public const string BirdsPrefab = "Assets/Zacxophone/Birds/URP/Prefabs/05BirdsPrefab.prefab";
+    public static readonly string[] VeridianHousePrefabs =
+    {
+        "Assets/Veridian/BuildingBuilder/Demo/Assets/Prefabs/2Story_CleanStone_Shingles.prefab",
+        "Assets/Veridian/BuildingBuilder/Demo/Assets/Prefabs/2Story_WoodSiding_Shingles.prefab",
+        "Assets/Veridian/BuildingBuilder/Demo/Assets/Prefabs/1Story_CleanStone_Shingles.prefab",
+    };
+    // DoubleL Humanoid-Clips (FBX, AnimationType Humanoid).
+    public const string DoubleLIdleFbx =
+        "Assets/DoubleL/FBX Unity/One Hand Up/Movement/Idle/Idle/1Hand_Up_Stand_Idle_A_2.fbx";
+    public static readonly string[] DoubleLDialogueFbx =
+    {
+        "Assets/DoubleL/FBX Unity/NPC/Dialogue/Dialogue_1.fbx",
+        "Assets/DoubleL/FBX Unity/NPC/Dialogue/Dialogue_2.fbx",
+        "Assets/DoubleL/FBX Unity/NPC/Dialogue/Dialogue_3.fbx",
+        "Assets/DoubleL/FBX Unity/NPC/Dialogue/Dialogue_4.fbx",
+        "Assets/DoubleL/FBX Unity/NPC/Dialogue/Dialogue_5.fbx",
+    };
 
 #if UNITY_EDITOR
     // Lädt ein Pack-Prefab. Gibt null zurück, wenn das Pack nicht
@@ -571,6 +603,9 @@ public static class DungeonAssetProps
             cap.center = new Vector3(0f, 0.95f / u, 0f);
             cap.height = 1.9f / u;
             cap.radius = 0.4f / u;
+            // RPG-Animationen (DoubleL) auf den Wächter: Idle +
+            // Dialog-Gesten statt Pack-Demo-Schleife.
+            AttachCyborgRpgAnimations(guard);
             return true;
         }
         catch { return false; }
@@ -1260,6 +1295,228 @@ public static class DungeonAssetProps
         if (brazier == null) return false;
         brazier.name = "PackBrazier";
         return true;
+    }
+
+    // ------------------------------------------------------------
+    // Neue Packs vom 26.12.2026 (Janis hat sie reingeladen).
+    // ------------------------------------------------------------
+
+    // AnimationClip aus einer FBX holen (erster echter Clip,
+    // keine __preview__-Kopie). Null, wenn Pack/Clip fehlt.
+    static AnimationClip LoadClip(string fbxPath)
+    {
+        try
+        {
+            foreach (var obj in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
+            {
+                var clip = obj as AnimationClip;
+                if (clip != null && !clip.name.StartsWith("__preview__"))
+                    return clip;
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    // DoubleL-RPG-Clips an den Cyborg-Wächter hängen (Idle +
+    // Dialog-Gesten). Der Avatar wird zur Laufzeit gebaut
+    // (CyborgRpgIdle), bei Problemen bleibt der Pack-Controller.
+    static void AttachCyborgRpgAnimations(GameObject guard)
+    {
+        try
+        {
+            var idle = LoadClip(DoubleLIdleFbx);
+            if (idle == null) return;
+            var gestures = new System.Collections.Generic.List<AnimationClip>();
+            foreach (string p in DoubleLDialogueFbx)
+            {
+                var c = LoadClip(p);
+                if (c != null) gestures.Add(c);
+            }
+            var animator = guard.GetComponentInChildren<Animator>();
+            if (animator == null) return;
+            var driver = guard.AddComponent<CyborgRpgIdle>();
+            driver.Init(animator, idle, gestures.ToArray());
+        }
+        catch { }
+    }
+
+    // MonsterMutant 7 als schwerer Gegner (ersetzt die Code-Ghul-
+    // Figur): echtes animiertes 3D-Monster, gemessen auf Zielhöhe
+    // skaliert, Füße auf Root-Höhe. Animation steuert
+    // MutantAnimDriver (Pack-Controller ist eine Demo-Schleife).
+    // Gibt false zurück, wenn das Pack fehlt -> Code-Ghul.
+    public static bool TryBuildMutant(Transform parent, float height)
+    {
+        try
+        {
+            var prefab = LoadPrefab(MutantPrefab);
+            if (prefab == null) return false;
+            var mutant = PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
+            if (mutant == null) mutant = Object.Instantiate(prefab, parent);
+            mutant.name = "PackMutant";
+            mutant.transform.localPosition = Vector3.zero;
+            mutant.transform.localRotation = Quaternion.identity;
+            Bounds lb = LocalBounds(parent, mutant);
+            if (lb.size.y > 0.1f)
+            {
+                float u = height / lb.size.y;
+                mutant.transform.localScale = Vector3.one * u;
+                Bounds lb2 = LocalBounds(parent, mutant);
+                Vector3 lp = mutant.transform.localPosition;
+                lp.y = -lb2.min.y;
+                lp.x = -(lb2.center.x - parent.position.x);
+                lp.z = -(lb2.center.z - parent.position.z);
+                mutant.transform.localPosition = lp;
+            }
+            // Keine eigenen Collider (Gegner-Root hat den Trigger).
+            foreach (var col in mutant.GetComponentsInChildren<Collider>())
+                DungeonCityVisuals.DestroyObject(col);
+            // Pink-Fix sofort (Spawn passiert nach dem Level-Fix).
+            DungeonMaterialFix.FixUnder(mutant);
+            var animator = mutant.GetComponentInChildren<Animator>();
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+                var driver = mutant.AddComponent<MutantAnimDriver>();
+                driver.Init(animator);
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // Fallen-Truhen (Mimic prototype): je 2 pro Halle, abseits
+    // von Wegen/Flüssen. Truhe = EMBERHOLD-Pack-Truhe (sonst
+    // Code-Truhe), Wesen = Mimic-Pack (sonst Code-Krake).
+    // Steuerung/Loot: MimicTrap (DungeonNewAssets).
+    public static void PlaceMimicTraps(Transform parent, bool east)
+    {
+        int placed = 0;
+        foreach (var pos in MimicTrap.Candidates(east))
+        {
+            if (placed >= 2) break;
+            if (!MimicTrap.SpotFree(pos)) continue;
+            try
+            {
+                var root = new GameObject("MimicFalle");
+                root.transform.SetParent(parent, false);
+                root.transform.localPosition = pos;
+                root.transform.localRotation = Quaternion.Euler(0f, placed * 140f + 35f, 0f);
+
+                GameObject chest = InstantiateProp(root.transform, EmberChestPrefab, Vector3.zero, 0f, 1f);
+                if (chest != null)
+                {
+                    chest.name = "FallenTruhe";
+                    Bounds cb = LocalBounds(root.transform, chest);
+                    if (cb.size.x > 0.05f)
+                    {
+                        float u = 1.15f / Mathf.Max(cb.size.x, cb.size.z);
+                        chest.transform.localScale = Vector3.one * u;
+                        Bounds cb2 = LocalBounds(root.transform, chest);
+                        Vector3 lp = chest.transform.localPosition;
+                        lp.y = -cb2.min.y;
+                        chest.transform.localPosition = lp;
+                    }
+                    foreach (var col in chest.GetComponentsInChildren<Collider>())
+                        DungeonCityVisuals.DestroyObject(col);
+                }
+                else chest = MimicTrap.BuildCodeChest(root.transform);
+
+                GameObject creature = InstantiateProp(root.transform, MimicPrefab,
+                    new Vector3(0f, 0.85f, 0f), 0f, 2.2f);
+                if (creature != null)
+                {
+                    creature.name = "MimicWesen";
+                    foreach (var col in creature.GetComponentsInChildren<Collider>())
+                        DungeonCityVisuals.DestroyObject(col);
+                    DungeonMaterialFix.FixUnder(creature);
+                }
+                else
+                {
+                    creature = KrakenBuilder.Build("MimicWesen", 1.15f,
+                        new Color(0.16f, 0.05f, 0.22f), new Color(1f, 0.25f, 0.4f));
+                    creature.transform.SetParent(root.transform, false);
+                }
+                MimicTrap.FinishSetup(root, creature, chest);
+                placed++;
+            }
+            catch { }
+        }
+    }
+
+    // Vogelschwärme (Zacxophone Birds, URP): kreisen über der
+    // Halle. Gemessen auf ~7 m Schwarmbreite skaliert.
+    public static void PlaceBirdFlocks(Transform parent, bool east)
+    {
+        try
+        {
+            var prefab = LoadPrefab(BirdsPrefab);
+            if (prefab == null) return;
+            var flock = PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
+            if (flock == null) flock = Object.Instantiate(prefab, parent);
+            flock.name = "PackVogelschwarm";
+            flock.transform.localPosition = new Vector3(27f, 16f, 27f);
+            Bounds lb = LocalBounds(parent, flock);
+            float width = Mathf.Max(lb.size.x, lb.size.z);
+            if (width > 0.1f)
+                flock.transform.localScale = Vector3.one * (7f / width);
+            foreach (var col in flock.GetComponentsInChildren<Collider>())
+                DungeonCityVisuals.DestroyObject(col);
+            DungeonMaterialFix.FixUnder(flock);
+            var driver = flock.AddComponent<BirdFlock>();
+            driver.center = new Vector3(27f, 0f, 27f);
+            driver.radius = east ? 20f : 24f;
+            driver.height = east ? 18f : 15f;
+            driver.angularSpeed = east ? -0.045f : 0.055f;
+            driver.phase = east ? 2.1f : 0.4f;
+        }
+        catch { }
+    }
+
+    // Echte Häuser (Veridian BuildingBuilder) an der West-Stadt-
+    // Kante: gemessen auf ~7 m Grundfläche, Füße auf y=0, fester
+    // Collider. Nur West-Halle (Stadt), Ost bleibt Wildnis/Ruinen.
+    public static void PlaceVeridianHouses(Transform parent, bool east)
+    {
+        if (east) return;
+        var spots = new[]
+        {
+            new Vector3(6f, 0f, 44f),
+            new Vector3(6f, 0f, 16f),
+            new Vector3(48f, 0f, 44f),
+        };
+        for (int i = 0; i < spots.Length; i++)
+        {
+            Vector3 pos = spots[i];
+            if (DungeonPaths.IsOnPath(pos, 4.5f)) continue;
+            if (ReturnalBiome.IsInRiver(pos, 4.5f)) continue;
+            try
+            {
+                string path = VeridianHousePrefabs[i % VeridianHousePrefabs.Length];
+                var house = InstantiateProp(parent, path, pos, 90f + i * 90f, 1f);
+                if (house == null) continue;
+                house.name = "PackHaus";
+                Bounds lb = LocalBounds(parent, house);
+                float foot = Mathf.Max(lb.size.x, lb.size.z);
+                if (foot > 0.1f)
+                {
+                    float u = 7f / foot;
+                    house.transform.localScale = Vector3.one * u;
+                    Bounds lb2 = LocalBounds(parent, house);
+                    Vector3 lp = house.transform.localPosition;
+                    lp.y = -lb2.min.y;
+                    house.transform.localPosition = lp;
+                    var box = house.AddComponent<BoxCollider>();
+                    // Collider in Haus-lokalen Maßen (Skalierung
+                    // wirkt mit): gemessene Größe durch u teilen.
+                    box.center = new Vector3(0f, lb2.size.y * 0.5f / u, 0f);
+                    box.size = new Vector3(lb2.size.x / u, lb2.size.y / u, lb2.size.z / u);
+                }
+                DungeonMaterialFix.FixUnder(house);
+            }
+            catch { }
+        }
     }
 
 #endif

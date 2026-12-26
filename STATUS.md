@@ -311,3 +311,19 @@ Janis: „Da kommt wieder dieser Strich" / „Die Gegner schweben" / „Axt geil
 - **Blut:** Gepoolt/gedeckelt: dunkelrote längliche Spritzer in Trefferrichtung, unregelmäßige Lachen mit Alpha-Fade (älteste wiederverwendet), mehr bei Krit/Tod, auch AOE/Auto.
 
 Statisch geprüft (Klammern/Referenzen), kein Unity-Lauf möglich – Play-Test durch Janis steht aus. `Janis_Level` unberührt.
+
+## Dungeon City – Neue Assets eingebaut (26.12.2026, 16:54 Uhr)
+
+Janis: „Guck mal ich habe ein paar Assets reingeladen guck mal, ob du damit was Geiles anfangen kannst." Assets-Ordner auf dem PC gesichtet (nur gelesen), Editor.log geprüft: keine Compile-Fehler durch die neuen Packs (nur transiente Fehler während des vorherigen Datei-Kopierens, danach sauber kompiliert).
+
+Gefunden (neu importiert 26.12. nachmittags): DoubleL/RPGAnimationsPackFREE, Mimic prototype (bl4st), Veridian BuildingBuilder, MonsterMutant 7, Zacxophone Birds, ALP_Assets GrassFlowersFREE.
+
+Eingebaut:
+- **Mimic als Fallen-Truhe** (`DungeonNewAssets.MimicTrap` + `DungeonAssetProps.PlaceMimicTraps`): 2 pro Halle abseits von Wegen/Flüssen, EMBERHOLD-Truhe als Köder. Nähe < 3,4 m: Truhe wackelt als Warnung, prozedurales Bein-Wesen (Mimic-Pack, Movement-Skript deaktiviert, Steuerung per Reflection – kein Pack-Typ im Repo-Code) bricht heraus, jagt den Spieler, beißt (9 Schaden, 0,85 s Abklingzeit), 150 HP, garantiert Item + 18–30 Gold + 30 XP, zählt nicht zur Welle. Pack-Eigenheit abgefangen: ResetMimic zerstört alle Beine der Szene – Zähler anderer wacher Mimics werden zurückgesetzt, Beine wachsen nach. Player-Build/ohne Pack: Code-Truhe + kleine dunkle Krake.
+- **MonsterMutant 7 statt Code-Ghul** (`TryBuildMutant` + `MutantAnimDriver`): schwerer Gegner ist jetzt ein echtes animiertes 3D-Monster (skin1), gemessen auf 2,2 m, Füße auf Boden, Elite-Skalierung gilt weiter. Pack-Controller ist eine parameterlose Demo-Schleife – Treiber spielt gezielt idle1/walk3/attack1–5/gethit1 per CrossFade, Laufgeschwindigkeit an echte Bewegung gekoppelt. Material-Fix beim Spawn (kein Pink). Ohne Pack: Code-Ghul wie bisher.
+- **Birds (Zacxophone, URP)**: je ein Vogelschwarm (05Birds) kreist über West- (15 m) und Ost-Halle (18 m), gemessen skaliert, keine Collider.
+- **Veridian BuildingBuilder**: 3 echte Häuser (2-/1-stöckig, Stein/Holz) an der West-Stadt-Kante, gemessen ~7 m Grundfläche, Füße y=0, fester Collider, Wege/Fluss geprüft frei. Ost-Halle bleibt Wildnis/Ruinen.
+- **RPGAnimationsPackFREE (DoubleL) auf dem Cyborg-Wächter** (`CyborgRpgIdle`): Humanoid-Clips (Stand-Idle + 5 NPC-Dialog-Gesten) per Playables-API; Humanoid-Avatar wird zur Laufzeit aus dem UE-Skelett des Cyborg gebaut (AvatarBuilder), Fallback = Pack-Controller. Auf den Helden geht es nicht: Code-Figur ohne Rig/Skelett – DoubleL hieße graue Mannequin-Figur statt Key-Art-Held. Ehrlich so an Janis berichtet.
+- **ALP GrassFlowersFREE nicht eingebaut**: nur Texturen + Terrain-Demo-Szene, keine Prefabs/Meshes. Wiese ist bereits echt (Idyllic + Boden-Textur).
+
+Geänderte Dateien: DungeonNewAssets.cs (neu), DungeonAssetProps.cs, WavesFloors.cs, LevelBuilderEditor.cs, TASKS.md, STATUS.md. Nichts gelöscht, Janis_Level unberührt, Balance unverändert (Ghul-Werte gleich, Mimic fair gedeckelt). Statisch geprüft (Klammern/Referenzen/State-Namen im Mutant-Controller verifiziert) – Play-Test durch Janis steht aus, auch der zum vorherigen Batch (Auto/Quest/Loot/Blut/Schlag/Felsen, Commit 5268518).

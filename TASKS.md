@@ -169,3 +169,10 @@ Janis (26.12.2026, 16:30 Uhr, nach Play-Test, Ego-Modus läuft): „Aber die Kam
 Janis Play-Test-Feedback: Schlag-„Strich", schwebende Gegner, Axt geiler, durch Felsen laufen, Auto fahren (bestätigt „Ja"), Sachen auf dem Weg, Questgeber im Boden + nicht ansprechbar, Loot als Waffe/Herz, Blut wie Blut. Alles in einem Batch gebaut, Details in STATUS.md.
 
 - [ ] Play, START: Top-Down Axt schlagen (dicker Pink/Cyan-Bogen, kein Strich), Gegner-Füße auf Boden/Brücke, Felsen fest, Wege frei, Questgeber sichtbar + „E – Reden" (Dialog, im Ego Tasten 1/2), Auto am Spawn mit E einsteigen, WASD/Shift/Leertaste fahren, Gegner überfahren, E aussteigen, Loot (Waffe/Herz/Münzen) + Blut (Spritzer/Lachen) prüfen. Dann V: Ego-Bogen vor Kamera, Axt fett, Auto-Verfolgerkamera, Quest-Dialog per Tasten. Console-Fehler melden.
+
+## Nächster Schritt – Neue Assets prüfen (26.12.2026, 16:54 Uhr)
+
+Janis: „Guck mal ich habe ein paar Assets reingeladen guck mal, ob du damit was Geiles anfangen kannst." Gefunden + eingebaut, Details in STATUS.md „Dungeon City – Neue Assets eingebaut".
+
+- [ ] Play, START: (1) Fallen-Truhen (2 pro Halle, abseits der Wege) – nah rangehen, Truhe wackelt, Mimic-Wesen bricht raus, jagt dich, beißt, Loot (Item + Gold) nach Kill? (2) Schwere Gegner sind jetzt echte MonsterMutant-Monster mit Lauf-/Angriffs-/Treffer-Animation statt Code-Ghul? (3) Vogelschwärme kreisen über beiden Hallen? (4) Echte Veridian-Häuser an der West-Stadt-Kante (fest, nicht auf Wegen)? (5) Cyborg-Wächter im Safe Room mit RPG-Idle + Dialog-Gesten (DoubleL)? (6) Nichts pink, keine roten Console-Fehler, FPS ok?
+- [ ] ALP GrassFlowersFREE ist nur Texturen/Terrain-Demo ohne Prefabs – nicht eingebaut, Wiese bleibt wie sie ist. DoubleL-Clips gehen nicht auf den Helden (Code-Figur ohne Skelett, Key-Art-Look bliebe sonst nicht) – sie laufen auf dem Cyborg.

@@ -217,6 +217,12 @@ public static class LevelBuilderEditor
         // Laternen an der Hauptstraße, Flussufer).
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, openWest);
 
+        // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm,
+        // echte Veridian-Häuser in der West-Stadt.
+        DungeonAssetProps.PlaceMimicTraps(parent, openWest);
+        DungeonAssetProps.PlaceBirdFlocks(parent, openWest);
+        DungeonAssetProps.PlaceVeridianHouses(parent, openWest);
+
         if (withSafeRoomAndCyborg)
         {
             // Cyborg-Wache im Safe Room (Pack-Figur als Referenz).

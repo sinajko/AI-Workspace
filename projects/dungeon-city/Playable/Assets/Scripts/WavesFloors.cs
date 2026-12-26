@@ -242,13 +242,24 @@ public class WaveManager : MonoBehaviour
             }
             else if (roll < 0.65f)
             {
-                // Heavy ghoul: big, slow, lots of health. Haut: blass
-                // graugrüne, fleckige, verrottete Haut.
+                // Heavy ghoul: big, slow, lots of health. Seit
+                // 26.12. echtes animiertes Monster (MonsterMutant
+                // 7) statt Code-Figur; ohne Pack Code-Ghul wie
+                // bisher (blass graugrüne, verrottete Haut).
                 height = 2.2f; radius = 0.5f;
                 typeSpeed = 1.9f; typeHP = 1.8f;
-                enemy = HumanoidBuilder.Build("Enemy_Ghoul", height,
-                    new Color(0.25f, 0.08f, 0.12f), new Color(1f, 0.2f, 0.6f),
-                    2, false, true, false, default(Color), EnemySkinTextures.GetGhoul());
+                enemy = new GameObject("Enemy_Ghoul");
+                bool mutant = false;
+#if UNITY_EDITOR
+                mutant = DungeonAssetProps.TryBuildMutant(enemy.transform, height);
+#endif
+                if (!mutant)
+                {
+                    var ghoul = HumanoidBuilder.Build("GhoulVisual", height,
+                        new Color(0.25f, 0.08f, 0.12f), new Color(1f, 0.2f, 0.6f),
+                        2, false, true, false, default(Color), EnemySkinTextures.GetGhoul());
+                    ghoul.transform.SetParent(enemy.transform, false);
+                }
             }
             else
             {
@@ -661,6 +672,14 @@ public class FloorController : MonoBehaviour
             DungeonAssetProps.TryPlaceCyborgGuard(parent, new Vector3(29.2f, 0f, 32.4f), 215f);
         DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest);
         DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
+        // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm
+        // über der Halle, echte Veridian-Häuser in der West-Stadt.
+        DungeonAssetProps.PlaceMimicTraps(parent, openWest);
+        DungeonAssetProps.PlaceBirdFlocks(parent, openWest);
+        DungeonAssetProps.PlaceVeridianHouses(parent, openWest);
+#else
+        // Player-Build ohne Packs: Fallen-Truhen als Code-Variante.
+        MimicTrap.PlaceAll(parent, openWest);
 #endif
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer) – Code-Deko läuft
