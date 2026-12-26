@@ -431,7 +431,8 @@ public class FloorController : MonoBehaviour
         generator.layout = layout;
         generator.Build(baseSeed + floorIndex * 1337);
 
-        // Walls + 4 rooms (outer walls, divider walls with doors).
+        // Nur noch Außenwände (keine Trennwände mehr, Janis 26.12.)
+        // + 6 Raum-Zonen als Spawn-/Wellen-Zonen.
         float minX = -generator.tileSize * 0.5f;
         float minZ = -generator.tileSize * 0.5f;
         float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;

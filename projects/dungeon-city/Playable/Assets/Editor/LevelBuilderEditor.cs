@@ -39,7 +39,7 @@ public static class LevelBuilderEditor
         generator.layout = layout;
         generator.Build(floorSeed);
 
-        // Walls + rooms.
+        // Nur Außenwände + Raum-Zonen (keine Trennwände mehr).
         float minX = -generator.tileSize * 0.5f;
         float minZ = -generator.tileSize * 0.5f;
         float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;

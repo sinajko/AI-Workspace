@@ -479,13 +479,21 @@ public static class DungeonAssetProps
     public static void PlaceInfernoBossArea(Transform parent, ArenaRooms.Room[] rooms, int seed)
     {
         if (parent == null) return;
+        // Lava-Tümpel in der Boss-Ecke und in Raum 2. ACHTUNG: Die
+        // alten Positionen (51,51), (42,53), (52,8) lagen MITTEN IN
+        // den Türmen von ReturnalBiome.BuildCity (5x5 m) – die Lava
+        // war unsichtbar im Turm versteckt. Jetzt ein paar Meter
+        // verrückt, gleiche Ecken, sichtbar in den Lücken zwischen
+        // den Türmen: (37,5,52) zwischen den Nord-Türmen, (46,5,54)
+        // zwischen Nord-Turm und Außenwand, (52,12,5) in der Lücke
+        // zwischen den Ost-Türmen.
         Vector3[] pools =
         {
-            new Vector3(51f, 0f, 51f),
-            new Vector3(42f, 0f, 53f),
-            new Vector3(52f, 0f, 8f),
+            new Vector3(37.5f, 0f, 52f),
+            new Vector3(46.5f, 0f, 54f),
+            new Vector3(52f, 0f, 12.5f),
         };
-        float[] radii = { 2.5f, 2f, 2.5f };
+        float[] radii = { 2f, 1.8f, 2f };
         // Flüsse (ReturnalBiome): Lava darf nicht ins Wasser laufen.
         var rng = new System.Random(seed + 777);
         Material lavaMat = LoadLavaMaterial();
@@ -512,23 +520,25 @@ public static class DungeonAssetProps
             if (lavaMat != null) pool.GetComponent<Renderer>().material = lavaMat;
             // Warmes Glühen über dem Tümpel.
             DungeonLights.AddGlowLight(parent, p + new Vector3(0f, 1.5f, 0f), new Color(1f, 0.35f, 0.05f), 6f, 4f);
-            // Lavastein-Felsen am Rand des Tümpels.
+            // Lavastein-Felsen am Rand des Tümpels (nicht in den
+            // Türmen – die stehen direkt daneben).
             for (int r = 0; r < 3; r++)
             {
                 float ang = (float)(rng.NextDouble() * 6.283);
                 Vector3 rp = p + new Vector3(Mathf.Cos(ang) * (radii[i] + 0.6f), 0f, Mathf.Sin(ang) * (radii[i] + 0.6f));
                 if (DungeonPaths.IsOnPath(rp, 0.5f)) continue;
+                if (ReturnalBiome.NearTower(rp, 3f)) continue;
                 string rockPath = rng.NextDouble() < 0.5 ? InfernoCrag1Prefab : InfernoCrag3Prefab;
                 var rock = InstantiateProp(parent, rockPath, rp, (float)rng.NextDouble() * 360f, 0.8f + (float)rng.NextDouble() * 0.6f);
                 if (rock != null) rock.name = "PackLavaRock";
             }
         }
         // Kohlenbecken in der Boss-Ecke (Feuer-Deko, wie die
-        // EMBERHOLD-Kohlenbecken). Steht bewusst NICHT bei (48,48) –
-        // da war früher der Teich (44,44) r6, heute ist das Becken
-        // des Ostflusses bei (43,45) in der Nähe – (46,53) bleibt
-        // trocken und abseits vom Wasser.
-        var brazier = InstantiateProp(parent, InfernoBrazierPrefab, new Vector3(46f, 0f, 53f), 45f, 1f);
+        // EMBERHOLD-Kohlenbecken). Steht bei (49,54) – zwischen
+        // Nord-Turm und Außenwand, trocken und abseits vom Wasser
+        // (das Becken des Ostflusses liegt bei (43,45) in der Nähe).
+        // Alter Platz (46,53) war zu nah am neuen Lava-Tümpel.
+        var brazier = InstantiateProp(parent, InfernoBrazierPrefab, new Vector3(49f, 0f, 54f), 45f, 1f);
         if (brazier != null) brazier.name = "PackInfernoBrazier";
     }
 
@@ -562,6 +572,18 @@ public static class DungeonAssetProps
         if (rooms == null || rooms.Length == 0) return;
         if (FirstAvailable(EmberBarrelPrefab, BarrelPrefab) == null &&
             FirstAvailable(EmberTablePrefab, TablePrefab) == null) return;
+        // Außenwände der Arena (Zonen haben 1,5 m Abstand zur Wand):
+        // Regale und Banner hängen an den Außenwänden, nicht an den
+        // alten Trennlinien mitten in der Halle (die sind seit dem
+        // 26.12. weg – Janis: nur Außenwände).
+        Vector2 arenaMin = new Vector2(float.MaxValue, float.MaxValue);
+        Vector2 arenaMax = new Vector2(float.MinValue, float.MinValue);
+        foreach (var room in rooms)
+        {
+            if (!room.valid) continue;
+            arenaMin = new Vector2(Mathf.Min(arenaMin.x, room.min.x - 1.5f), Mathf.Min(arenaMin.y, room.min.y - 1.5f));
+            arenaMax = new Vector2(Mathf.Max(arenaMax.x, room.max.x + 1.5f), Mathf.Max(arenaMax.y, room.max.y + 1.5f));
+        }
         var rng = new System.Random(seed + 4242);
         for (int i = 0; i < rooms.Length; i++)
         {
@@ -579,10 +601,11 @@ public static class DungeonAssetProps
             if ((i == 0 || i == 3) && rng.NextDouble() < 0.7) PlaceCrateStack(parent, room, rng);
             // Kohlenbecken mit Feuer in zwei Räumen.
             if ((i == 2 || i == 5) && rng.NextDouble() < 0.5) PlaceBrazier(parent, room, rng);
-            // Regal/Schrank in zwei Räumen.
-            if ((i == 1 || i == 3) && rng.NextDouble() < 0.7) PlaceShelf(parent, room, rng);
-            // Banner an der Wand.
-            if ((i == 0 || i == 5) && rng.NextDouble() < 0.8) PlaceFlag(parent, room, rng);
+            // Regal/Schrank an einer Außenwand.
+            if ((i == 1 || i == 3) && rng.NextDouble() < 0.7) PlaceShelf(parent, room, rng, arenaMin, arenaMax);
+            // Banner an den Außenwand-Ecken (Südwest- und Nordost-Ecke).
+            if (i == 0 && rng.NextDouble() < 0.8) PlaceFlag(parent, new Vector3(arenaMin.x + 0.7f, 0f, arenaMin.y + 0.7f), rng);
+            if (i == 5 && rng.NextDouble() < 0.8) PlaceFlag(parent, new Vector3(arenaMax.x - 0.7f, 0f, arenaMax.y - 0.7f), rng);
         }
     }
 
@@ -672,23 +695,24 @@ public static class DungeonAssetProps
         if (brazier != null) brazier.name = "PackBrazier";
     }
 
-    static void PlaceShelf(Transform parent, ArenaRooms.Room room, System.Random rng)
+    static void PlaceShelf(Transform parent, ArenaRooms.Room room, System.Random rng, Vector2 arenaMin, Vector2 arenaMax)
     {
-        // Regal an der Westwand des Raums, Richtung Raummitte.
-        float z = room.min.y + 2f + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.y - room.min.y - 4f));
-        Vector3 p = new Vector3(room.min.x + 0.9f, 0f, z);
+        // Regal an einer Außenwand, Richtung Hallenmitte.
+        bool west = rng.NextDouble() < 0.5;
+        float x = west ? arenaMin.x + 0.9f : arenaMax.x - 0.9f;
+        float z = arenaMin.y + 2f + (float)rng.NextDouble() * Mathf.Max(0.01f, (arenaMax.y - arenaMin.y - 4f));
+        Vector3 p = new Vector3(x, 0f, z);
         if (KeepOut(p)) return;
         // Gridness-Regal steht frei; EMBERHOLD-Schrank als Ersatz.
         string path = FirstAvailable(ShelfPrefab, EmberCupboardPrefab);
-        var shelf = InstantiateProp(parent, path, p, 90f, 1f);
+        var shelf = InstantiateProp(parent, path, p, west ? 90f : -90f, 1f);
         if (shelf != null) shelf.name = "PackShelf";
     }
 
-    static void PlaceFlag(Transform parent, ArenaRooms.Room room, System.Random rng)
+    static void PlaceFlag(Transform parent, Vector3 corner, System.Random rng)
     {
-        Vector3 p = new Vector3(room.min.x + 0.7f, 0f, room.min.y + 0.7f);
-        if (KeepOut(p)) return;
-        var flag = InstantiateProp(parent, FlagPrefab, p, 45f, 1f);
+        if (KeepOut(corner)) return;
+        var flag = InstantiateProp(parent, FlagPrefab, corner, 45f, 1f);
         if (flag != null) flag.name = "PackFlag";
     }
 
@@ -710,12 +734,14 @@ public static class DungeonAssetProps
     }
 
     // Stellen, die frei bleiben müssen: Höhleneingang (Level-2-Bogen),
-    // Spieler-Spawn und Safe Room mit Vendor.
+    // Spieler-Spawn, Safe Room mit Vendor, Questgeber und Cyborg-Wache.
     static bool KeepOut(Vector3 p)
     {
         if (Vector3.Distance(p, ReturnalBiome.keepClearPoint) < 4f) return true;
         if (Vector3.Distance(p, new Vector3(0f, 0f, 0f)) < 5f) return true;
         if (Vector3.Distance(p, new Vector3(30f, 0f, 34f)) < 4f) return true;
+        if (Vector3.Distance(p, new Vector3(24f, 0f, 30f)) < 4f) return true;
+        if (Vector3.Distance(p, new Vector3(27f, 0f, 32f)) < 4f) return true;
         return false;
     }
 #endif

@@ -1,11 +1,11 @@
 using UnityEngine;
 
-// Walls and rooms for the arena, Diablo-style: a real dungeon with 6
-// rooms (3 columns x 2 rows) connected by wide doors - two 6 m doors in
-// every shared wall, so there is always more than one way through and
-// nothing feels crossed or blocked. Enemies spawn and wander inside one
-// room each (see EnemyAI), but they only charge the player once he comes
-// close (proximity aggro). Torches mark the doors.
+// Walls and rooms for the arena, Diablo-style: eine große offene
+// Halle mit 6 Raum-Zonen (3 Spalten x 2 Reihen) als Spawn-/
+// Wellen-Zonen – aber OHNE Trennwände (Janis, 26.12.): nur die
+// vier Außenwände stehen. Enemies spawnen in einer Zone und
+// wandern frei durch die Halle (Aggro erst bei Nähe, siehe
+// EnemyAI). Torches mark the outer walls.
 public static class ArenaRooms
 {
     public struct Room
@@ -24,7 +24,6 @@ public static class ArenaRooms
 
     const float WallHeight = 3f;
     const float WallThick = 1f;
-    const float DoorHalf = 3f; // door gap is 6 m wide
 
     public static Room[] Build(Transform parent, float minX, float minZ, float maxX, float maxZ)
     {
@@ -38,48 +37,47 @@ public static class ArenaRooms
         Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
             new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
 
-        // Dungeon grid: 2 vertical dividers (3 columns) + 1 horizontal
-        // divider (2 rows) = 6 rooms. Every shared wall has TWO wide doors.
+        // Keine Trennwände mehr (Janis, 26.12.): Nur noch die vier
+        // Außenwände stehen – das Level ist eine große offene Halle
+        // statt 6 abgetrennter Räume. Die 6 Raum-Zonen unten bleiben
+        // als Spawn-/Wellen-Zonen bestehen, nur ohne Wände dazwischen.
+        // Die alten Trennlinien (x = 1/3 und 2/3, z = 1/2) leben nur
+        // noch als Wegpunkte des Steinweg-Rings weiter (siehe
+        // BuildPaths) – dort stand früher je eine Wand mit Türen.
         float divX1 = minX + (maxX - minX) * 0.33f; // x = 17
         float divX2 = minX + (maxX - minX) * 0.67f; // x = 37
         float divZ = minZ + (maxZ - minZ) * 0.5f;   // z = 27
 
-        // Türen: zwei 6-m-Türen pro Trennwand. Die Bereiche stehen hier
-        // einmal als Konstanten, damit Wände und Wege dieselben Türen
-        // benutzen – sonst läuft der Weg gegen eine Wand.
-        const float doorW1a = 8f, doorW1b = 14f, doorW2a = 38f, doorW2b = 44f;
-        const float doorE1a = 12f, doorE1b = 18f, doorE2a = 42f, doorE2b = 48f;
-        const float doorS1a = 4f, doorS1b = 10f, doorS2a = 44f, doorS2b = 50f;
-
-        // Vertical divider at x = divX1, doors at z = 8..14 and z = 38..44.
-        WallWithDoorsV(parent, divX1, minZ, maxZ, doorW1a, doorW1b, doorW2a, doorW2b);
-        // Vertical divider at x = divX2, doors at z = 12..18 and z = 42..48.
-        WallWithDoorsV(parent, divX2, minZ, maxZ, doorE1a, doorE1b, doorE2a, doorE2b);
-        // Horizontal divider at z = divZ, doors at x = 4..10 and x = 44..50.
-        WallWithDoorsH(parent, divZ, minX, maxX, doorS1a, doorS1b, doorS2a, doorS2b);
-
-        // Torches beside every door. Four of them (spread across the
-        // arena) also get a real flickering point light; the rest stay
-        // emissive only, so the light count stays low for URP forward.
-        foreach (Vector3 torch in new Vector3[]
+        // Fackeln an den Außenwänden (früher standen sie an den
+        // Türen der Trennwände – die gibt es nicht mehr). Je 3 pro
+        // Seite, 4 davon mit echtem Flickerlicht (eins pro Seite).
+        // Positionen meiden die Fluss-Durchlässe in der Südwand
+        // (Westfluss x≈13,5, Ostfluss x≈41) und den Fluss-Auslass
+        // in der Nordwand (x≈9).
+        Vector3[] torchSpots = new Vector3[]
         {
-            new Vector3(divX1, 0, 8f), new Vector3(divX1, 0, 14f),
-            new Vector3(divX1, 0, 38f), new Vector3(divX1, 0, 44f),
-            new Vector3(divX2, 0, 12f), new Vector3(divX2, 0, 18f),
-            new Vector3(divX2, 0, 42f), new Vector3(divX2, 0, 48f),
-            new Vector3(4f, 0, divZ), new Vector3(10f, 0, divZ),
-            new Vector3(44f, 0, divZ), new Vector3(50f, 0, divZ),
-        })
+            // Südwand (z = minZ), Fackel zeigt nach +z.
+            new Vector3(minX + 9f, 0f, minZ), new Vector3((minX + maxX) * 0.5f, 0f, minZ), new Vector3(maxX - 7f, 0f, minZ),
+            // Nordwand (z = maxZ), Fackel zeigt nach -z.
+            new Vector3(minX + 23f, 0f, maxZ), new Vector3(minX + 37f, 0f, maxZ), new Vector3(maxX - 7f, 0f, maxZ),
+            // Westwand (x = minX), Fackel zeigt nach +x.
+            new Vector3(minX, 0f, minZ + 18f), new Vector3(minX, 0f, minZ + 33f), new Vector3(minX, 0f, minZ + 48f),
+            // Ostwand (x = maxX), Fackel zeigt nach -x.
+            new Vector3(maxX, 0f, minZ + 18f), new Vector3(maxX, 0f, minZ + 33f), new Vector3(maxX, 0f, minZ + 48f),
+        };
+        Vector3[] torchNormals = new Vector3[]
         {
-            bool withLight = (torch.x == divX1 && torch.z == 8f)
-                || (torch.x == divX1 && torch.z == 44f)
-                || (torch.x == divX2 && torch.z == 18f)
-                || (torch.x == divX2 && torch.z == 42f);
-            // Türen in der horizontalen Trennwand (z = divZ): Fackel
-            // zeigt nach +z; Türen in den vertikalen Trennwänden
-            // (x = divX1/divX2): nach +x in den Raum.
-            Vector3 normal = torch.z == divZ ? Vector3.forward : Vector3.right;
-            Torch(parent, torch, withLight, normal);
+            Vector3.forward, Vector3.forward, Vector3.forward,
+            Vector3.back, Vector3.back, Vector3.back,
+            Vector3.right, Vector3.right, Vector3.right,
+            Vector3.left, Vector3.left, Vector3.left,
+        };
+        for (int i = 0; i < torchSpots.Length; i++)
+        {
+            // Eins pro Seite mit Licht: Süd-Mitte, Nord-Mitte,
+            // West-Mitte, Ost-Mitte.
+            bool withLight = (i == 1) || (i == 4) || (i == 7) || (i == 10);
+            Torch(parent, torchSpots[i], withLight, torchNormals[i]);
         }
 
         float inset = 1.5f;
@@ -95,6 +93,15 @@ public static class ArenaRooms
             new Room { valid = true, min = new Vector2(divX2 + inset, divZ + inset), max = new Vector2(maxX - inset, maxZ - inset) },
         };
 
+        // Ring-Wegpunkte an den alten Trennlinien: früher standen
+        // hier die Türen in den Trennwänden (zwei 6-m-Türen pro
+        // Wand) – heute sind es nur noch Kurvenpunkte des Weges
+        // auf offenem Boden. Die Werte bleiben, damit der Ring
+        // dieselbe Route läuft wie bisher.
+        const float doorW1a = 8f, doorW1b = 14f, doorW2a = 38f, doorW2b = 44f;
+        const float doorE1a = 12f, doorE1b = 18f, doorE2a = 42f, doorE2b = 48f;
+        const float doorS1a = 4f, doorS1b = 10f, doorS2a = 44f, doorS2b = 50f;
+
         BuildPaths(parent, rooms, divX1, divX2, divZ,
             doorW1a, doorW1b, doorW2a, doorW2b,
             doorE1a, doorE1b, doorE2a, doorE2b,
@@ -108,14 +115,16 @@ public static class ArenaRooms
         return new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
     }
 
-    // Steinwege (DungeonPaths): ein Ring durch alle 6 Räume – jede
-    // Tür wird benutzt, kein Raum ist isoliert, keine Sackgasse –
-    // plus Abzweige zum Spawn, zum Safe Room und zum Level-2-Bogen.
-    // Der Ring folgt dem Raum-Graphen (R0–R1–R2–R5–R4–R3–R0); jede
-    // Trennwand hat nur die zwei Türen oben, also gibt es genau
-    // diesen einen Ring. Wo der Ring einen Fluss kreuzt, baut
-    // ReturnalBiome eine Holzbrücke (siehe dort) – der Weg selbst
-    // läuft geradeaus weiter, die Brücke liegt darüber.
+    // Steinwege (DungeonPaths): ein Ring durch alle 6 Zonen –
+    // Hauptroute, kein Raum isoliert, keine Sackgasse – plus
+    // Abzweige zum Spawn, zum Safe Room und zum Level-2-Bogen.
+    // Der Ring folgt dem Zonen-Graphen (R0–R1–R2–R5–R4–R3–R0);
+    // die Wegpunkte an den alten Trennlinien (x = 17/37, z = 27)
+    // sind heute nur noch Kurvenpunkte auf offenem Boden – dort
+    // standen früher die Türen in den Trennwänden. Wo der Ring
+    // einen Fluss kreuzt, baut ReturnalBiome eine Holzbrücke
+    // (siehe dort) – der Weg selbst läuft geradeaus weiter, die
+    // Brücke liegt darüber.
     // Die alten Teich-Umwege sind raus (keine Seen mehr), die
     // Wegpunkte sind nur noch sanfte Kurven durch die Räume.
     static void BuildPaths(Transform parent, Room[] rooms,
@@ -136,20 +145,20 @@ public static class ArenaRooms
         Vector3[] loop = new Vector3[]
         {
             c0,
-            new Vector3(divX1, 0f, (doorW1a + doorW1b) * 0.5f), // Tür West 1
+            new Vector3(divX1, 0f, (doorW1a + doorW1b) * 0.5f), // ehem. Tür West 1 (heute offener Boden)
             new Vector3(c1.x, 0f, c1.z + 7f), // Raum 1: sanfte Kurve nach Norden
-            new Vector3(divX2, 0f, (doorE1a + doorE1b) * 0.5f), // Tür Ost 1
+            new Vector3(divX2, 0f, (doorE1a + doorE1b) * 0.5f), // ehem. Tür Ost 1 (heute offener Boden)
             c2,
-            new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // Tür Süd 2
+            new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // ehem. Tür Süd 2 (heute offener Boden)
             new Vector3(c5.x - 7f, 0f, c5.z - 10f), // Raum 5: Kurve nach Südwesten
-            new Vector3(divX2, 0f, (doorE2a + doorE2b) * 0.5f), // Tür Ost 2
+            new Vector3(divX2, 0f, (doorE2a + doorE2b) * 0.5f), // ehem. Tür Ost 2 (heute offener Boden)
             c4,
-            new Vector3(divX1, 0f, (doorW2a + doorW2b) * 0.5f), // Tür West 2
+            new Vector3(divX1, 0f, (doorW2a + doorW2b) * 0.5f), // ehem. Tür West 2 (heute offener Boden)
             // Raum 3: Kurve nach Norden, dann runter zur Süd-Tür.
             new Vector3(c3.x + 5f, 0f, c3.z + 10f),
             new Vector3(c3.x - 3f, 0f, c3.z + 10f),
             new Vector3(c3.x - 3f, 0f, c3.z - 8f),
-            new Vector3((doorS1a + doorS1b) * 0.5f, 0f, divZ), // Tür Süd 1
+            new Vector3((doorS1a + doorS1b) * 0.5f, 0f, divZ), // ehem. Tür Süd 1 (heute offener Boden)
         };
         // Abzweige: Spawn (0,0), Safe Room (Arenamitte + 4 m nach
         // Süden, wie FloorController/LevelBuilderEditor), Level-2-Bogen.
@@ -157,30 +166,6 @@ public static class ArenaRooms
         Vector3[] spurSafe = { c4, new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f + 4f) };
         Vector3[] spurArch = { c4, new Vector3(CaveLevel.Entrance.x, 0f, CaveLevel.Entrance.z) };
         DungeonPaths.BuildPaths(parent, loop, spurSpawn, spurSafe, spurArch);
-    }
-
-    // Vertical wall (along z) with two door gaps.
-    static void WallWithDoorsV(Transform parent, float x, float z0, float z1,
-        float d1a, float d1b, float d2a, float d2b)
-    {
-        Wall(parent, new Vector3(x, WallHeight * 0.5f, (z0 + d1a) * 0.5f),
-            new Vector3(WallThick, WallHeight, d1a - z0));
-        Wall(parent, new Vector3(x, WallHeight * 0.5f, (d1b + d2a) * 0.5f),
-            new Vector3(WallThick, WallHeight, d2a - d1b));
-        Wall(parent, new Vector3(x, WallHeight * 0.5f, (d2b + z1) * 0.5f),
-            new Vector3(WallThick, WallHeight, z1 - d2b));
-    }
-
-    // Horizontal wall (along x) with two door gaps.
-    static void WallWithDoorsH(Transform parent, float z, float x0, float x1,
-        float d1a, float d1b, float d2a, float d2b)
-    {
-        Wall(parent, new Vector3((x0 + d1a) * 0.5f, WallHeight * 0.5f, z),
-            new Vector3(d1a - x0, WallHeight, WallThick));
-        Wall(parent, new Vector3((d1b + d2a) * 0.5f, WallHeight * 0.5f, z),
-            new Vector3(d2a - d1b, WallHeight, WallThick));
-        Wall(parent, new Vector3((d2b + x1) * 0.5f, WallHeight * 0.5f, z),
-            new Vector3(x1 - d2b, WallHeight, WallThick));
     }
 
     // Glowing orange torch ember beside a door (Diablo vibe). With

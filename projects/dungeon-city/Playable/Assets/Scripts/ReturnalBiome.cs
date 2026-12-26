@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Returnal-inspired alien overgrowth for the arena: dark meadow patches
 // with glowing mushrooms, alien trees, ruined houses, a broken playground
-// and wrecked cars. Props are placed inside rooms (never on doors, never
+// and wrecked cars. Props are placed inside rooms (never on paths, never
 // on the player spawn or the portal) and the solid ones keep their
 // colliders, so the pathfinding grid (rebuilt after this runs) routes
 // enemies around them. All built from primitives, no new assets.
@@ -11,9 +11,119 @@ public static class ReturnalBiome
     // Keep this point clear of props (cave entrance).
     public static Vector3 keepClearPoint = new Vector3(28f, 0f, 47f);
 
+    // Außenwände der Arena (aus den Raum-Zonen gerechnet, Zonen haben
+    // 1,5 m Abstand zur Wand) – Bäume und Steine stehen nur hier, nicht
+    // an den alten Trennlinien in der Hallenmitte. Wird bei jedem Build
+    // neu gesetzt (siehe SetArenaBounds).
+    static Vector2 ArenaMin = Vector2.zero;
+    static Vector2 ArenaMax = Vector2.zero;
+
+    // Feste Turm-Positionen aus BuildCity (5x5 m, ohne Drehung) und
+    // feste Mid-Rises an der Südkante – damit die Platzierung von
+    // Häusern/Autos prüfen kann, ob ein Fleck frei ist, ohne dass
+    // die Gebäude schon stehen.
+    public static readonly Vector3[] TowerSpots = BuildTowerSpots();
+    static Vector3[] BuildTowerSpots()
+    {
+        var list = new System.Collections.Generic.List<Vector3>();
+        for (int i = 0; i < 6; i++) list.Add(new Vector3(6f + i * 9f, 0f, 51f));
+        foreach (float z in new float[] { 8f, 17f, 36f, 45f })
+        {
+            list.Add(new Vector3(51f, 0f, z));
+            list.Add(new Vector3(6f, 0f, z));
+        }
+        return list.ToArray();
+    }
+    static readonly Vector3[] SouthBlocks =
+    {
+        new Vector3(9f, 0f, 2f), new Vector3(18f, 0f, 2f),
+        new Vector3(36f, 0f, 2f), new Vector3(45f, 0f, 2f),
+    };
+
+    // Schon vergebene Bauplätze in diesem Level (Häuser, Autos) –
+    // damit sich nichts überschneidet. Wird bei jedem Build neu
+    // gesetzt (siehe SetArenaBounds).
+    struct PlacedPlot { public Vector3 pos; public float radius; }
+    static readonly System.Collections.Generic.List<PlacedPlot> PlacedPlots =
+        new System.Collections.Generic.List<PlacedPlot>();
+
+    static void SetArenaBounds(ArenaRooms.Room[] rooms)
+    {
+        if (rooms == null || rooms.Length == 0) return;
+        float minX = float.MaxValue, minZ = float.MaxValue;
+        float maxX = float.MinValue, maxZ = float.MinValue;
+        foreach (var room in rooms)
+        {
+            if (!room.valid) continue;
+            minX = Mathf.Min(minX, room.min.x); minZ = Mathf.Min(minZ, room.min.y);
+            maxX = Mathf.Max(maxX, room.max.x); maxZ = Mathf.Max(maxZ, room.max.y);
+        }
+        if (minX == float.MaxValue) return;
+        ArenaMin = new Vector2(minX - 1.5f, minZ - 1.5f);
+        ArenaMax = new Vector2(maxX + 1.5f, maxZ + 1.5f);
+    }
+
+    // Liegt dieser Punkt zu nah an einem Turm (Abstand < margin)?
+    // Öffentlich, damit auch DungeonAssetProps (Lava-Felsen) die
+    // Türme meiden kann.
+    public static bool NearTower(Vector3 p, float margin)
+    {
+        foreach (var t in TowerSpots)
+            if (Vector3.Distance(p, t) < margin) return true;
+        return false;
+    }
+
+    // Ist dieser Fleck frei für ein Gebäude/Auto? halfX/halfZ sind
+    // die halben Grundriss-Maße (an der Wand ausgerichtet, ohne
+    // Zufalls-Drehung). Prüft: Arena-Grenzen, Wege, Flüsse (inkl.
+    // Brücken – die liegen auf dem Fluss), Sonderstellen (Spawn,
+    // Safe Room, Questgeber, Cyborg-Wache, Level-2-Bogen, Lava),
+    // Türme, Süd-Blöcke und schon vergebene Plätze. Nichts wird
+    // geloggt – der Aufrufer probiert einfach den nächsten
+    // Kandidaten oder lässt das Gebäude weg.
+    static bool IsPlotFree(Vector3 p, float halfX, float halfZ)
+    {
+        float halfDiag = Mathf.Sqrt(halfX * halfX + halfZ * halfZ);
+        if (ArenaMax.x > ArenaMin.x)
+        {
+            if (p.x < ArenaMin.x + halfX || p.x > ArenaMax.x - halfX ||
+                p.z < ArenaMin.y + halfZ || p.z > ArenaMax.y - halfZ) return false;
+        }
+        if (DungeonPaths.IsOnPath(p, halfDiag)) return false;
+        if (IsInRiver(p, halfDiag)) return false;
+        Vector3[] keepOut =
+        {
+            new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 3f),
+            new Vector3(30f, 0f, 34f), new Vector3(24f, 0f, 30f),
+            new Vector3(27f, 0f, 32f), keepClearPoint,
+            // Lava-Tümpel (wie DungeonAssetProps.PlaceInfernoBossArea
+            // – bei Änderung dort auch hier).
+            new Vector3(37.5f, 0f, 52f), new Vector3(46.5f, 0f, 54f),
+            new Vector3(52f, 0f, 12.5f), new Vector3(49f, 0f, 54f),
+        };
+        foreach (var k in keepOut)
+            if (Vector3.Distance(p, k) < halfDiag + 3f) return false;
+        if (NearTower(p, halfDiag + 2.6f)) return false;
+        foreach (var b in SouthBlocks)
+            if (Vector3.Distance(p, b) < halfDiag + 3f) return false;
+        foreach (var plot in PlacedPlots)
+            if (Vector3.Distance(p, plot.pos) < halfDiag + plot.radius + 1f) return false;
+        return true;
+    }
+    static void ClaimPlot(Vector3 p, float halfX, float halfZ)
+    {
+        PlacedPlots.Add(new PlacedPlot
+        {
+            pos = p,
+            radius = Mathf.Sqrt(halfX * halfX + halfZ * halfZ),
+        });
+    }
+
     public static void Build(Transform parent, ArenaRooms.Room[] rooms, int seed)
     {
         if (rooms == null || rooms.Length == 0) return;
+        PlacedPlots.Clear();
+        SetArenaBounds(rooms);
         var rng = new System.Random(seed);
 
         foreach (var room in rooms)
@@ -40,10 +150,11 @@ public static class ReturnalBiome
             // stören sie niemanden, auch nicht in grösserer Zahl.
             for (int i = 0; i < 6; i++)
             {
-                // Kein Baum im Fluss: Die Bäume stehen an den Wänden,
-                // aber ein Wandpunkt kann direkt am Fluss liegen
-                // (z.B. Ostwand von Raum 3 am Westfluss) – dann fällt
-                // der Baum weg, statt im Wasser zu stehen.
+                // Kein Baum im Fluss: Die Bäume stehen an den
+                // Außenwänden, aber ein Wandpunkt kann direkt am
+                // Fluss liegen (z.B. Westwand, wo der Westfluss
+                // die Südwand kreuzt) – dann fällt der Baum weg,
+                // statt im Wasser zu stehen.
                 Vector3 tp = TreePointNearWall(room, rng);
                 if (NearRiver(tp, 1.5f)) continue;
                 Tree(parent, tp, rng);
@@ -96,17 +207,30 @@ public static class ReturnalBiome
             Scrap(parent, p, rng);
         }
 
-        // Ruined houses (rooms B and D)
-        if (rooms.Length > 1) House(parent, RoomCenter(rooms[1]), rng);
-        if (rooms.Length > 3) House(parent, RoomCenter(rooms[3]), rng);
+        // Häuser NUR an den Außenwänden (Janis, 26.12.: "die
+        // Gebäude stehen mitten im Weg rum"). Früher standen sie
+        // auf den Raummitten – eines davon genau auf dem Steinweg.
+        // Feste Plätze, an der Wand ausgerichtet (keine Zufalls-
+        // Drehung, sonst ragt eine Ecke durch die Außenwand oder
+        // auf den Weg). IsPlotFree prüft Wege, Fluss, Türme,
+        // Sonderstellen und schon vergebene Plätze.
+        TryPlaceHouse(parent, new Vector3(27f, 0f, 5f), 0f, rng);
+        TryPlaceHouse(parent, new Vector3(54f, 0f, 26f), 90f, rng);
 
-        // Broken playground (room C)
-        if (rooms.Length > 2) Playground(parent, RoomCenter(rooms[2]), rng);
+        // Spielplatz: raus aus dem Level. Er stand auf Raummitte 2
+        // – genau auf dem Wegpunkt des Steinweg-Rings – und an den
+        // Rändern ist kein freier Platz mehr (Türme überall). Wenn
+        // Janis ihn will, passt er an (51,26) hin, sobald Haus 2
+        // woanders steht – oder ein Turm weicht. Playground()
+        // unten bleibt für später erhalten.
 
-        // Wrecked cars, one per room except the spawn room
-        if (rooms.Length > 1) Car(parent, RandomPointInRoom(rooms[1], rng, 3f), new Color(0.35f, 0.08f, 0.05f), rng, false);
-        if (rooms.Length > 2) Car(parent, RandomPointInRoom(rooms[2], rng, 3f), new Color(0.05f, 0.25f, 0.28f), rng, true);
-        if (rooms.Length > 3) Car(parent, RandomPointInRoom(rooms[3], rng, 3f), new Color(0.15f, 0.15f, 0.18f), rng, false);
+        // Wrack-Autos nur an den Rändern (geparkt an der Wand),
+        // nie auf den Wegen: Zufallspunkte im Randstreifen, mit
+        // IsPlotFree geprüft – passt keiner, fällt das Auto weg
+        // (kein Fehler, nur eine Warnung).
+        TryPlaceCar(parent, new Color(0.35f, 0.08f, 0.05f), rng, false);
+        TryPlaceCar(parent, new Color(0.05f, 0.25f, 0.28f), rng, true);
+        TryPlaceCar(parent, new Color(0.15f, 0.15f, 0.18f), rng, false);
     }
 
     // Underground city: many buildings, high-rises with lit floors and
@@ -117,6 +241,7 @@ public static class ReturnalBiome
     // block the view either.
     public static void BuildCity(Transform parent, ArenaRooms.Room[] rooms, int seed)
     {
+        SetArenaBounds(rooms);
         var rng = new System.Random(seed + 777);
         Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.6f, 0.1f), new Color(0.6f, 1f, 0.3f) };
         // Full skyline ring around the edges: smaller high-rises (8-11 m)
@@ -133,17 +258,11 @@ public static class ReturnalBiome
         foreach (float x in new float[] { 9f, 18f, 36f, 45f })
             MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng);
 
-        if (rooms != null)
-        {
-            // Only one mid-rise per room, so the rooms stay walkable.
-            foreach (var room in rooms)
-            {
-                if (!room.valid) continue;
-                Vector3 p = RandomPointInRoom(room, rng, 4f);
-                if (NearSpecial(p)) continue;
-                MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
-            }
-        }
+        // KEINE Mid-Rises mehr mitten in den Räumen (Janis, 26.12.):
+        // ein 4,5-m-Block an einem Zufallspunkt stand regelmäßig auf
+        // dem Steinweg oder mitten in der Sichtachse. Gebäude stehen
+        // nur noch an den Rändern – die 4 Süd-Blöcke oben reichen,
+        // dazu die 14 Türme und die 2 Häuser aus Build().
         UndergroundMood();
     }
 
@@ -201,6 +320,11 @@ public static class ReturnalBiome
         {
             new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 3f),
             new Vector3(15f, 0f, 15f), new Vector3(33f, 0f, 33f), new Vector3(30f, 0f, 34f),
+            new Vector3(24f, 0f, 30f),
+            // Lava-Tümpel (wie DungeonAssetProps.PlaceInfernoBossArea
+            // – bei Änderung dort auch hier): kein Gras im Feuer.
+            new Vector3(37.5f, 0f, 52f), new Vector3(46.5f, 0f, 54f),
+            new Vector3(52f, 0f, 12.5f),
             keepClearPoint
         };
         foreach (var k in keepOut)
@@ -453,21 +577,39 @@ public static class ReturnalBiome
         c.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 20f - 10f);
     }
 
-    // Baumpunkt an einer zufälligen Raumwand (1,2 m Abstand), damit die
+    // Baumpunkt an einer AUSSENWAND (1,2 m Abstand), damit die
     // Krone nicht über der Kampffläche hängt und Gegner verdeckt.
-    // Nicht auf den Steinwegen: Die Wege kreuzen die Wände an den
-    // Türen – ein Stamm direkt an einer Tür würde den Durchgang
-    // versperren. Bis zu 6 andere Wandpunkte versuchen.
+    // Seit die Trennwände weg sind (Janis, 26.12.), gibt es keine
+    // Innenwände mehr – ein Baum an einer Zonengrenze mitten in
+    // der Halle wäre genau der alte Fehler (Baum mitten im Weg).
+    // Darum: nur Kanten, die auf der Außenwand liegen (die Zonen
+    // haben 1,5 m Abstand zur Wand, Toleranz 1,6 m). Ohne
+    // gesetzte Bounds: alle Kanten wie bisher.
+    // Nicht auf den Steinwegen: ein Stamm direkt am Weg würde den
+    // Durchgang versperren. Bis zu 6 andere Wandpunkte versuchen.
     static Vector3 TreePointNearWall(ArenaRooms.Room room, System.Random rng)
     {
         float m = 1.2f;
         float w = Mathf.Max(0.01f, room.max.x - room.min.x - m * 2f);
         float d = Mathf.Max(0.01f, room.max.y - room.min.y - m * 2f);
         Vector3 last = new Vector3(room.min.x + m, 0f, room.min.y + m);
+        var edges = new System.Collections.Generic.List<int>();
+        if (ArenaMax.x <= ArenaMin.x)
+        {
+            edges.Add(0); edges.Add(1); edges.Add(2); edges.Add(3);
+        }
+        else
+        {
+            if (Mathf.Abs(room.min.x - ArenaMin.x) < 1.6f) edges.Add(0);
+            if (Mathf.Abs(room.max.x - ArenaMax.x) < 1.6f) edges.Add(1);
+            if (Mathf.Abs(room.min.y - ArenaMin.y) < 1.6f) edges.Add(2);
+            if (Mathf.Abs(room.max.y - ArenaMax.y) < 1.6f) edges.Add(3);
+            if (edges.Count == 0) { edges.Add(0); edges.Add(1); edges.Add(2); edges.Add(3); }
+        }
         for (int tries = 0; tries < 6; tries++)
         {
             Vector3 p;
-            switch (rng.Next(4))
+            switch (edges[rng.Next(edges.Count)])
             {
                 case 0: p = new Vector3(room.min.x + m, 0f, room.min.y + m + (float)rng.NextDouble() * d); break;
                 case 1: p = new Vector3(room.max.x - m, 0f, room.min.y + m + (float)rng.NextDouble() * d); break;
@@ -588,8 +730,8 @@ public static class ReturnalBiome
     // Flüsse statt Seen (Janis, 26.12.2026: "Das Wasser sollen
     // keine Seen sein, sondern kleine Flüsse, wo auch Brücken
     // drüber gehen"): zwei schmale, leicht geschwungene Wasserläufe
-    // durch die Arena – Westfluss durch die Räume 0 und 3, Ostfluss
-    // durch die Räume 2 und 5. Das Wasser ist animiert wie bisher
+    // durch die Arena – Westfluss durch die Zonen 0 und 3, Ostfluss
+    // durch die Zonen 2 und 5. Das Wasser ist animiert wie bisher
     // (WaterSurface scrollt die Riffel-Textur in Flussrichtung),
     // aber man kann NICHT mehr durchwaten: Unsichtbare Sperr-Boxen
     // (RiverBlocker, 0,5 m hoch) blockieren Spieler und Gegner –
@@ -599,16 +741,12 @@ public static class ReturnalBiome
     // bzw. enden in einer runden Quelle (Ostfluss, Becken bei
     // (43,45) – da ist die Lava-Ecke, der Fluss läuft nicht in
     // die Lava, und der Turm (42,51) steht 1,8 m vom Becken-Rand).
-    // Sie meiden bewusst: Raummitten, Türen (beide Flüsse kreuzen
-    // die Trennwand z = 27 durch die Mauer, nicht durch die Türen
-    // – Westfluss bei x≈14, Ostfluss bei x≈40, die Wege durch die
-    // Süd-1-Tür (x 4–10) und die Süd-2-Tür (x 44–50) bleiben
-    // trocken), Spawn (0,0), Safe Room (30,34), Questgeber (24,30),
-    // Level-2-Bogen (28,47), Lava-Tümpel und die Boss-Arena.
-    // Unter der Trennwand (z = 27) fliesst das Wasser einfach
-    // durch (Durchlass) – die Wand steht ohnehin schon da, ihr
-    // Collider sperrt den Spieler, das Wasser liegt nur 7 cm
-    // hoch unter der Mauerkante.
+    // Sie meiden bewusst: die Wege (Brücken nur dort, wo der Weg
+    // den Fluss kreuzt), Spawn (0,0), Safe Room (30,34), Questgeber
+    // (24,30), Level-2-Bogen (28,47), Lava-Tümpel und die
+    // Boss-Arena. Seit die Trennwände weg sind (Janis, 26.12.),
+    // fließt das Wasser frei über die offene Halle – kein
+    // Durchlass unter einer Mauer mehr nötig.
     public const float RiverWidth = 2.4f;
     public const float RiverBedWidth = 3.0f;
     public const float RiverBridgeWidth = 2.6f;
@@ -1149,12 +1287,53 @@ public static class ReturnalBiome
         }
     }
 
-    static void House(Transform parent, Vector3 center, System.Random rng)
+    // Haus an einem festen Randplatz, Drehung an der Wand
+    // ausgerichtet (7 m Seite entlang der Wand). Passt der Platz
+    // nicht (Wege/Fluss/Türme), wird das Haus weggelassen statt
+    // mitten in die Halle zu rutschen – lieber ein Haus weniger
+    // als eins im Weg.
+    static void TryPlaceHouse(Transform parent, Vector3 center, float rotY, System.Random rng)
+    {
+        float halfX = rotY == 90f ? 2.5f : 3.5f;
+        float halfZ = rotY == 90f ? 3.5f : 2.5f;
+        if (!IsPlotFree(center, halfX, halfZ))
+        {
+            Debug.LogWarning("Dungeon City: Hausplatz " + center + " ist nicht frei – Haus weggelassen.");
+            return;
+        }
+        House(parent, center, rng, rotY);
+        ClaimPlot(center, halfX, halfZ);
+    }
+
+    // Wrack-Auto an den Rand: Zufallspunkt im Randstreifen
+    // (West/Ost/Süd/Nord), bis zu 40 Versuche – passt keiner,
+    // fällt das Auto weg (kein Fehler, nur eine Warnung).
+    static void TryPlaceCar(Transform parent, Color bodyColor, System.Random rng, bool tilted)
+    {
+        for (int tries = 0; tries < 40; tries++)
+        {
+            Vector3 p;
+            switch (rng.Next(4))
+            {
+                case 0: p = new Vector3(1f + (float)rng.NextDouble() * 4f, 0f, 2f + (float)rng.NextDouble() * 53f); break;
+                case 1: p = new Vector3(52f + (float)rng.NextDouble() * 4f, 0f, 2f + (float)rng.NextDouble() * 53f); break;
+                case 2: p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 1f + (float)rng.NextDouble() * 4f); break;
+                default: p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 52f + (float)rng.NextDouble() * 4f); break;
+            }
+            if (!IsPlotFree(p, 2.5f, 2.5f)) continue;
+            Car(parent, p, bodyColor, rng, tilted);
+            ClaimPlot(p, 2.5f, 2.5f);
+            return;
+        }
+        Debug.LogWarning("Dungeon City: Kein freier Randplatz für ein Wrack-Auto gefunden – Auto weggelassen.");
+    }
+
+    static void House(Transform parent, Vector3 center, System.Random rng, float rotY = -1f)
     {
         var house = new GameObject("RuinedHouse");
         house.transform.SetParent(parent, false);
         house.transform.position = center;
-        house.transform.rotation = Quaternion.Euler(0, (float)rng.NextDouble() * 90f, 0);
+        house.transform.rotation = Quaternion.Euler(0, rotY < 0f ? (float)rng.NextDouble() * 90f : rotY, 0);
         Transform t = house.transform;
 
         // 4 walls (7 x 5 m) with a 2 m door gap on the front side.

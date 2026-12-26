@@ -2,11 +2,10 @@ using UnityEngine;
 using System.Collections.Generic;
 
 // Richtige, begehbare Wege durch das Level: ein Steinweg-Ring durch
-// alle 6 Räume (Hauptroute, jede Tür wird benutzt, kein Raum isoliert,
-// keine Sackgasse) plus Abzweige zum Spawn, zum Safe Room und zum
-// Level-2-Bogen. Gebaut in ArenaRooms.Build – dadurch automatisch im
-// Laufzeit-Level, im Editor-Level ("Level in Szene bauen") und auf
-// Level 2.
+// alle 6 Zonen (Hauptroute, kein Raum isoliert, keine Sackgasse)
+// plus Abzweige zum Spawn, zum Safe Room und zum Level-2-Bogen.
+// Gebaut in ArenaRooms.Build – dadurch automatisch im Laufzeit-Level,
+// im Editor-Level ("Level in Szene bauen") und auf Level 2.
 // Die Wege sind aus den Asset-Packs gebaut, nicht aus Code-Primitiven:
 // Im Editor legt DungeonAssetProps.TryBuildPath echte EMBERHOLD-
 // Bodenplatten (Flagstone, mit Worn/Cracked/Cobble als Abwechslung)

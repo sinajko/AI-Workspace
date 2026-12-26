@@ -51,6 +51,12 @@ Janis (26.12.2026, 12:37 Uhr): "Schau mal wegen Sound FX, das hört sich alles s
 - [ ] In Unity Play drücken (kein Level-Neubau nötig, nur Play – die Sounds hängen an den bisherigen Aufrufpunkten): (1) Schwert-Schwung = echter Swish statt Rauschen? (2) Plasma-Schuss = kurzer Laser statt Piep? (3) Treffer/Crit = echter Metall-Impact? (4) Tod/Boss-Tod = dumpfer Impact / tiefe Explosion? (5) Level-Up = aufsteigender PowerUp-Sound statt Sinus-Arpeggio? (6) Portal = Phaser-Sweep? (7) Donner = echtes Rumpeln (2 s)? (8) Gegner-Growls = echte Zombie-Groans statt Säge-Synth? (9) Pickups: Gold = echte Münzen, XP/Heil/Item = Bestätigungs-Chimes statt Piepsen? (10) Musik bleibt wie bisher (synthetisierte 48-s-Dunkel-Loop, nicht angefasst).
 - [ ] Falls ein Sound weiterhin nach Game Boy klingt: Bescheid sagen, welcher – dann greift dort noch der synthetisierte Fallback (Datei fehlt oder Import noch nicht fertig – nach dem Kopieren Unity einmal neu starten, damit der Import fertig ist).
 
+## Nächster Schritt – Trennwände raus + Terrain-Umbau im Play Mode prüfen
+
+Janis (26.12.2026, 13:18 Uhr): "Kannst du die Trennwände im Level entfernen, nur die äußeren sollen da sein." Zusatz (13:21 Uhr): "Das Terrain muss anders aufgebaut werden, es ist ja einfach alles wahllos irgendwohin platziert worden, die Gebäude stehen mitten im Weg rum." Details in STATUS.md "Dungeon City – Trennwände raus + Terrain-Umbau (26.12.2026)".
+
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) keine Trennwände mehr – nur die 4 Außenwände, das Level ist eine große offene Halle? (2) Überall begehbar, keine unsichtbaren Wände, keine Phantom-Kollisionen? (3) Flüsse + 4 Brücken noch ok (Flüsse laufen jetzt frei, ohne Wanddurchlässe)? (4) Wege frei – keine Gebäude, Bäume oder Props auf den Steinwegen? (5) Häuser nur an den Rändern (Südwand + Ostwand), Sichtachsen von den Wegen frei? (6) Fackeln an den Außenwänden (je 3 pro Seite, 4 mit Flickerlicht)? (7) Lava sichtbar – nicht mehr im Turm versteckt (Boss-Ecke + Raum 2)? (8) Spielplatz ist weg (kommt erst wieder, wenn ein Platz frei ist)?
+
 ## Nächste Schritte – Asset-Packs (nicht jetzt, erst nach dem Play-Test oben)
 
 Was nicht sauber passt, wurde NICHT halb eingebaut:
