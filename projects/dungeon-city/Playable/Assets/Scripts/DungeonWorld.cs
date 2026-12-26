@@ -17,6 +17,8 @@ using UnityEngine;
 // - Durchgang = Tor-Moment: zwei Säulen mit Balken und Neon-
 //   Streifen, Banner, Kohlenbecken, Runen-Ring und Wegweiser auf
 //   einem kleinen Platz (BuildPassagePlaza, Welt-Koordinaten).
+//   Dazu springen kleine elektrische Lichtbögen zwischen den
+//   Glühkugeln der Torsäulen (GateElectricArc, nur Play Mode).
 // - Flussufer: Steine und Schilf entlang beider Flüsse, damit die
 //   Ufer nicht kahl sind (Brücken bleiben frei).
 //
@@ -80,12 +82,15 @@ public static class DungeonWorld
     // (Welt-Koordinaten, parent steht auf (0,0,0)): zwei Säulen in
     // der Wandlinie (Öffnung z=24..36 bleibt frei), Balken mit
     // Neon-Streifen darüber, Banner, Kohlenbecken, Runen-Ring,
-    // Wegweiser und zwei Laternen am Verbinder-Weg.
+    // Wegweiser und zwei Laternen am Verbinder-Weg. GateElectricArc
+    // lässt im Play Mode kleine Lichtbögen zwischen den Säulen-
+    // Glühkugeln springen (kein Collider, Öffnung bleibt frei).
     public static void BuildPassagePlaza(Transform parent)
     {
         if (parent == null) return;
         var root = new GameObject("WeltDeko_Tor");
         root.transform.SetParent(parent, false);
+        root.AddComponent<GateElectricArc>();
         Transform t = root.transform;
         var rng = new System.Random(4711);
 

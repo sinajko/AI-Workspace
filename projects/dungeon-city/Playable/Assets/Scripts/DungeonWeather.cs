@@ -1,8 +1,11 @@
 using UnityEngine;
 
 // Rain + thunderstorm, built entirely in code, no assets: rain streaks
-// as a particle system that follows the player, lightning flashes with
-// a synthesized thunder rumble every 12-25 seconds.
+// as a particle system that follows the player. Every 12-25 seconds a
+// fractal electric arc (DungeonElectricArc: jagged main bolt with
+// branches, additive glow, flicker, impact flash + sparks) strikes the
+// ground near the player; thunder follows a beat later, scaled by the
+// strike distance, plus a scorch mark where it hit.
 public class DungeonWeather : MonoBehaviour
 {
     public static void Ensure()
@@ -17,6 +20,7 @@ public class DungeonWeather : MonoBehaviour
     Light sun;
     float baseSunIntensity = 1f;
     float nextStrike;
+    float pendingThunderAt = -1f;
     float flash; // 0..1, decays fast; drawn as a white overlay
 
     void Start()
@@ -93,52 +97,59 @@ public class DungeonWeather : MonoBehaviour
             nextStrike = Time.time + Random.Range(12f, 25f);
             Strike();
         }
+        // Donner kurz nach dem sichtbaren Einschlag, nicht exakt
+        // gleichzeitig: naeher = schneller, weiter = spaeter.
+        if (pendingThunderAt > 0f && Time.time >= pendingThunderAt)
+        {
+            pendingThunderAt = -1f;
+            DungeonAudio.PlayThunder();
+        }
         if (flash > 0f)
         {
             flash = Mathf.Max(0f, flash - Time.deltaTime * 4f);
-            if (sun != null) sun.intensity = baseSunIntensity + flash * 2.5f;
+            if (sun != null) sun.intensity = baseSunIntensity + flash * 2.2f;
         }
     }
 
     void Strike()
     {
+        if (player == null) return;
         flash = 1f;
-        SpawnBolt();
-        DungeonAudio.PlayThunder();
+
+        Vector3 ground = StrikeGroundPoint();
+        Vector3 top = ground + new Vector3(
+            Random.Range(-1.5f, 1.5f), 18f, Random.Range(-1.5f, 1.5f));
+        DungeonElectricArc.SpawnLightning(top, ground);
+        SpawnScorch(ground);
+
+        float distance = Vector3.Distance(
+            new Vector3(player.position.x, 0f, player.position.z), ground);
+        pendingThunderAt = Time.time + Mathf.Clamp(distance * 0.018f, 0.09f, 0.28f);
     }
 
-    // A visible lightning bolt that strikes the ground 6-15 m from the
-    // player: jagged segments from the sky + a scorch mark where it hit.
-    void SpawnBolt()
+    // Einschlagpunkt 6-15 m vom Spieler, aber immer im Level
+    // (x=-1..115, z=1..55) und auf dem Boden (y=0.05) – der
+    // Spieler-Root steht bei y=1, der alte Blitz endete deshalb
+    // einen Meter über dem Boden.
+    Vector3 StrikeGroundPoint()
     {
-        if (player == null) return;
-        Vector2 off = Random.insideUnitCircle.normalized * Random.Range(6f, 15f);
-        Vector3 ground = player.position + new Vector3(off.x, 0f, off.y);
-        Vector3 top = ground + Vector3.up * 18f;
-        var bolt = new GameObject("LightningBolt");
-        Vector3 prev = top;
-        int segments = 7;
-        for (int i = 1; i <= segments; i++)
+        Vector3 origin = new Vector3(player.position.x, 0f, player.position.z);
+        for (int attempt = 0; attempt < 8; attempt++)
         {
-            float f = (float)i / segments;
-            Vector3 p = Vector3.Lerp(top, ground, f);
-            if (i < segments)
-            {
-                p.x += Random.Range(-1.2f, 1.2f);
-                p.z += Random.Range(-1.2f, 1.2f);
-            }
-            Vector3 mid = (prev + p) * 0.5f;
-            float len = Vector3.Distance(prev, p);
-            var seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            seg.transform.SetParent(bolt.transform, false);
-            seg.transform.position = mid;
-            seg.transform.localScale = new Vector3(0.1f, len, 0.1f);
-            seg.transform.rotation = Quaternion.FromToRotation(Vector3.up, (p - prev).normalized);
-            seg.GetComponent<Renderer>().material = DungeonCityVisuals.CreateMaterial(new Color(0.85f, 0.95f, 1f), true);
-            Object.Destroy(seg.GetComponent<Collider>());
-            prev = p;
+            Vector2 off = Random.insideUnitCircle.normalized * Random.Range(6f, 15f);
+            Vector3 candidate = origin + new Vector3(off.x, 0f, off.y);
+            if (candidate.x >= -1f && candidate.x <= 115f &&
+                candidate.z >= 1f && candidate.z <= 55f)
+                return new Vector3(candidate.x, 0.05f, candidate.z);
         }
-        Object.Destroy(bolt, 0.22f);
+        Vector3 fallback = origin + new Vector3(8f, 0f, 0f);
+        return new Vector3(
+            Mathf.Clamp(fallback.x, -1f, 115f), 0.05f,
+            Mathf.Clamp(fallback.z, 1f, 55f));
+    }
+
+    void SpawnScorch(Vector3 ground)
+    {
         var scorch = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         scorch.name = "LightningScorch";
         scorch.transform.position = ground + Vector3.up * 0.03f;
@@ -151,7 +162,7 @@ public class DungeonWeather : MonoBehaviour
     void OnGUI()
     {
         if (flash <= 0f) return;
-        GUI.color = new Color(0.9f, 0.95f, 1f, flash * 0.25f);
+        GUI.color = new Color(0.9f, 0.95f, 1f, flash * 0.18f);
         GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
         GUI.color = Color.white;
     }

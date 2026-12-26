@@ -71,6 +71,13 @@ Janis (26.12.2026, 15:44 Uhr): "Jetzt nimm das alles und mach eine schöne Welt 
 - [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) Hauptstraße erkennbar – breiterer Weg (3,4 m) vom Spawn durch die West-Halle, durchs Tor bis ans hintere Ende der Ost-Halle (End-Platz vor Haus 2), mit Laternen und Randsteinen als Führung? (2) West-Halle = Stadt: Marktplatz am Safe Room (Stände, Bänke, Banner), Lagerfeuer-Platz, Brunnen, Park-Ecke, warmes Licht? (3) Ost-Halle = Wildnis: Friedhof, Ruinen, kaputter Karren, mehr Kristalle/Leuchtpilze, kaltes Cyan-Licht? (4) Durchgang als Tor: Säulen + Balken, Banner, Kohlenbecken, Wegweiser, Runen-Ring? (5) Flussufer mit Steinen/Schilf, Brücken frei (Hauptweg-Brücken breiter)? (6) Nichts blockiert: Hauptstraße/Ring/Abzweige begehbar, Wellen/Boss/Quest/Loot wie bisher, Gegner finden durchs Tor? (7) FPS ok (neue Deko + wenige neue Lichter)?
 - [ ] Falls etwas pink aussieht (Gridness-Banner/Tränke): Edit → Render Pipeline → URP → Upgrade Project Materials. Falls Deko im Weg steht oder eine Laterne im Fluss: Bescheid sagen, wo.
 
+## Nächster Schritt – Lichtbögen im Play Mode prüfen (26.12.2026)
+
+Janis (26.12.2026, 15:48 Uhr): "Kannst du mal gucken, diese Lichtbögen, die da sind, kann man das machen, dass das ein geiler Lichtbogen ist oder kann man da schönere Effekte mit einbauen?" Details in STATUS.md "Dungeon City – Lichtbögen (26.12.2026)".
+
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play und Gewitter abwarten (erster Einschlag nach ca. 8–15 s, danach alle 12–25 s): (1) Blitz als gezackter Lichtbogen mit Nebenästen statt starrer Würfel-Segmente, jedes Mal anders? (2) Heller weiß-cyaner Kern mit breitem Glühen (Bloom), schnelles Flackern und Formwechsel (Restrikes) statt gleichmäßigem Ausblenden? (3) Einschlag sichtbar am Boden (6–15 m vom Spieler) mit Flash-Licht, Funken und Brandfleck, Donner kurz danach? (4) Am Tor springen kleine Cyan-Lichtbögen zwischen den Torsäulen (meist über die ganze Öffnung, manchmal nur ein Teilstück), dezent und nicht dauerhaft blendend, Durchgang bleibt frei? (5) FPS ok, keine Console-Fehler?
+- [ ] Falls der Blitz zu dick/dünn, zu hell oder das Tor zu wild ist: Bescheid sagen, dann werden Breite/Intensität/Häufigkeit nachgestellt.
+
 ## Nächste Schritte – Asset-Packs (nicht jetzt, erst nach dem Play-Test oben)
 
 Was nicht sauber passt, wurde NICHT halb eingebaut:
