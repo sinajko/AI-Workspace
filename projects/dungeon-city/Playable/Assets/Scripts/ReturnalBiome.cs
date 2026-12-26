@@ -289,6 +289,15 @@ public static class ReturnalBiome
         TryPlaceCar(parent, new Color(0.35f, 0.08f, 0.05f), rng, false);
         TryPlaceCar(parent, new Color(0.05f, 0.25f, 0.28f), rng, true);
         TryPlaceCar(parent, new Color(0.15f, 0.15f, 0.18f), rng, false);
+
+        // Returnal-Leveldesign (Janis, 26.12. 18:11: „schau dir
+        // Returnal an und bau unser Level schön"): Alien-
+        // Landmarken wie in den überwucherten Ruinen – dunkle
+        // Stein-Monolithen mit Kreis-Löchern und Glyphen,
+        // Torbogen über der Hauptstraße, Statuen-Fragment,
+        // schwebende Kristalle, Sporen in der Luft. Nur
+        // Inspiration, keine Original-Assets/Namen.
+        BuildAlienLandmarks(parent, rng);
     }
 
     // Underground city: many buildings, high-rises with lit floors and
@@ -1519,19 +1528,31 @@ public static class ReturnalBiome
     //   Lichtpool pro Halle, warm West / kalt Ost wie bisher.
     static void UndergroundMood(bool east = false)
     {
+        // Returnal-Biome (Janis, 26.12.): West = überwucherte
+        // Ruinen (dunkles Grün/Blau, Regen-Nebel, warmes
+        // Stadtlicht als Kontrast), Ost = rote Wüste-Anklang
+        // (rötlicher Nebel, dunklere Ruinen, Magenta-Glühen).
+        // Nebel/Ambient sind global – BiomeMoodZone blendet
+        // am Tor (x = 57) sanft zwischen beiden Stimmungen um,
+        // je nachdem, wo der Spieler steht. Hier nur Startwert.
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = new Color(0.025f, 0.04f, 0.08f);
-        RenderSettings.fogDensity = 0.013f;
+        RenderSettings.fogColor = BiomeMoodZone.WestFog;
+        RenderSettings.fogDensity = 0.0135f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+        if (GameObject.Find("BiomeMoodZone") == null)
+        {
+            var mood = new GameObject("BiomeMoodZone");
+            mood.AddComponent<BiomeMoodZone>();
+        }
         // Janis, 26.12.: „Sonne sieht komisch aus, einfach nur ein
         // Fleck auf dem Boden" – die Overhead-Spots malten eine
         // sichtbare Lichtscheibe mit harter Kante. Spots sind raus;
         // das Licht kommt jetzt gleichmäßig von Sonne + Ambient
         // (beide etwas angehoben, damit es gleich hell bleibt).
-        RenderSettings.ambientSkyColor = new Color(0.30f, 0.32f, 0.42f);
-        RenderSettings.ambientEquatorColor = new Color(0.19f, 0.18f, 0.22f);
-        RenderSettings.ambientGroundColor = new Color(0.09f, 0.08f, 0.08f);
+        RenderSettings.ambientSkyColor = BiomeMoodZone.WestSky;
+        RenderSettings.ambientEquatorColor = new Color(0.16f, 0.20f, 0.19f);
+        RenderSettings.ambientGroundColor = new Color(0.07f, 0.09f, 0.07f);
         RenderSettings.ambientIntensity = 1f;
 
         // Sonne von oben: vorhandene „Sun" aus der Szene nehmen
@@ -1542,8 +1563,8 @@ public static class ReturnalBiome
         if (sunLight == null) sunLight = sun.AddComponent<Light>();
         sunLight.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
-        sunLight.color = new Color(1f, 0.96f, 0.88f);
-        sunLight.intensity = 1.35f;
+        sunLight.color = BiomeMoodZone.WestSun;
+        sunLight.intensity = 1.30f;
         sunLight.shadows = LightShadows.Soft;
         sunLight.shadowStrength = 0.55f;
         sunLight.shadowBias = 0.05f;
@@ -2458,6 +2479,364 @@ public static class ReturnalBiome
         }
     }
 
+    // ---- Returnal-Leveldesign (Janis, 26.12. 18:11) ----
+    // Was von Returnal übernommen ist (nur Inspiration):
+    // - Overgrown Ruins: dunkle, regenfeuchte Alien-Ruinen,
+    //   brutalistische Steinplatten mit Kreis-Löchern
+    //   (Trypophobie-Motiv der Entwickler), Statuen, Säulen,
+    //   alles von leuchtender Flora überwuchert.
+    // - Crimson Wastes: rote Wüste, erodierte Ruinen, roter
+    //   Nebel/Sand, trockene Pflanzen – bei uns die Ost-Halle.
+    // - Biolumineszenz: Magenta/Cyan-Glühen in dunkler Welt,
+    //   Sporen/Partikel in der Luft, dichter Nebel, Licht-
+    //   strahlen, Landmarken als Sichtachsen-Ziele.
+    // West leuchtet teal/cyan (Stadt-Kontrast warm), Ost
+    // magenta/rot (Wüste). Keine Original-Assets oder -Namen.
+    static Color AlienGlow()
+    {
+        return EastHall ? new Color(1f, 0.16f, 0.55f)
+                        : new Color(0.10f, 0.95f, 0.85f);
+    }
+    static Color AlienStone()
+    {
+        return EastHall ? new Color(0.16f, 0.11f, 0.10f)
+                        : new Color(0.11f, 0.14f, 0.14f);
+    }
+
+    static bool LandmarkSpotFree(Vector3 p, float margin)
+    {
+        if (p.x < 1.2f || p.x > 55.8f || p.z < 1.2f || p.z > 55.8f) return false;
+        if (DungeonPaths.IsOnPath(p, margin)) return false;
+        if (IsInRiver(p, margin * 0.7f)) return false;
+        if (NearSpecial(p)) return false;
+        if (NearTower(p, margin + 2.2f)) return false;
+        return true;
+    }
+
+    static void BuildAlienLandmarks(Transform parent, System.Random rng)
+    {
+        var root = new GameObject(EastHall ? "AlienLandmarks_Ost" : "AlienLandmarks_West");
+        root.transform.SetParent(parent, false);
+        Transform t = root.transform;
+
+        // Monolithen an Ecken/Rändern als Landmarken: von Spawn,
+        // Hauptstraße und Tor aus sichtbar (Sichtachsen), aber
+        // nie auf Wegen/Flüssen/Sonderstellen. Front zeigt in
+        // die Halle (rotY = Blickrichtung der Kreis-Löcher).
+        var spots = new[]
+        {
+            new Vector3(3.4f, 0f, 54.2f),   // Nordwest-Ecke
+            new Vector3(53.6f, 0f, 54.2f),  // Nordost-Ecke
+            new Vector3(53.6f, 0f, 3.4f),   // Südost-Ecke
+            new Vector3(3.4f, 0f, 21f),     // Westrand, Blick aufs Tor
+            new Vector3(20f, 0f, 54.4f),    // Nordrand
+            new Vector3(36f, 0f, 3.4f),     // Südrand (Ost: neben umgekipptem Haus)
+        };
+        foreach (var s in spots)
+        {
+            if (!LandmarkSpotFree(s, 2.0f)) continue;
+            float rotY = Mathf.Atan2(28f - s.x, 28f - s.z) * Mathf.Rad2Deg;
+            float h = 7f + (float)rng.NextDouble() * 3f;
+            AlienMonolith(t, s, rotY, h, rng);
+        }
+
+        // Torbogen über der Hauptstraße (Avenue z = 22,5): zwei
+        // Alien-Säulen neben dem Weg, Balken mit Kreis-Loch
+        // darüber, Ranken und Glühkugeln hängen herunter.
+        // Durchfahrt bleibt komplett frei (Auto + Gegner).
+        AlienArch(t, EastHall ? 30f : 23f, rng);
+
+        // Statuen-Fragment: gebrochene Säule mit Kopf, halb im
+        // Boden versunken, ein leuchtendes Auge.
+        var statueSpot = EastHall ? new Vector3(49f, 0f, 40f)
+                                  : new Vector3(9f, 0f, 40f);
+        if (LandmarkSpotFree(statueSpot, 2.2f))
+            AlienStatueFragment(t, statueSpot, rng);
+
+        // Zerstörte Hightech: schiefer Antennenmast mit Kabeln
+        // und leuchtender Spitze (Wrack-Element wie in Returnal).
+        var mastSpot = EastHall ? new Vector3(48f, 0f, 20f)
+                                : new Vector3(24f, 0f, 8f);
+        if (LandmarkSpotFree(mastSpot, 1.8f))
+            AlienMast(t, mastSpot, rng);
+
+        // Schwebende Kristall-Splitter über der Halle (langsam
+        // driftend, kein Collider) + Sporen-Wolken in der Luft.
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 p = new Vector3(4f + (float)rng.NextDouble() * 49f,
+                3.2f + (float)rng.NextDouble() * 3.2f,
+                4f + (float)rng.NextDouble() * 49f);
+            var shard = Part(t, PrimitiveType.Cube, "FloatingShard", p,
+                new Vector3(0.35f, 1.5f, 0.35f), AlienGlow(), false, true);
+            shard.transform.localRotation = Quaternion.Euler(
+                (float)rng.NextDouble() * 50f - 25f,
+                (float)rng.NextDouble() * 180f,
+                (float)rng.NextDouble() * 50f - 25f);
+            var drift = shard.AddComponent<FireflyDrift>();
+            drift.phase = (float)rng.NextDouble() * 6.28f;
+            drift.speed = 0.12f + (float)rng.NextDouble() * 0.12f;
+        }
+        for (int c = 0; c < 4; c++)
+        {
+            Vector3 center = new Vector3(6f + (float)rng.NextDouble() * 45f,
+                1.2f + (float)rng.NextDouble() * 1.6f,
+                6f + (float)rng.NextDouble() * 45f);
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 p = center + new Vector3(
+                    (float)rng.NextDouble() * 3f - 1.5f,
+                    (float)rng.NextDouble() * 1.2f - 0.6f,
+                    (float)rng.NextDouble() * 3f - 1.5f);
+                var spore = Part(t, PrimitiveType.Sphere, "Spore", p,
+                    new Vector3(0.09f, 0.09f, 0.09f), AlienGlow(), false, true);
+                var drift = spore.AddComponent<FireflyDrift>();
+                drift.phase = (float)rng.NextDouble() * 6.28f;
+                drift.speed = 0.25f + (float)rng.NextDouble() * 0.3f;
+            }
+        }
+
+        // Glyphen-Steine an den Rändern: kleine Steinplatten mit
+        // leuchtenden Schrift-Zeilen (eigenes Muster, keine
+        // Original-Glyphen), wie Wegweiser einer toten Kultur.
+        for (int i = 0; i < 14; i++)
+        {
+            float edge = (float)rng.NextDouble();
+            Vector3 p = edge < 0.5f
+                ? new Vector3(2.2f + (float)rng.NextDouble() * 52f, 0f,
+                      rng.NextDouble() < 0.5f ? 2.2f : 54.8f)
+                : new Vector3(rng.NextDouble() < 0.5f ? 2.2f : 54.8f, 0f,
+                      2.2f + (float)rng.NextDouble() * 52f);
+            if (!LandmarkSpotFree(p, 1.1f)) continue;
+            float rotY = Mathf.Atan2(28f - p.x, 28f - p.z) * Mathf.Rad2Deg;
+            GlyphStone(t, p, rotY, rng);
+        }
+    }
+
+    // Dunkle Steinplatte mit Kreis-Löchern und Glyphen-Spalte,
+    // von Ranken und Leuchtpilzen überwuchert. Collider an der
+    // Platte (fest, Pfadfinder routet drumherum).
+    static void AlienMonolith(Transform parent, Vector3 pos, float rotY,
+        float height, System.Random rng)
+    {
+        var g = new GameObject("AlienMonolith");
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = pos;
+        g.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+        Transform t = g.transform;
+        Color stone = AlienStone();
+        Color glow = AlienGlow();
+
+        // Sockel + Platte (leicht schief = uralt).
+        Part(t, PrimitiveType.Cube, "MonolithBase", new Vector3(0f, 0.3f, 0f),
+            new Vector3(2.6f, 0.6f, 1.6f), stone, true);
+        var slab = Part(t, PrimitiveType.Cube, "MonolithSlab",
+            new Vector3(0f, height * 0.5f + 0.4f, 0f),
+            new Vector3(1.9f, height, 0.85f), stone, true);
+        slab.transform.localRotation = Quaternion.Euler(
+            (float)rng.NextDouble() * 3f - 1.5f, 0f,
+            (float)rng.NextDouble() * 3f - 1.5f);
+        // Abgebrochene Ecke oben: dunkler Keil daneben am Boden.
+        var chunk = Part(t, PrimitiveType.Cube, "MonolithChunk",
+            new Vector3(1.5f, 0.45f, 0.7f), new Vector3(1.1f, 0.9f, 0.8f), stone, true);
+        chunk.transform.localRotation = Quaternion.Euler(12f, 35f, 8f);
+
+        // Kreis-Löcher in der Front (+z): leuchtender Ring,
+        // schwarzes Loch darin – das Returnal-Motiv.
+        float[] ringY = { 0.78f, 0.58f, 0.40f };
+        float[] ringR = { 0.62f, 0.46f, 0.34f };
+        for (int i = 0; i < ringY.Length; i++)
+        {
+            float y = height * ringY[i] + 0.4f;
+            var ring = Part(t, PrimitiveType.Cylinder, "MonolithRing",
+                new Vector3(0f, y, 0.44f),
+                new Vector3(ringR[i] * 2f, 0.10f, ringR[i] * 2f), glow, false, true);
+            ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var hole = Part(t, PrimitiveType.Cylinder, "MonolithHole",
+                new Vector3(0f, y, 0.47f),
+                new Vector3(ringR[i] * 1.45f, 0.10f, ringR[i] * 1.45f),
+                new Color(0.01f, 0.01f, 0.02f), false, true);
+            hole.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
+
+        // Glyphen-Spalte links an der Front: kurze leuchtende
+        // Striche in unregelmäßigen Zeilen.
+        for (int row = 0; row < 7; row++)
+        {
+            float y = 1.3f + row * (height - 2.2f) / 7f;
+            int strokes = 1 + rng.Next(3);
+            for (int sIdx = 0; sIdx < strokes; sIdx++)
+            {
+                Part(t, PrimitiveType.Cube, "MonolithGlyph",
+                    new Vector3(-0.68f + sIdx * 0.24f, y, 0.45f),
+                    new Vector3(0.16f, 0.07f, 0.05f), glow, false, true);
+            }
+        }
+
+        // Überwucherung: Ranken an der Seite, Leuchtpilze und
+        // Trümmer am Fuß.
+        Vines(t, new Vector3(0.95f, 0f, 0.2f), height * 0.8f, rng);
+        GlowMushroomsAt(t, new Vector3(-1.1f, 0f, 0.9f), rng);
+        RubblePile(t, new Vector3(0.6f, 0f, 1.1f), 0.9f, rng);
+    }
+
+    // Torbogen über der Hauptstraße: Säulen stehen neben dem
+    // Weg (z = 22,5 ± 3,5), Balken in 6,2 m Höhe darüber.
+    static void AlienArch(Transform parent, float centerX, System.Random rng)
+    {
+        Vector3 a = new Vector3(centerX, 0f, 19f);
+        Vector3 b = new Vector3(centerX, 0f, 26f);
+        if (!LandmarkSpotFree(a, 1.0f) || !LandmarkSpotFree(b, 1.0f)) return;
+        var g = new GameObject("AlienArch");
+        g.transform.SetParent(parent, false);
+        Transform t = g.transform;
+        Color stone = AlienStone();
+        Color glow = AlienGlow();
+
+        foreach (var p in new[] { a, b })
+        {
+            Part(t, PrimitiveType.Cube, "ArchPillarBase", p + new Vector3(0f, 0.3f, 0f),
+                new Vector3(1.7f, 0.6f, 1.7f), stone, true);
+            Part(t, PrimitiveType.Cube, "ArchPillar", p + new Vector3(0f, 3.4f, 0f),
+                new Vector3(1.15f, 6.2f, 1.15f), stone, true);
+            // Glyphen am Säulenfuß, zur Straße hin.
+            float face = p.z < 22.5f ? 0.60f : -0.60f;
+            for (int row = 0; row < 4; row++)
+                Part(t, PrimitiveType.Cube, "ArchGlyph",
+                    p + new Vector3(0f, 1.1f + row * 0.55f, face),
+                    new Vector3(0.5f, 0.09f, 0.05f), glow, false, true);
+            Vines(t, p + new Vector3(0.6f, 0f, 0f), 4.5f, rng);
+            GlowMushroomsAt(t, p + new Vector3(-0.9f, 0f, 0.6f), rng);
+        }
+        // Balken mit großem Kreis-Loch in der Mitte.
+        Part(t, PrimitiveType.Cube, "ArchBeam", new Vector3(centerX, 6.7f, 22.5f),
+            new Vector3(1.2f, 1.1f, 9.2f), stone, false);
+        foreach (float side in new[] { -0.62f, 0.62f })
+        {
+            var ring = Part(t, PrimitiveType.Cylinder, "ArchRing",
+                new Vector3(centerX + side, 6.7f, 22.5f),
+                new Vector3(1.7f, 0.10f, 1.7f), glow, false, true);
+            ring.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            var hole = Part(t, PrimitiveType.Cylinder, "ArchHole",
+                new Vector3(centerX + side * 1.04f, 6.7f, 22.5f),
+                new Vector3(1.25f, 0.10f, 1.25f),
+                new Color(0.01f, 0.01f, 0.02f), false, true);
+            hole.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+        // Ranken + Glühkugeln hängen vom Balken (über dem Weg,
+        // hoch genug für Auto und Kamera).
+        for (int i = 0; i < 6; i++)
+        {
+            float z = 19.6f + i * 1.15f;
+            float len = 0.8f + (float)rng.NextDouble() * 1.1f;
+            Part(t, PrimitiveType.Cylinder, "ArchVine",
+                new Vector3(centerX + (float)rng.NextDouble() * 0.6f - 0.3f,
+                    6.15f - len * 0.5f, z),
+                new Vector3(0.07f, len, 0.07f), new Color(0.04f, 0.22f, 0.10f), false);
+            Part(t, PrimitiveType.Sphere, "ArchGlowOrb",
+                new Vector3(centerX, 6.05f - len, z),
+                new Vector3(0.20f, 0.20f, 0.20f), glow, false, true);
+        }
+    }
+
+    // Gebrochene Statue: Säulenstumpf, gefallener Kopf mit
+    // leuchtendem Auge, Trümmer und Pilze darum.
+    static void AlienStatueFragment(Transform parent, Vector3 pos, System.Random rng)
+    {
+        var g = new GameObject("AlienStatueFragment");
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = pos;
+        g.transform.localRotation = Quaternion.Euler(0f,
+            (float)rng.NextDouble() * 360f, 0f);
+        Transform t = g.transform;
+        Color stone = AlienStone();
+        Color glow = AlienGlow();
+
+        Part(t, PrimitiveType.Cylinder, "StatueBase", new Vector3(0f, 0.25f, 0f),
+            new Vector3(2.4f, 0.5f, 2.4f), stone, true);
+        var stump = Part(t, PrimitiveType.Cylinder, "StatueStump",
+            new Vector3(0f, 1.9f, 0f), new Vector3(1.15f, 3.4f, 1.15f), stone, true);
+        stump.transform.localRotation = Quaternion.Euler(4f, 0f, -5f);
+        // Torso-Rest schief auf dem Stumpf.
+        var torso = Part(t, PrimitiveType.Cube, "StatueTorso",
+            new Vector3(0.15f, 4.1f, 0f), new Vector3(1.5f, 1.6f, 0.95f), stone, false);
+        torso.transform.localRotation = Quaternion.Euler(0f, 18f, 9f);
+        // Gefallener Kopf daneben, Auge leuchtet noch.
+        var head = Part(t, PrimitiveType.Sphere, "StatueHead",
+            new Vector3(1.9f, 0.62f, 0.8f), new Vector3(1.25f, 1.45f, 1.25f), stone, true);
+        head.transform.localRotation = Quaternion.Euler(70f, 30f, 0f);
+        Part(t, PrimitiveType.Sphere, "StatueEye",
+            new Vector3(2.25f, 1.05f, 1.25f), new Vector3(0.30f, 0.16f, 0.30f),
+            glow, false, true);
+        Vines(t, new Vector3(-0.7f, 0f, 0.4f), 3.2f, rng);
+        GlowMushroomsAt(t, new Vector3(-1.3f, 0f, 1f), rng);
+        RubblePile(t, new Vector3(1.2f, 0f, -0.9f), 1.1f, rng);
+    }
+
+    // Schiefer Hightech-Mast (Wrack): Antenne, Kabel zum Boden,
+    // leuchtende Spitze, Schrott am Fuß.
+    static void AlienMast(Transform parent, Vector3 pos, System.Random rng)
+    {
+        var g = new GameObject("AlienMast");
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = pos;
+        g.transform.localRotation = Quaternion.Euler(0f,
+            (float)rng.NextDouble() * 360f, 0f);
+        Transform t = g.transform;
+        Color metal = new Color(0.13f, 0.14f, 0.16f);
+        Color glow = AlienGlow();
+
+        var pole = Part(t, PrimitiveType.Cylinder, "MastPole",
+            new Vector3(0f, 3.6f, 0f), new Vector3(0.22f, 7.4f, 0.22f), metal, true);
+        pole.transform.localRotation = Quaternion.Euler(6f, 0f, -8f);
+        Part(t, PrimitiveType.Cube, "MastBox", new Vector3(0.4f, 0.55f, 0.2f),
+            new Vector3(1.1f, 1.1f, 0.8f), metal, true);
+        Part(t, PrimitiveType.Sphere, "MastTip", new Vector3(-0.95f, 7.15f, 0.75f),
+            new Vector3(0.34f, 0.34f, 0.34f), glow, false, true);
+        // Kabel: dünne, schräg gespannte Zylinder zum Boden.
+        for (int i = 0; i < 3; i++)
+        {
+            float ang = i * 2.1f + 0.5f;
+            Vector3 foot = new Vector3(Mathf.Cos(ang) * 2.6f, 0.05f, Mathf.Sin(ang) * 2.6f);
+            Vector3 top = new Vector3(-0.5f, 6.4f, 0.4f);
+            Vector3 mid = (foot + top) * 0.5f;
+            var cable = Part(t, PrimitiveType.Cylinder, "MastCable", mid,
+                new Vector3(0.05f, Vector3.Distance(foot, top), 0.05f),
+                new Color(0.05f, 0.05f, 0.06f), false);
+            cable.transform.localRotation = Quaternion.FromToRotation(
+                Vector3.up, (top - foot).normalized);
+        }
+        GlowMushroomsAt(t, new Vector3(1f, 0f, -0.8f), rng);
+        RubblePile(t, new Vector3(-1f, 0f, 0.8f), 0.8f, rng);
+    }
+
+    // Kleine Glyphen-Platte am Rand.
+    static void GlyphStone(Transform parent, Vector3 pos, float rotY, System.Random rng)
+    {
+        var g = new GameObject("GlyphStone");
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = pos;
+        g.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+        Transform t = g.transform;
+        float h = 1.4f + (float)rng.NextDouble() * 0.9f;
+        var slab = Part(t, PrimitiveType.Cube, "GlyphSlab",
+            new Vector3(0f, h * 0.5f, 0f), new Vector3(0.95f, h, 0.35f),
+            AlienStone(), true);
+        slab.transform.localRotation = Quaternion.Euler(
+            (float)rng.NextDouble() * 6f - 3f, 0f, (float)rng.NextDouble() * 6f - 3f);
+        Color glow = AlienGlow();
+        for (int row = 0; row < 4; row++)
+        {
+            int strokes = 1 + rng.Next(3);
+            for (int sIdx = 0; sIdx < strokes; sIdx++)
+                Part(t, PrimitiveType.Cube, "GlyphStroke",
+                    new Vector3(-0.26f + sIdx * 0.26f, h - 0.35f - row * 0.34f, 0.20f),
+                    new Vector3(0.18f, 0.08f, 0.05f), glow, false, true);
+        }
+        if (rng.NextDouble() < 0.6f)
+            GlowMushroomsAt(t, new Vector3(0.6f, 0f, 0.4f), rng);
+    }
+
     static void Fireflies(Transform parent, System.Random rng)
     {
         // Drifting glow motes in the air, so the whole arena shimmers.
@@ -3041,5 +3420,68 @@ public class RiverSparkle : MonoBehaviour
         if (length <= 0.01f) return;
         float d = (Time.time * speed + phase) % length;
         transform.localPosition = start + dir * d;
+    }
+}
+
+// Biom-Stimmung wie in Returnal: West-Halle = überwucherte
+// Ruinen (dunkles Grün/Blau, Regen-Nebel), Ost-Halle = rote
+// Wüste (rötlicher Nebel, warmes rotes Licht). Blendet am Tor
+// (Welt-x = 57, gemeinsame Wand) sanft um, je nachdem, wo der
+// Spieler steht. Ego-Modus behält seinen dünneren Nebel.
+public class BiomeMoodZone : MonoBehaviour
+{
+    public static readonly Color WestFog = new Color(0.020f, 0.050f, 0.045f);
+    public static readonly Color EastFog = new Color(0.095f, 0.032f, 0.035f);
+    public static readonly Color WestSky = new Color(0.24f, 0.34f, 0.36f);
+    public static readonly Color EastSky = new Color(0.40f, 0.25f, 0.27f);
+    public static readonly Color WestSun = new Color(0.90f, 1f, 0.94f);
+    public static readonly Color EastSun = new Color(1f, 0.80f, 0.70f);
+
+    Transform player;
+    Light sun;
+    float blend; // 0 = West, 1 = Ost
+
+    void Start()
+    {
+        var p = GameObject.FindGameObjectWithTag("Player");
+        if (p != null) player = p.transform;
+        var s = GameObject.Find("Sun");
+        if (s != null) sun = s.GetComponent<Light>();
+        blend = player != null && player.position.x > 57f ? 1f : 0f;
+        Apply();
+    }
+
+    void Update()
+    {
+        if (player == null)
+        {
+            var p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) player = p.transform;
+            else return;
+        }
+        float target = Mathf.Clamp01((player.position.x - 52f) / 10f);
+        if (Mathf.Abs(target - blend) < 0.001f) return;
+        blend = Mathf.MoveTowards(blend, target, Time.deltaTime * 0.35f);
+        Apply();
+    }
+
+    void Apply()
+    {
+        RenderSettings.fog = true;
+        RenderSettings.fogMode = FogMode.ExponentialSquared;
+        RenderSettings.fogColor = Color.Lerp(WestFog, EastFog, blend);
+        float density = Mathf.Lerp(0.0135f, 0.0115f, blend);
+        if (FirstPersonMode.IsActive) density = Mathf.Min(density, 0.0075f);
+        RenderSettings.fogDensity = density;
+        RenderSettings.ambientSkyColor = Color.Lerp(WestSky, EastSky, blend);
+        RenderSettings.ambientEquatorColor = Color.Lerp(
+            new Color(0.16f, 0.20f, 0.19f), new Color(0.24f, 0.16f, 0.16f), blend);
+        RenderSettings.ambientGroundColor = Color.Lerp(
+            new Color(0.07f, 0.09f, 0.07f), new Color(0.12f, 0.07f, 0.06f), blend);
+        if (sun != null)
+        {
+            sun.color = Color.Lerp(WestSun, EastSun, blend);
+            sun.intensity = Mathf.Lerp(1.30f, 1.22f, blend);
+        }
     }
 }

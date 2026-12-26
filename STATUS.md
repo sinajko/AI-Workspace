@@ -349,3 +349,17 @@ Janis: „Mach einfach an dem weiter und guck mal wegen dem Hausdesign nochmal, 
 - **Ost-Ruinen:** Großes Haus, Süd-Häuser, Türme und umgekipptes Gebäude gleiche Bauart/Oberflächen wie West, nur dunkler und zerstört: eingestürzte Front, Schindel-Dachplatten daneben, Sparren, Brandflecken/Risse, Aschehaufen, kaputte Zäune, Trümmer, Ranken, Leuchtpilze, schiefe Schilder/Läden, dunkle Fenster.
 - Geänderte Dateien: ReturnalBiome.cs, DungeonAssetProps.cs, TASKS.md, STATUS.md. Statisch geprüft (Klammern/Referenzen/Geometrie der Plätze und Gärten gegen Wege/Flüsse/Türme), Gameplay/Balance unverändert, nichts unter y=0, keine neuen Abhängigkeiten, Janis_Level unberührt. Kein Unity-Lauf möglich – Play-Test durch Janis steht aus, auch zu den vorherigen Batches (5268518, 616722a, 1501ec1).
 - Janis' Schritt: Einfach Play drücken, durch die Stadt laufen/fahren, Häuser von oben (Top-Down) und unten (V, Ego) ansehen, Ost-Ruinen prüfen, FPS/Console ok?
+
+## Dungeon City – Returnal-Leveldesign (26.12.2026, 18:11 Uhr)
+
+Janis: „schau dir auch mal bitte returnal an .. und dann unser level design :) bau das mal schöhn :)" Returnal (Housemarque) per Web-Recherche studiert (Overgrown Ruins / Crimson Wastes / Echoing Ruins, Art-of-Returnal-Notizen, PlayStation-/Digital-Foundry-Artikel) – nur Inspiration, keine Original-Assets oder -Namen im Spiel. Basis Commit f9e645d.
+
+Was von Returnal übernommen ist:
+- **Alien-Architektur:** dunkle brutalistische Stein-Monolithen (7–10 m) mit Kreis-Löchern (das Trypophobie-Motiv der Entwickler: Kreise/Löcher in quadratischer Architektur) und leuchtenden Glyphen-Spalten, an Ecken/Rändern als Landmarken mit Sichtachsen von Spawn/Hauptstraße/Tor, von Ranken und Leuchtpilzen überwuchert, abgebrochene Ecke + Trümmer am Fuß.
+- **Torbogen über der Hauptstraße** (West x=23, Ost x=30): Alien-Säulen neben dem Weg, Balken mit großem Kreis-Loch in 6,7 m Höhe, Ranken und Glühkugeln hängen herunter, Durchfahrt komplett frei (Auto/Gegner).
+- **Statuen-Fragment** (gebrochene Säule, gefallener Kopf mit leuchtendem Auge) und **schiefer Hightech-Mast** mit Kabeln und leuchtender Spitze als Wrack-Elemente.
+- **Biolumineszenz:** schwebende Kristall-Splitter, Sporen-Wolken in der Luft, Glyphen-Steine an den Rändern, Leucht-Adern in der Boden-Textur (West teal, Ost magenta, nicht auf Wegen).
+- **Biome wie Returnal:** West = überwucherte Ruinen (dunkles Grün/Blau, Regen-Nebel, sattes Grün, warmes Stadtlicht als Kontrast), Ost = rote Wüste (roter Sand/Erde in der Boden-Textur, weniger Wiese, trockene Pflanzen, rötlicher Nebel, Magenta-Laternen/Runensteine an der Hauptstraße). `BiomeMoodZone` blendet Nebel/Ambient/Sonnenfarbe am Tor (x=57) sanft um, je nach Spielerposition; Ego-Modus behält dünneren Nebel.
+
+Geänderte Dateien: ReturnalBiome.cs (Landmarken + BiomeMoodZone), DungeonGroundTexture.cs (Ost rot + Leucht-Adern), DungeonWorld.cs (Ost-Laternen/Runensteine magenta), TASKS.md, STATUS.md. Alle Plätze gegen Wege/Flüsse/Türme/Sonderstellen geprüft (LandmarkSpotFree, sonst wird das Stück weggelassen), Collider an Monolithen/Säulen/Statue/Mast/Glyphen-Steinen, nichts unter y=0, Partikel/Motes begrenzt, Balance unverändert, Janis_Level unberührt. Statisch geprüft (Klammern/Referenzen/Platz-Geometrie), kein Unity-Lauf möglich – Play-Test durch Janis steht aus.
+- Janis' Schritt: Einfach Play drücken, Stadt und Ost-Halle ansehen, durchs Tor laufen (Stimmung wechselt grün-blau → rot?), V für Ego – sieht es aus wie Returnal?

@@ -204,7 +204,9 @@ public static class DungeonWorld
     // Lichter gibt es an Markt/Lagerfeuer/Friedhof/Ruinen/Tor.
     static void MainRoadLamps(Transform parent, bool east, System.Random rng)
     {
-        Color glow = east ? ColdGlow : WarmGlow;
+        // Ost = rote Wüste (Returnal): Laternen magenta/rot
+        // statt cyan, West bleibt warmes Stadtlicht.
+        Color glow = east ? new Color(1f, 0.30f, 0.45f) : WarmGlow;
         float d = 6f;
         int side = 1;
         foreach (var spot in WalkPolyline(MainRoadPoints(east), 6f, 11f))
@@ -247,7 +249,7 @@ public static class DungeonWorld
             var stone = Part(parent, PrimitiveType.Cube,
                 rune ? "WorldRuneStone" : "WorldEdgeStone",
                 p + new Vector3(0f, 0.14f, 0f), new Vector3(0.34f, 0.28f, 0.34f),
-                rune ? (east ? ColdGlow : WarmGlow) : StoneGrey, false, rune);
+                rune ? (east ? new Color(1f, 0.25f, 0.50f) : WarmGlow) : StoneGrey, false, rune);
             stone.transform.localRotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
         }
     }
