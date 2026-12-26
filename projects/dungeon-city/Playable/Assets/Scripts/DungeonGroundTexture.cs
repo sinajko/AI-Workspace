@@ -38,6 +38,9 @@ public static class DungeonGroundTexture
     // vorher, mobile-ready).
     const float MinX = -3f, MaxX = 117f, MinZ = -3f, MaxZ = 117f;
     const int MaskW = 512, MaskH = 512;
+    // Weg-Abstandsfeld feiner (1024 = ca. 8,5 px/m), damit die
+    // Wegkante sauber und weich wird statt chunky (Janis 00:18).
+    const int PathMaskW = 1024, PathMaskH = 1024;
 
     static Texture2D cachedTexture;
     static int cachedSeed;
@@ -140,6 +143,7 @@ public static class DungeonGroundTexture
     {
         float[] earthMask, wetMask, meadowBoost;
         BuildMasks(out earthMask, out wetMask, out meadowBoost);
+        float[] pathDist = BuildPathDist();
 
         var pixels = new Color32[TextureWidth * TextureHeight];
         for (int py = 0; py < TextureHeight; py++)
@@ -149,7 +153,7 @@ public static class DungeonGroundTexture
             {
                 float x = MinX + (px + 0.5f) / TextureWidth * (MaxX - MinX);
                 pixels[py * TextureWidth + px] =
-                    GroundColor(x, z, seed, earthMask, wetMask, meadowBoost);
+                    GroundColor(x, z, seed, earthMask, wetMask, meadowBoost, pathDist);
             }
         }
         var tex = new Texture2D(TextureWidth, TextureHeight,
@@ -165,7 +169,7 @@ public static class DungeonGroundTexture
 
     static Color32 GroundColor(float x, float z, int seed,
                                float[] earthMask, float[] wetMask,
-                               float[] meadowBoost)
+                               float[] meadowBoost, float[] pathDist)
     {
         // Zonen-Charakter wie Returnal-Biome (Janis, 26.12.):
         // West = überwucherte Ruinen (sattes dunkles Grün),
@@ -239,6 +243,40 @@ public static class DungeonGroundTexture
 
         Color col = Color.Lerp(soil, grass, meadow);
 
+        // Weg als sauberer Waldboden (Janis, 27.12. 00:18):
+        // festgetretene Erde, Mitte heller, Kante weich ins
+        // Moos auslaufend, feine Koernung, seltene matte
+        // Blatt-/Stein-Sprenkler. Kein Band-Mesh, keine Stoesse.
+        float dEdge = SampleMask(pathDist, x, z, PathMaskW, PathMaskH);
+        float pathAlpha = 1f - Smooth01((dEdge + 0.05f) / 0.6f);
+        if (pathAlpha > 0.001f)
+        {
+            Color pathDark = new Color(0.072f, 0.054f, 0.037f);
+            Color pathLight = new Color(0.148f, 0.108f, 0.070f);
+            Color path = Color.Lerp(pathDark, pathLight,
+                Mathf.Clamp01(detail * 0.55f + micro * 0.55f));
+            // Mitte ausgetretener/heller als der Rand.
+            float center = Smooth01((-dEdge - 0.15f) / 0.85f);
+            path = Color.Lerp(path, new Color(0.175f, 0.130f, 0.084f),
+                              center * 0.55f);
+            // Schmaler dunklerer Saum an der Wegkante.
+            float rim = 1f - Smooth01(Mathf.Abs(dEdge + 0.10f) / 0.28f);
+            float rimShade = 1f - rim * 0.22f;
+            path = new Color(path.r * rimShade, path.g * rimShade,
+                             path.b * rimShade);
+            // Feine Koernung + seltene matte Sprenkler (Blatt/Stein).
+            float pgrain = 0.88f + micro * 0.24f;
+            path = new Color(path.r * pgrain, path.g * pgrain,
+                             path.b * pgrain);
+            float speck = Hash01(Mathf.FloorToInt(x * 11f),
+                                 Mathf.FloorToInt(z * 11f), seed + 149);
+            if (speck > 0.94f)
+                path = Color.Lerp(path, new Color(0.150f, 0.088f, 0.040f), 0.45f);
+            else if (speck < 0.035f)
+                path = Color.Lerp(path, new Color(0.110f, 0.112f, 0.100f), 0.5f);
+            col = Color.Lerp(col, path, pathAlpha);
+        }
+
         // Feuchte Ufer an den Flüssen: dunkel, leicht grün-braun.
         Color wetCol = new Color(0.045f, 0.068f, 0.042f);
         col = Color.Lerp(col, wetCol, wet * 0.85f);
@@ -249,7 +287,7 @@ public static class DungeonGroundTexture
         // auf Wegen (earth-Maske frisst sie weg).
         float veinNoise = Noise(x * 0.22f, z * 0.22f, seed + 131);
         float vein = Mathf.Clamp01(1f - Mathf.Abs(veinNoise - 0.5f) * 22f);
-        vein *= Mathf.Clamp01((macro - 0.45f) * 3f) * (1f - earth);
+        vein *= Mathf.Clamp01((macro - 0.45f) * 3f) * (1f - earth) * (1f - pathAlpha);
         if (vein > 0.02f)
         {
             Color veinCol = Color.Lerp(
@@ -317,7 +355,7 @@ public static class DungeonGroundTexture
                             z > Mathf.Max(seg.a.z, seg.b.z) + 3f) continue;
                         float d = DistanceToSegment(x, z, seg.a, seg.b)
                                   - seg.width * 0.5f;
-                        e = Mathf.Max(e, (1f - Smooth01((d - 0.05f) / 1.15f)) * 0.88f);
+                        e = Mathf.Max(e, (1f - Smooth01((d - 0.05f) / 0.8f)) * 0.55f);
                         if (e >= 0.999f) break;
                     }
                 }
@@ -415,17 +453,60 @@ public static class DungeonGroundTexture
 
     static float SampleMask(float[] mask, float x, float z)
     {
-        float fx = (x - MinX) / (MaxX - MinX) * MaskW - 0.5f;
-        float fz = (z - MinZ) / (MaxZ - MinZ) * MaskH - 0.5f;
-        int x0 = Mathf.Clamp(Mathf.FloorToInt(fx), 0, MaskW - 1);
-        int z0 = Mathf.Clamp(Mathf.FloorToInt(fz), 0, MaskH - 1);
-        int x1 = Mathf.Min(x0 + 1, MaskW - 1);
-        int z1 = Mathf.Min(z0 + 1, MaskH - 1);
+        return SampleMask(mask, x, z, MaskW, MaskH);
+    }
+
+    static float SampleMask(float[] mask, float x, float z, int w, int h)
+    {
+        float fx = (x - MinX) / (MaxX - MinX) * w - 0.5f;
+        float fz = (z - MinZ) / (MaxZ - MinZ) * h - 0.5f;
+        int x0 = Mathf.Clamp(Mathf.FloorToInt(fx), 0, w - 1);
+        int z0 = Mathf.Clamp(Mathf.FloorToInt(fz), 0, h - 1);
+        int x1 = Mathf.Min(x0 + 1, w - 1);
+        int z1 = Mathf.Min(z0 + 1, h - 1);
         float tx = Mathf.Clamp01(fx - x0);
         float tz = Mathf.Clamp01(fz - z0);
-        float a = Mathf.Lerp(mask[z0 * MaskW + x0], mask[z0 * MaskW + x1], tx);
-        float b = Mathf.Lerp(mask[z1 * MaskW + x0], mask[z1 * MaskW + x1], tx);
+        float a = Mathf.Lerp(mask[z0 * w + x0], mask[z0 * w + x1], tx);
+        float b = Mathf.Lerp(mask[z1 * w + x0], mask[z1 * w + x1], tx);
         return Mathf.Lerp(a, b, tz);
+    }
+
+    // Abstand zur Wegkante (negativ = auf dem Weg) fuer genau
+    // Janis' Zeichnungs-Linien. Pro Segment nur seine Bounding-
+    // Box rastern - schnell trotz 1024er Feld.
+    static float[] BuildPathDist()
+    {
+        var dist = new float[PathMaskW * PathMaskH];
+        for (int i = 0; i < dist.Length; i++) dist[i] = 10f;
+        var segments = DungeonPaths.Segments;
+        if (segments == null) return dist;
+        float cellX = (MaxX - MinX) / PathMaskW;
+        float cellZ = (MaxZ - MinZ) / PathMaskH;
+        foreach (var seg in segments)
+        {
+            float pad = seg.width * 0.5f + 0.9f;
+            int x0 = Mathf.Clamp(Mathf.FloorToInt(
+                (Mathf.Min(seg.a.x, seg.b.x) - pad - MinX) / cellX), 0, PathMaskW - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt(
+                (Mathf.Max(seg.a.x, seg.b.x) + pad - MinX) / cellX), 0, PathMaskW - 1);
+            int z0 = Mathf.Clamp(Mathf.FloorToInt(
+                (Mathf.Min(seg.a.z, seg.b.z) - pad - MinZ) / cellZ), 0, PathMaskH - 1);
+            int z1 = Mathf.Clamp(Mathf.CeilToInt(
+                (Mathf.Max(seg.a.z, seg.b.z) + pad - MinZ) / cellZ), 0, PathMaskH - 1);
+            for (int mz = z0; mz <= z1; mz++)
+            {
+                float z = MinZ + (mz + 0.5f) * cellZ;
+                for (int mx = x0; mx <= x1; mx++)
+                {
+                    float x = MinX + (mx + 0.5f) * cellX;
+                    float d = DistanceToSegment(x, z, seg.a, seg.b)
+                              - seg.width * 0.5f;
+                    int i = mz * PathMaskW + mx;
+                    if (d < dist[i]) dist[i] = d;
+                }
+            }
+        }
+        return dist;
     }
 
     static float CircleMask(float x, float z, float cx, float cz,

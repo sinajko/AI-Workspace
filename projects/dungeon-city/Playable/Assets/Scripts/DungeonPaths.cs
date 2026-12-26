@@ -437,89 +437,20 @@ public static class DungeonPaths
         return false;
     }
 
-    // Waldboden-Band statt Platten (Janis, 26.12. 23:59):
-    // weiches Mesh entlang des Segments, Waldboden-Textur mit
-    // Alpha-Auslauf, keine Bordsteine/Fugen/Pfuetzen/Kanal-
-    // deckel. Vertices alle ~1 m, damit das Band dem Terrain
-    // folgt (DungeonHeight hebt jeden Vertex einzeln).
-    static Material forestPathMat;
-    static Material ForestPathMaterial()
-    {
-        if (forestPathMat != null) return forestPathMat;
-        forestPathMat = DungeonCityVisuals.CreateTexturedMaterial("forest_path");
-        if (forestPathMat == null) return null;
-        // Transparent, damit der Alpha-Auslauf der Textur wirkt.
-        if (forestPathMat.HasProperty("_Surface"))
-            forestPathMat.SetFloat("_Surface", 1f);
-        if (forestPathMat.HasProperty("_Blend"))
-            forestPathMat.SetFloat("_Blend", 0f);
-        if (forestPathMat.HasProperty("_AlphaClip"))
-            forestPathMat.SetFloat("_AlphaClip", 0f);
-        if (forestPathMat.HasProperty("_ZWrite"))
-            forestPathMat.SetFloat("_ZWrite", 0f);
-        forestPathMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        forestPathMat.renderQueue = 3000;
-        return forestPathMat;
-    }
-
+    // Wege sauber (Janis, 27.12. 00:18: "die wege sind
+    // immernoch kacke"): KEIN Band-Mesh mehr. Die ueberlappenden
+    // transparenten Segmente machten Flecken an jedem Stoss und
+    // die Blatt-Textur wirkte dreckig. Der Weg wird jetzt als
+    // sauberer Waldboden direkt in die Boden-Textur gemalt
+    // (DungeonGroundTexture, Abstandsfeld zu genau diesen
+    // Segmenten, weiche Kante) - keine Stoesse, keine Flecken,
+    // folgt dem Terrain exakt. Hier wird nur das Segment
+    // registriert (IsOnPath/ClearPaths/Bruecken/Maske).
     static void BuildSegment(Transform parent, Vector3 a, Vector3 b, float width, Material curbMat)
     {
         Vector3 dir = b - a;
         dir.y = 0f;
-        float len = dir.magnitude;
-        if (len < 0.1f) return;
-        dir /= len;
-        Vector3 perp = new Vector3(dir.z, 0f, -dir.x);
-        // Sichtbares Band breiter als der Weg, Rand laeuft aus.
-        float bandWidth = width + 1.6f;
-        int steps = Mathf.Max(1, Mathf.CeilToInt(len / 1f));
-        // Querschnitt: 5 Punkte, UV-u 0..1 (Alpha in Textur).
-        float[] across = { -0.5f, -0.25f, 0f, 0.25f, 0.5f };
-        var verts = new Vector3[(steps + 1) * across.Length];
-        var uvs = new Vector2[verts.Length];
-        for (int i = 0; i <= steps; i++)
-        {
-            Vector3 center = a + dir * (len * i / steps);
-            for (int j = 0; j < across.Length; j++)
-            {
-                Vector3 v = center + perp * (across[j] * bandWidth);
-                v.y = 0.04f;
-                int idx = i * across.Length + j;
-                verts[idx] = v;
-                // Textur alle ~2,4 m laengs wiederholen.
-                uvs[idx] = new Vector2(j / (float)(across.Length - 1),
-                    len * i / steps / 2.4f);
-            }
-        }
-        var tris = new int[steps * (across.Length - 1) * 6];
-        int t = 0;
-        for (int i = 0; i < steps; i++)
-            for (int j = 0; j < across.Length - 1; j++)
-            {
-                int v0 = i * across.Length + j;
-                int v1 = v0 + 1;
-                int v2 = v0 + across.Length;
-                int v3 = v2 + 1;
-                tris[t++] = v0; tris[t++] = v2; tris[t++] = v1;
-                tris[t++] = v1; tris[t++] = v2; tris[t++] = v3;
-            }
-        var mesh = new Mesh();
-        mesh.name = "ForestPath";
-        mesh.vertices = verts;
-        mesh.uv = uvs;
-        mesh.triangles = tris;
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
-
-        var go = new GameObject("ForestPath");
-        go.transform.SetParent(parent, false);
-        go.AddComponent<MeshFilter>().sharedMesh = mesh;
-        var renderer = go.AddComponent<MeshRenderer>();
-        renderer.material = ForestPathMaterial();
-        renderer.shadowCastingMode =
-            UnityEngine.Rendering.ShadowCastingMode.Off;
-        renderer.receiveShadows = true;
-
+        if (dir.magnitude < 0.1f) return;
         Segments.Add(new Segment(a, b, width));
     }
 

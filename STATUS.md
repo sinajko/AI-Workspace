@@ -1,3 +1,8 @@
+## Dungeon City – Wege sauber statt Band-Flecken (27.12.2026, 00:18 Uhr)
+- Janis: "die wege sind immernoch kacke". Ursache: Waldboden-Band-Mesh je Segment, transparent ueberlappend an jedem Stoss = Flecken; Blatt-Textur (grau/orange) wirkte dreckig, Raender unsauber.
+- Fix: Band-Mesh komplett raus (BuildSegment registriert nur noch das Segment). Weg wird als sauberer Waldboden direkt in die Boden-Textur gemalt: Abstandsfeld (1024er Feld, pro Segment nur Bounding-Box gerastert) zu genau Janis' Zeichnungs-Linien, festgetretene Erde, Mitte heller, schmaler dunkler Saum, Kante weich (0,6 m) ins Moos, feine Koernung, seltene matte Blatt-/Stein-Sprenkler. Keine Stoesse/Flecken, folgt Terrain exakt, Bruecken/Tore unveraendert, ClearPaths/IsOnPath unveraendert (Wege komplett frei). Erd-Schulter um Wege schmaler/schwaecher, Leucht-Adern nicht auf Wegen. Alte ForestPath-Baender aus gespeicherter Szene werden beim Play geloescht.
+- Nur statische Checks, kein Unity-Lauf. Test: Play -> START, Wege sauberer Waldboden exakt wie Zeichnung, weiche Kanten, keine Flecken, frei befahrbar.
+
 ## Dungeon City – NOTFALL "alles weg" gefixt (27.12.2026, 00:16 Uhr)
 - Janis: "was hast du getan? es ist alles weg". Editor.log: Unity-Neustart 00:15, Compile ok, Play lief, Szenen-Level zur Laufzeit entfernt, Neubau kam nur bis Halle 1 (PlaceJanisAssets4), dann kein Fortschritt mehr im Log (letzte Zeile 00:16:46). Gespeicherte Szene NICHT leer: SampleScene.unity 190 MB, 5 Wurzeln sichtbar, Janis_Level unberuehrt.
 - Ursache: Raeum-Sweep rekursiv (23:59) rief pro Knoten GetComponentsInChildren auf = quadratisch bei zehntausenden Objekten, Bau fror in Halle 1 ein; Szenen-Level war schon weg, Neubau nie fertig. Dazu tausende MaterialFix-Log-Zeilen mit Stacktrace.

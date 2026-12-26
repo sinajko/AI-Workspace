@@ -1,3 +1,4 @@
+- [ ] Wege sauber pruefen (Janis 27.12. 00:18 "die wege sind immernoch kacke"): Play -> START, Wege als sauberer Waldboden in Bodentextur, exakt Zeichnungs-Linien, weiche Kanten, keine Flecken/Stoesse/Baender, komplett frei. Details STATUS.md oben.
 - [ ] NOTFALL "alles weg" (Janis 27.12. 00:16): Play -> START GAME, Ladebalken laeuft durch alle 4 Hallen, Console "Halle fertig" x4 + "Level fertig gebaut", Welt da, Wege frei. Details STATUS.md oben.
 - [x] Compiler-Fehler gefixt (Janis 27.12. 00:14): 'vine' + 'BuildFloor' CS0103. Test: Play, keine Fehler.
 - [x] Echtes Moos statt Kreise (Janis 27.12. 00:11): CC0-Moos-Textur Poly Haven Forest Leaves 02, Flecken an Ruinen/Felswaenden/Baumstaemmen/Haus-Sockeln/Flussufern + Alien-Farne (Returnal Biom 1). QUELLEN-MOOS.txt. Test: Play, Moos an Wänden/Sockeln/Ufern, keine Kreise.
