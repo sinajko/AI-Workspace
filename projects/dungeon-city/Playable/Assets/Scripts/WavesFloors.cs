@@ -729,6 +729,8 @@ public class FloorController : MonoBehaviour
         yield return null;
         DungeonGroundTexture.Apply(contentRoot, eastRoot,
             northWestRoot, northEastRoot, floorSeed);
+        // Reel-Technik: nasser Boden-Glanz nur Muster-Halle.
+        DungeonReelTech.WetGround(contentRoot);
 
         // Berg-Kulisse rund ums Level + (ohne Packs im Player-
         // Build) Code-Felsring statt Mauer.
@@ -940,7 +942,7 @@ public class FloorController : MonoBehaviour
         DungeonLoading.Set(Step(0.9f), label + ": Wege frei raeumen ...");
         yield return null;
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, east, openSouth);
-        if (mainHall) DungeonMusterHalle.Compose(parent);
+        if (mainHall) { DungeonMusterHalle.Compose(parent); DungeonReelTech.Apply(parent); }
         // Nichts mitten im Weg (Janis, 26.12. 23:39).
         DungeonPaths.ClearPaths(parent);
         DungeonLoading.Set(p1, label + " fertig");

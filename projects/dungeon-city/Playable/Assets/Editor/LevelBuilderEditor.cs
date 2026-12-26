@@ -324,6 +324,7 @@ public static class LevelBuilderEditor
             eastRoot != null ? eastRoot.transform : null,
             northWestRoot != null ? northWestRoot.transform : null,
             northEastRoot != null ? northEastRoot.transform : null, floorSeed);
+        DungeonReelTech.WetGround(root.transform);
 
         // Berg-Kulisse rund ums Level (Janis, 26.12.): Berge
         // außerhalb der Felswand, Level steht in einer Landschaft.
@@ -524,7 +525,7 @@ public static class LevelBuilderEditor
         // Veridian/Kakteen/NewWorld/JanisAssets4/SafeRoom) –
         // vorher standen die danach platzierten Sachen
         // wieder auf den Wegen (Editor-Szene).
-        if (withSafeRoomAndCyborg) DungeonMusterHalle.Compose(parent);
+        if (withSafeRoomAndCyborg) { DungeonMusterHalle.Compose(parent); DungeonReelTech.Apply(parent); }
         DungeonPaths.ClearPaths(parent);
         return rooms;
     }

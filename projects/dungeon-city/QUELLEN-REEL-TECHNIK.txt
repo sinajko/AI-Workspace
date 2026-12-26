@@ -1,0 +1,10 @@
+Reel-Techniken Muster-Halle (Janis, 27.12.2026 00:46, Instagram-Reel DhZ-atpKWaC)
+PBR-Texturen, beide CC0 1.0 (frei, auch kommerziell), Poly Haven:
+- Brick Moss 001: https://polyhaven.com/a/brick_moss_001
+  Dateien auf Janis PC: Assets/Resources/DungeonCity/pbr_brick_diff.jpg,
+  pbr_brick_nor.jpg, pbr_brick_mask.png (Maske aus Roughness erzeugt:
+  Alpha = Smoothness fuer URP MetallicGlossMap)
+- Mud Forest: https://polyhaven.com/a/mud_forest
+  Dateien: pbr_mud_diff.jpg, pbr_mud_nor.jpg, pbr_mud_mask.png
+1K JPG, heruntergeladen 27.12.2026 ueber api.polyhaven.com.
+Binaer-Texturen nur auf PC, nicht im Repo (wie andere Assets).
