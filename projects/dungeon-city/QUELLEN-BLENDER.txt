@@ -1,0 +1,15 @@
+Blender-Ruinen-Tor (Muster-Halle Suedwest)
+==========================================
+Modell: eigenes Blender-Modell, per Blender-Python gebaut
+(build_gate.py, Blender 4.2.3 LTS), kein Fremd-Asset.
+Ueberwuchertes Tor mit gebrochenem Ring (Returnal Biom 1
+als Inspiration, keine Original-Assets), gemauerte Saeulen,
+Glyphen-Leuchten, Ranken, Moos, Truemmer.
+Datei auf Janis' PC: Assets/Resources/ExternalBlender/
+BlenderRuinGate.fbx (nicht im Repo, Binaer-Asset).
+Texturen: Poly Haven "Brick Moss 001", CC0 1.0
+(https://polyhaven.com/a/brick_moss_001), schon fuer die
+Reel-Technik auf dem PC in Assets/Resources/DungeonCity/
+pbr_brick_* (siehe QUELLEN-REEL-TECHNIK.txt).
+Einbau: DungeonBlenderGate.cs, nur Muster-Halle, Spawn-
+Blickachse (13.5, 16.5), Code-Fallback ohne FBX.

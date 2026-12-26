@@ -942,7 +942,7 @@ public class FloorController : MonoBehaviour
         DungeonLoading.Set(Step(0.9f), label + ": Wege frei raeumen ...");
         yield return null;
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, east, openSouth);
-        if (mainHall) { DungeonMusterHalle.Compose(parent); DungeonReelTech.Apply(parent); }
+        if (mainHall) { DungeonMusterHalle.Compose(parent); DungeonReelTech.Apply(parent); DungeonBlenderGate.Place(parent); }
         // Nichts mitten im Weg (Janis, 26.12. 23:39).
         DungeonPaths.ClearPaths(parent);
         DungeonLoading.Set(p1, label + " fertig");
