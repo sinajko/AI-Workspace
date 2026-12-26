@@ -337,57 +337,19 @@ public static class ArenaRooms
     // height variation per segment plus irregular boulders along the
     // top edge, so the silhouette reads as a rock ridge (cave /
     // Returnal vibe) rather than a built wall.
+    // Rock-Wall entfernt (Janis, 26.12. 22:32: „entferne
+    // runray, rock wall"). Keine sichtbare Felsmauer mehr -
+    // nur unsichtbarer Grenz-Collider, damit man nicht aus der
+    // Map laeuft. Tor-Oeffnungen bleiben wie gebaut frei,
+    // Haeuser/Architektur am Rand geben die sichtbare Grenze.
     static void Wall(Transform parent, Vector3 center, Vector3 size)
     {
-        float h = size.y * Random.Range(0.92f, 1.08f);
-        Vector3 top = new Vector3(center.x, h, center.z);
-
         var wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        wall.name = "RockWall";
+        wall.name = "BoundaryCollider";
         wall.transform.SetParent(parent, false);
-        wall.transform.position = new Vector3(center.x, h * 0.5f, center.z);
-        wall.transform.localScale = new Vector3(size.x, h, size.z);
-        bool alongX = size.x > size.z;
-        float length = alongX ? size.x : size.z;
-        // Mauern abwechselnd mit Janis' Texturen (21:25): meist
-        // ground_dark-Fels, dazwischen wall_facade als alte
-        // Stadtmauer und neon_veins als Alien-Adern-Akzent.
-        int wallPick = Mathf.Abs((int)(center.x * 5f + center.z * 3f)) % 5;
-        string wallTex = wallPick == 3 ? "wall_facade"
-            : wallPick == 4 ? "neon_veins" : "ground_dark";
-        var mat = DungeonCityVisuals.CreateTexturedMaterial(wallTex,
-            alongX ? new Vector2(Mathf.Max(1f, length / 3f), 1f) : new Vector2(1f, Mathf.Max(1f, length / 3f)));
-        if (mat != null && wallTex != "ground_dark")
-        {
-            Color tint = wallTex == "neon_veins"
-                ? new Color(0.55f, 0.75f, 0.85f) : new Color(0.50f, 0.48f, 0.50f);
-            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
-            if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
-        }
-        if (mat != null) wall.GetComponent<Renderer>().material = mat;
-
-        // Rocky top ridge: irregular boulders along the long axis.
-        // (alongX / length are already defined above for the tiling.)
-        int chunks = Mathf.Max(1, Mathf.RoundToInt(length / 1.8f));
-        for (int i = 0; i < chunks; i++)
-        {
-            float t = chunks == 1 ? 0f : (i / (float)(chunks - 1)) - 0.5f;
-            var rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            rock.name = "RockTop";
-            DungeonCityVisuals.DestroyObject(rock.GetComponent<Collider>());
-            rock.transform.SetParent(parent, false);
-            float cx = alongX ? center.x + t * (length - 1f) : center.x + Random.Range(-0.15f, 0.15f);
-            float cz = alongX ? center.z + Random.Range(-0.15f, 0.15f) : center.z + t * (length - 1f);
-            float rh = Random.Range(0.5f, 0.95f);
-            rock.transform.position = new Vector3(cx, h + rh * 0.5f - 0.18f, cz);
-            rock.transform.localScale = new Vector3(
-                Random.Range(0.7f, 1.4f), rh, Random.Range(0.7f, 1.2f));
-            rock.transform.localRotation = Quaternion.Euler(
-                Random.Range(-10f, 10f), Random.Range(-30f, 30f), Random.Range(-10f, 10f));
-            float rs = Random.Range(0.24f, 0.4f);
-            var rm = DungeonCityVisuals.CreateMaterial(
-                new Color(rs, rs * 0.92f, rs * 0.84f), false);
-            if (rm != null) rock.GetComponent<Renderer>().material = rm;
-        }
+        wall.transform.position = center;
+        wall.transform.localScale = size;
+        wall.GetComponent<Renderer>().enabled = false;
+        // Collider bleibt (Primitive) = unsichtbare Grenze.
     }
 }

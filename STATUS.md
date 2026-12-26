@@ -1,3 +1,9 @@
+## Dungeon City – Runray + Rock-Wall entfernt (26.12.2026, 22:32 Uhr)
+- Janis: "entferne runray , rock wall ..". Entfernt: Runen-Linien + Runen-Striche an allen Wegen (PathRuneLine/PathRuneTick), Glow-Runen am Boden, Runen-Ringe an Tor/Nord-Tor/Endplatz, leuchtende Runensteine (jetzt schlichte Randsteine) und SunRays (Lichtstrahlen, falls "runray" das meinte). Pflaster/Fugen/Pfuetzen/Kanaldeckel bleiben.
+- Rock-Wall weg: ArenaRooms-Waende sind nur noch unsichtbare BoundaryCollider (Renderer aus, keine Fels-Textur, keine RockTop-Brocken), Pack-Felsring (PlaceRockRing) und Code-Felsring (BuildRockRingCode) deaktiviert. Map-Grenze bleibt gesichert, Tor-Oeffnungen frei, sichtbare Grenze = Asset-Haeuser/Architektur am Rand. Innen-Felsen/Geroell und Berg-Kulisse bleiben. Fackeln an der alten Wandlinie bleiben als Lichtpunkte.
+- Hauptstrasse/Haeuser unveraendert (34acdf1). Balance/Janis_Level unberuehrt. Nur statische Checks, kein Unity-Lauf.
+- Test: Play -> START, keine Runen/Strahlen, keine Felsmauer, an Rand laufen (unsichtbare Grenze), durch Tore, Hauptstrasse Blickfang.
+
 ## Dungeon City – Alle Haeuser Asset-Modelle + Hauptstrasse Blickfang (26.12.2026, 22:28 Uhr)
 - Janis: "alle häuser bearbeiten und mit den astets ersetzen.." + "Erst die Hauptstraße als Blickfang". Nebel bleibt aus (d59a9c1).
 - KEINE Code-Box-Haeuser mehr sichtbar: alle Haus-Plaetze Asset-first ueber DungeonExternalBuildings.TryPlaceAny (probiert alle 10 Quaternius-Modelle House_1-4/Inn/Blacksmith/Bell_Tower/Mill/Stable/Sawmill, CC0, auf PC unter Assets/Resources/ExternalBuildings/, nicht im Repo). Code-Turm/MidRise/House/ToppledHouse nur noch Fallback, wenn gar kein Modell laedt. House_3/House_4 neu in der Rotation (lagen schon auf PC, waren ungenutzt - kein neuer Download noetig).

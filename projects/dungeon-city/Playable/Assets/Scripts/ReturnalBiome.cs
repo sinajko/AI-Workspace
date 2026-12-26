@@ -239,10 +239,10 @@ public static class ReturnalBiome
             GrassBlades(parent, p, rng);
         }
         FlushGrassBlades(parent);
-        SunRays(parent, rng);
+        // SunRays entfernt (Janis, 26.12. 22:32: „runray").
         // More glow: drifting fireflies + glowing cracks on the floor.
         Fireflies(parent, rng);
-        GlowRunes(parent, rng);
+        // GlowRunes entfernt (Janis, 26.12. 22:32: „runray").
         // Moos ist in die Boden-Textur eingemalt (Ost-Halle
         // dunkler) – keine flachen Moos-Scheiben mehr.
         // Stones on the ground: grey rocks and pebbles, mostly at the

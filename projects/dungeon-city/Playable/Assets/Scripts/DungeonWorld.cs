@@ -114,14 +114,7 @@ public static class DungeonWorld
             disc.GetComponent<Renderer>().material = discMat;
         }
         // Runen-Ring auf dem Platz (Wegführung durchs Tor).
-        for (int i = 0; i < 16; i++)
-        {
-            float ang = i * Mathf.PI * 2f / 16f;
-            var rune = Part(t, PrimitiveType.Cube, "WorldGateRune",
-                new Vector3(57f + Mathf.Cos(ang) * 3.6f, 0.07f, 30f + Mathf.Sin(ang) * 3.6f),
-                new Vector3(0.55f, 0.05f, 0.16f), WarmGlow, false, true);
-            rune.transform.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
-        }
+        // Runen-Ring entfernt (Janis, 26.12. 22:32: „runray").
 
         // Torsäulen in der Wandlinie, ausserhalb der Öffnung.
         GatePillar(t, new Vector3(57f, 0f, 23f));
@@ -178,14 +171,7 @@ public static class DungeonWorld
             if (discMat.HasProperty("_Color")) discMat.SetColor("_Color", new Color(0.85f, 0.78f, 0.68f));
             disc.GetComponent<Renderer>().material = discMat;
         }
-        for (int i = 0; i < 16; i++)
-        {
-            float ang = i * Mathf.PI * 2f / 16f;
-            var rune = Part(t, PrimitiveType.Cube, "WorldNorthGateRune",
-                new Vector3(gateX + Mathf.Cos(ang) * 3.6f, 0.07f, gz + Mathf.Sin(ang) * 3.6f),
-                new Vector3(0.55f, 0.05f, 0.16f), WarmGlow, false, true);
-            rune.transform.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
-        }
+        // Runen-Ring entfernt (Janis, 26.12. 22:32: „runray").
         GatePillar(t, new Vector3(gateX - 7f, 0f, gz));
         GatePillar(t, new Vector3(gateX + 7f, 0f, gz));
         Part(t, PrimitiveType.Cube, "WorldNorthGateBeam",
@@ -403,11 +389,12 @@ public static class DungeonWorld
             if (DungeonPaths.IsOnPath(p, 0.45f)) continue;
             if (ReturnalBiome.IsInRiver(p, 0.3f)) continue;
             if (ReturnalBiome.NearTower(p, 3.2f)) continue;
-            bool rune = east ? i % 2 == 0 : i % 5 == 0;
+            // Keine Runensteine mehr (22:32), nur schlichte
+            // Randsteine.
             var stone = Part(parent, PrimitiveType.Cube,
-                rune ? "WorldRuneStone" : "WorldEdgeStone",
+                "WorldEdgeStone",
                 p + new Vector3(0f, 0.14f, 0f), new Vector3(0.34f, 0.28f, 0.34f),
-                rune ? (east ? ColdGlow : WarmGlow) : StoneGrey, false, rune);
+                StoneGrey, false, false);
             stone.transform.localRotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
         }
     }
@@ -977,14 +964,7 @@ public static class DungeonWorld
         Part(parent, PrimitiveType.Cylinder, "WorldEndPlaza",
             pos + new Vector3(0f, 0.03f, 0f), new Vector3(4.4f, 0.06f, 4.4f),
             new Color(0.26f, 0.27f, 0.30f), false);
-        for (int i = 0; i < 12; i++)
-        {
-            float ang = i * Mathf.PI * 2f / 12f;
-            var rune = Part(parent, PrimitiveType.Cube, "WorldEndRune",
-                pos + new Vector3(Mathf.Cos(ang) * 1.9f, 0.08f, Mathf.Sin(ang) * 1.9f),
-                new Vector3(0.45f, 0.05f, 0.14f), ColdGlow, false, true);
-            rune.transform.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
-        }
+        // Runen-Ring entfernt (Janis, 26.12. 22:32: „runray").
         Lamp(parent, pos + new Vector3(-1.6f, 0f, 2.2f), ColdGlow);
         Lamp(parent, pos + new Vector3(-1.6f, 0f, -2.2f), ColdGlow);
     }

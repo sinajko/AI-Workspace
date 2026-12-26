@@ -1022,8 +1022,13 @@ public static class DungeonAssetProps
             new Vector3(57f, 0f, 30f), new Vector3(57f, 0f, 45f),
         };
 
+        // Rock-Wall entfernt (Janis, 26.12. 22:32): kein Pack-
+        // Felsring um die Hallen mehr. Grenze = unsichtbare
+        // Collider (ArenaRooms.Wall) + Haeuser am Rand. Innen-
+        // Felsen/Geroell unten bleiben.
+        bool rockWallEnabled = false;
         // Seiten: 0 Süd, 1 Nord, 2 West, 3 Ost.
-        for (int side = 0; side < 4; side++)
+        for (int side = 0; rockWallEnabled && side < 4; side++)
         {
             bool alongX = side < 2;
             Vector3 outward = side == 0 ? new Vector3(0f, 0f, -1f)

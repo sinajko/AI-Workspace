@@ -296,19 +296,11 @@ public static class DungeonPaths
     {
         bool east = EastHallPaths || mid.x >= 60f;
         bool main = width > PathWidth + 0.1f;
-        Material rune = east
-            ? PolishMat(ref runeMagentaMat, new Color(0.80f, 0.14f, 0.60f), true, 0.2f)
-            : PolishMat(ref runeCyanMat, new Color(0.04f, 0.50f, 0.60f), true, 0.2f);
         Material joint = PolishMat(ref jointMat, new Color(0.07f, 0.07f, 0.08f), false, 0.25f);
         Material puddle = PolishMat(ref puddleMat, new Color(0.05f, 0.10f, 0.16f), false, 0.95f);
         Material manhole = PolishMat(ref manholeMat, new Color(0.16f, 0.16f, 0.18f), false, 0.7f);
 
-        // Runen-Linien knapp innerhalb der Bordsteine.
-        float inset = width * 0.5f - 0.20f;
-        for (int side = -1; side <= 1; side += 2)
-            FlatPart(parent, PrimitiveType.Cube, "PathRuneLine",
-                mid + perp * (side * inset) + new Vector3(0f, 0.055f, 0f),
-                rot, new Vector3(0.07f, 0.025f, Mathf.Max(0.4f, len - 0.25f)), rune);
+        // Runen-Linien entfernt (Janis, 26.12. 22:32: „runray").
 
         var rng = new System.Random((int)(a.x * 977f + a.z * 131f + b.x * 17f + b.z * 7f));
         // Runen-Striche + Fugen entlang des Segments.
@@ -318,10 +310,6 @@ public static class DungeonPaths
             p.y = 0.045f;
             FlatPart(parent, PrimitiveType.Cube, "PathJoint", p, rot,
                 new Vector3(width - 0.30f, 0.018f, 0.09f), joint);
-            int side = rng.NextDouble() < 0.5 ? -1 : 1;
-            FlatPart(parent, PrimitiveType.Cube, "PathRuneTick",
-                p + perp * (side * inset) + new Vector3(0f, 0.012f, 0f), rot,
-                new Vector3(0.30f, 0.025f, 0.08f), rune);
         }
         // Pfützen: flache glänzende Scheiben, versetzt zur Mitte.
         int puddles = Mathf.Clamp((int)(len / 11f), 0, 4);

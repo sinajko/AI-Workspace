@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Runray + Rock-Wall weg pruefen (26.12.2026, 22:32 Uhr)
+- [ ] Play -> START: keine Runen-Linien/Glow-Runen/SunRays mehr, keine Rock-Wall/Felsring um die Hallen. Grenze unsichtbar (man laeuft nicht raus, Tore offen). Hauptstrasse weiter Blickfang, alle Haeuser Assets. Details STATUS.md oben.
+
 ## Naechster Schritt – Alle Haeuser Asset-Modelle + Hauptstrasse Blickfang (26.12.2026, 22:28 Uhr)
 - [ ] Play -> START (Nebel aus, klare Sicht): ALLE Haeuser echte Asset-Modelle, keine Code-Box mehr (Nord 6 + Seiten 8 + Sued 4 + grosses Haus + Hauptstrassen-Zeile 5 je Halle = 24 West / 25 Ost, 98 gesamt, plus Veridian/Village/Huette). Hauptstrasse vom Spawn Blickfang: Haeuser dicht/gross beidseitig an der Avenue, Laternen/Lichterketten/Torbogen/Pflaster, Blickachse zum Tor/Endplatz frei. Console-Log "Asset-Haeuser gesamt ..., Code-Fallbacks 0". Ost Ruinen dunkel/schief, ein Haus umgekippt als Asset. Wege/Tore/Fluesse frei, nichts pink, FPS ok. Details STATUS.md oben.
 

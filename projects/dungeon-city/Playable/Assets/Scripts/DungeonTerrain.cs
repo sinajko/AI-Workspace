@@ -167,6 +167,12 @@ public static class DungeonTerrain
                                          bool openEast, bool openWest,
                                          bool openNorth = false, bool openSouth = false)
     {
+        // Rock-Wall entfernt (Janis, 26.12. 22:32): kein Code-
+        // Felsring mehr. Grenze = unsichtbare Collider in
+        // ArenaRooms.Wall. Methode bleibt als No-Op fuer
+        // Aufrufer/Player-Build.
+        return;
+#pragma warning disable CS0162
         if (parent == null) return;
         var rng = new System.Random(seed + 90210);
         Material mat = MountainMaterial(
@@ -276,4 +282,5 @@ public static class DungeonTerrain
             }
         }
     }
+#pragma warning restore CS0162
 }
