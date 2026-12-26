@@ -26,6 +26,13 @@ using System.Collections.Generic;
 // auf den bisherigen Plane-Streifen mit Code-Bordsteinen zurück –
 // kein Fehler, kein Log-Spam. Im Player-Build (ohne Editor) gilt
 // immer der Plane-Fallback, weil AssetDatabase dort nicht existiert.
+// Waldboden-Wege (Janis, 26.12. 23:59: "mache die wege ohne
+// feste textur. such dir waldboden als textur"): KEINE
+// Pflasterplatten/Bordsteine/Fugen/Pfuetzen mehr. Jedes Segment
+// ist ein weiches Band mit Waldboden-Textur (Poly Haven
+// "Forest Floor", CC0, Resources/DungeonCity/forest_path.png,
+// Alpha-Auslauf an den Raendern eingebacken), folgt dem
+// Terrain pro Vertex (DungeonHeight.LiftPathMesh).
 // Die Segmente stehen in einer statischen Liste, damit Bäume, Props
 // und Spawns den Weg frei halten (IsOnPath). Beim Play mit Szenen-
 // Level werden sie aus LevelData wieder eingetragen (SetSegments),
@@ -241,13 +248,12 @@ public static class DungeonPaths
     // Wege/Bruecken/Haeuser/Tore/Waende/Markt bleiben stehen.
     static readonly string[] SweepKeep =
     {
-        "StonePath", "MainRoad", "Path", "DungeonGround", "Wall",
-        "Bridge", "River", "Water", "House", "External", "Veridian",
-        "Village", "Safe", "Market", "WorldGate", "WorldNorthGate",
+        "ForestPath", "StonePath", "MainRoad", "Path", "DungeonGround",
+        "Wall", "Bridge", "River", "Water", "House", "External",
+        "Veridian", "Village", "Safe", "WorldGate", "WorldNorthGate",
         "Gate", "Arch", "AlienArch", "Janis", "Player", "Quest",
-        "Vendor", "Mimic", "Chest", "Spawn", "Signpost", "WorldSign",
-        "Torch", "Fountain", "Brunnen", "Campfire", "Lagerfeuer",
-        "MountainBackdrop", "DrivableCar", "MeadowGrass", "BoundaryCollider",
+        "Vendor", "Mimic", "Chest", "Spawn",
+        "MountainBackdrop", "DrivableCar", "BoundaryCollider",
     };
     // reground=true nur fuer den finalen Sweep NACH
     // DungeonHeight.Apply (Sachen stehen schon auf Terrain-
@@ -258,8 +264,13 @@ public static class DungeonPaths
     {
         if (root == null || Segments.Count == 0) return 0;
         int moved = 0;
+        // Rekursiv (Janis, 26.12. 23:59: Wege nicht frei):
+        // Vorher nur direkte Kinder von root - Props in
+        // Gruppen/Hallen-Roots blieben stehen. Jetzt jede
+        // platzierte Gruppe (Bounds <= 7 m) unter root,
+        // ausser Keep-Strukturen und deren Kinder.
         var children = new System.Collections.Generic.List<Transform>();
-        foreach (Transform c in root) children.Add(c);
+        CollectSweepCandidates(root, children);
         // Drei Durchlaeufe: Geschobenes darf nicht auf dem
         // naechsten Wegstueck landen (Kurven/Kreuzungen der
         // Zeichnungs-Wege).
@@ -295,11 +306,11 @@ public static class DungeonPaths
                 }
             }
             float radius = Mathf.Max(b.extents.x, b.extents.z);
-            if (bestDist >= bestHalf + radius + 0.35f) continue;
+            if (bestDist >= bestHalf + radius + 1.2f) continue;
             Vector3 away = center - bestPoint; away.y = 0f;
             if (away.sqrMagnitude < 0.001f) away = Vector3.right;
             away.Normalize();
-            float push = bestHalf + radius + 0.7f - bestDist;
+            float push = bestHalf + radius + 1.6f - bestDist;
             Vector3 before = c.position;
             c.position += away * push;
             if (reground)
@@ -314,6 +325,31 @@ public static class DungeonPaths
         if (moved > 0)
             Debug.Log("Dungeon City: " + moved + " Sachen vom Weg gerauemt.");
         return moved;
+    }
+
+    static void CollectSweepCandidates(Transform node,
+        System.Collections.Generic.List<Transform> into)
+    {
+        foreach (Transform c in node)
+        {
+            if (c == null) continue;
+            bool keep = false;
+            foreach (var k in SweepKeep)
+                if (c.name.StartsWith(k)) { keep = true; break; }
+            if (keep) continue;
+            var rends = c.GetComponentsInChildren<Renderer>();
+            if (rends.Length > 0)
+            {
+                Bounds b = rends[0].bounds;
+                foreach (var r in rends) b.Encapsulate(r.bounds);
+                if (b.size.x <= 7f && b.size.z <= 7f)
+                {
+                    into.Add(c);
+                    continue; // Kinder gehoeren zur Gruppe
+                }
+            }
+            CollectSweepCandidates(c, into);
+        }
     }
 
     static bool NearSegment(Vector2 p, Segment s, float extraMargin)
@@ -335,13 +371,39 @@ public static class DungeonPaths
     {
         // Grosszuegiger Abstand (Janis, 26.12. 23:39: Sachen
         // mitten im Weg): alles mit Margin >= 0 haelt zusaetzlich
-        // 0,9 m Abstand zur Wegkante. Negative Margins (bewusst
+        // 1,6 m Abstand zur Wegkante (breiter freier Korridor,
+        // Janis 23:59). Negative Margins (bewusst
         // am Wegrand) bleiben unveraendert.
-        if (extraMargin >= 0f) extraMargin += 0.9f;
+        if (extraMargin >= 0f) extraMargin += 1.6f;
         Vector2 p = new Vector2(worldPos.x, worldPos.z);
         foreach (var s in Segments)
             if (NearSegment(p, s, extraMargin)) return true;
         return false;
+    }
+
+    // Waldboden-Band statt Platten (Janis, 26.12. 23:59):
+    // weiches Mesh entlang des Segments, Waldboden-Textur mit
+    // Alpha-Auslauf, keine Bordsteine/Fugen/Pfuetzen/Kanal-
+    // deckel. Vertices alle ~1 m, damit das Band dem Terrain
+    // folgt (DungeonHeight hebt jeden Vertex einzeln).
+    static Material forestPathMat;
+    static Material ForestPathMaterial()
+    {
+        if (forestPathMat != null) return forestPathMat;
+        forestPathMat = DungeonCityVisuals.CreateTexturedMaterial("forest_path");
+        if (forestPathMat == null) return null;
+        // Transparent, damit der Alpha-Auslauf der Textur wirkt.
+        if (forestPathMat.HasProperty("_Surface"))
+            forestPathMat.SetFloat("_Surface", 1f);
+        if (forestPathMat.HasProperty("_Blend"))
+            forestPathMat.SetFloat("_Blend", 0f);
+        if (forestPathMat.HasProperty("_AlphaClip"))
+            forestPathMat.SetFloat("_AlphaClip", 0f);
+        if (forestPathMat.HasProperty("_ZWrite"))
+            forestPathMat.SetFloat("_ZWrite", 0f);
+        forestPathMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        forestPathMat.renderQueue = 3000;
+        return forestPathMat;
     }
 
     static void BuildSegment(Transform parent, Vector3 a, Vector3 b, float width, Material curbMat)
@@ -351,157 +413,65 @@ public static class DungeonPaths
         float len = dir.magnitude;
         if (len < 0.1f) return;
         dir /= len;
-        Vector3 mid = (a + b) * 0.5f;
-        mid.y = 0.03f;
-        float angleY = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
-        Quaternion rot = Quaternion.Euler(0f, angleY, 0f);
         Vector3 perp = new Vector3(dir.z, 0f, -dir.x);
-
-#if UNITY_EDITOR
-        // Pack-Wege zuerst: echte EMBERHOLD-Platten + Bordsteine.
-        // Gibt false zurück, wenn kein Pack da ist – dann der
-        // bisherige Plane-Streifen (siehe unten).
-        if (DungeonAssetProps.TryBuildPath(parent, a, b, mid, rot, dir, perp, len, width, curbMat))
+        // Sichtbares Band breiter als der Weg, Rand laeuft aus.
+        float bandWidth = width + 1.6f;
+        int steps = Mathf.Max(1, Mathf.CeilToInt(len / 1f));
+        // Querschnitt: 5 Punkte, UV-u 0..1 (Alpha in Textur).
+        float[] across = { -0.5f, -0.25f, 0f, 0.25f, 0.5f };
+        var verts = new Vector3[(steps + 1) * across.Length];
+        var uvs = new Vector2[verts.Length];
+        for (int i = 0; i <= steps; i++)
         {
-            BuildPathPolish(parent, a, b, mid, rot, dir, perp, len, width);
-            Segments.Add(new Segment(a, b, width));
-            return;
+            Vector3 center = a + dir * (len * i / steps);
+            for (int j = 0; j < across.Length; j++)
+            {
+                Vector3 v = center + perp * (across[j] * bandWidth);
+                v.y = 0.04f;
+                int idx = i * across.Length + j;
+                verts[idx] = v;
+                // Textur alle ~2,4 m laengs wiederholen.
+                uvs[idx] = new Vector2(j / (float)(across.Length - 1),
+                    len * i / steps / 2.4f);
+            }
         }
-#endif
+        var tris = new int[steps * (across.Length - 1) * 6];
+        int t = 0;
+        for (int i = 0; i < steps; i++)
+            for (int j = 0; j < across.Length - 1; j++)
+            {
+                int v0 = i * across.Length + j;
+                int v1 = v0 + 1;
+                int v2 = v0 + across.Length;
+                int v3 = v2 + 1;
+                tris[t++] = v0; tris[t++] = v2; tris[t++] = v1;
+                tris[t++] = v1; tris[t++] = v2; tris[t++] = v3;
+            }
+        var mesh = new Mesh();
+        mesh.name = "ForestPath";
+        mesh.vertices = verts;
+        mesh.uv = uvs;
+        mesh.triangles = tris;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
 
-        // Fallback (kein Pack / Player-Build): Steinplatten-Streifen
-        // als Plane mit floor_stone-Textur, alle 2 m wiederholt
-        // (pro Segment eigenes Material wegen Tiling).
-        var strip = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        strip.name = width > PathWidth + 0.1f ? "MainRoad" : "StonePath";
-        DungeonCityVisuals.DestroyObject(strip.GetComponent<Collider>());
-        strip.transform.SetParent(parent, false);
-        strip.transform.position = mid;
-        strip.transform.rotation = rot;
-        strip.transform.localScale = new Vector3(width / 10f, 1f, len / 10f);
-        // Pflaster-Variante je Segment (Yughues 01..13), sonst
-        // floor_stone wie bisher (Player-Build ohne Editor).
-        int segSeed = (int)(a.x * 31f + a.z * 7f + b.x * 3f + b.z);
-        var stripMat = DungeonAssetProps.CobbleMaterial(segSeed,
-            new Vector2(width / PathWidth, Mathf.Max(1f, len / 2f)),
-            new Color(0.80f, 0.78f, 0.75f));
-        if (stripMat == null)
-            stripMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone",
-                new Vector2(width / PathWidth, Mathf.Max(1f, len / 2f)));
-        if (stripMat != null)
-        {
-            if (stripMat.HasProperty("_BaseColor")) stripMat.SetColor("_BaseColor", new Color(0.75f, 0.75f, 0.75f));
-            if (stripMat.HasProperty("_Color")) stripMat.SetColor("_Color", new Color(0.75f, 0.75f, 0.75f));
-            strip.GetComponent<Renderer>().material = stripMat;
-        }
-
-        Material curbCobble = DungeonAssetProps.CobbleMaterial(segSeed + 4,
-            new Vector2(1f, Mathf.Max(1f, len / 2f)), new Color(0.62f, 0.60f, 0.58f));
-        BuildCodeCurbs(parent, mid, rot, perp, len, width,
-            curbCobble != null ? curbCobble : curbMat);
-        BuildPathPolish(parent, a, b, mid, rot, dir, perp, len, width);
+        var go = new GameObject("ForestPath");
+        go.transform.SetParent(parent, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = go.AddComponent<MeshRenderer>();
+        renderer.material = ForestPathMaterial();
+        renderer.shadowCastingMode =
+            UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = true;
 
         Segments.Add(new Segment(a, b, width));
     }
 
-    // Bordsteine an beiden Seiten: lange, flache Kisten, 0,16 m hoch –
-    // der Spieler steigt einfach drüber (kein Collider, blockiert
-    // weder Spieler noch Gegner noch Pfadfinder). Fallback, wenn das
-    // EMBERHOLD-BorderCourse-Prefab fehlt.
+    // Bordsteine gibt es nicht mehr (Waldboden-Wege, Janis
+    // 23:59). Methode bleibt als No-Op, weil DungeonAssetProps
+    // sie noch referenziert.
     public static void BuildCodeCurbs(Transform parent, Vector3 mid, Quaternion rot, Vector3 perp, float len, float width, Material curbMat)
     {
-        for (int side = -1; side <= 1; side += 2)
-        {
-            var curb = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            curb.name = "PathCurb";
-            DungeonCityVisuals.DestroyObject(curb.GetComponent<Collider>());
-            curb.transform.SetParent(parent, false);
-            curb.transform.position = mid + perp * (side * (width * 0.5f + 0.125f)) + new Vector3(0f, 0.05f, 0f);
-            curb.transform.rotation = rot;
-            curb.transform.localScale = new Vector3(0.25f, 0.16f, len);
-            if (curbMat != null) curb.GetComponent<Renderer>().material = curbMat;
-        }
     }
 
-    // Wege geiler (Janis, 26.12. 21:23): Trailer-Details auf jedem
-    // Segment, egal ob Pack-Platten oder Plane-Fallback – leuchtende
-    // Runen-Linien am Rand (Cyan West, Magenta Ost/Crimson) mit
-    // Runen-Strichen, dunkle Fugen quer alle ~3 m (Platten-Gefuehl),
-    // Pfützen mit Glanz und auf der Hauptstraße Kanaldeckel.
-    // Alles flach ohne Collider: befahrbar, Pfadfinder merkt nichts,
-    // keine Deko steht im Weg. Materialien werden gecacht.
-    static Material runeCyanMat, runeMagentaMat, jointMat, puddleMat, manholeMat;
-    static Material PolishMat(ref Material cache, Color color, bool unlit, float smoothness)
-    {
-        if (cache != null) return cache;
-        cache = DungeonCityVisuals.CreateMaterial(color, unlit);
-        if (cache != null && cache.HasProperty("_Smoothness"))
-            cache.SetFloat("_Smoothness", smoothness);
-        if (cache != null && cache.HasProperty("_Metallic"))
-            cache.SetFloat("_Metallic", smoothness > 0.6f ? 0.55f : 0.05f);
-        return cache;
-    }
-
-    static void FlatPart(Transform parent, PrimitiveType type, string name,
-        Vector3 pos, Quaternion rot, Vector3 scale, Material mat)
-    {
-        var go = GameObject.CreatePrimitive(type);
-        go.name = name;
-        DungeonCityVisuals.DestroyObject(go.GetComponent<Collider>());
-        go.transform.SetParent(parent, false);
-        go.transform.localPosition = pos;
-        go.transform.localRotation = rot;
-        go.transform.localScale = scale;
-        if (mat != null) go.GetComponent<Renderer>().material = mat;
-        var r = go.GetComponent<Renderer>();
-        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        r.receiveShadows = true;
-    }
-
-    static void BuildPathPolish(Transform parent, Vector3 a, Vector3 b,
-        Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp,
-        float len, float width)
-    {
-        bool east = EastHallPaths || mid.x >= 60f;
-        bool main = width > PathWidth + 0.1f;
-        Material joint = PolishMat(ref jointMat, new Color(0.07f, 0.07f, 0.08f), false, 0.25f);
-        Material puddle = PolishMat(ref puddleMat, new Color(0.05f, 0.10f, 0.16f), false, 0.95f);
-        Material manhole = PolishMat(ref manholeMat, new Color(0.16f, 0.16f, 0.18f), false, 0.7f);
-
-        // Runen-Linien entfernt (Janis, 26.12. 22:32: „runray").
-
-        var rng = new System.Random((int)(a.x * 977f + a.z * 131f + b.x * 17f + b.z * 7f));
-        // Runen-Striche + Fugen entlang des Segments.
-        for (float d = 1.6f; d < len - 0.6f; d += 3.1f)
-        {
-            Vector3 p = a + dir * d;
-            p.y = 0.045f;
-            FlatPart(parent, PrimitiveType.Cube, "PathJoint", p, rot,
-                new Vector3(width - 0.30f, 0.018f, 0.09f), joint);
-        }
-        // Pfützen: flache glänzende Scheiben, versetzt zur Mitte.
-        int puddles = Mathf.Clamp((int)(len / (main ? 6f : 9f)), 0, main ? 8 : 5);
-        for (int i = 0; i < puddles; i++)
-        {
-            float d = (float)(0.15 + 0.7 * rng.NextDouble()) * len;
-            float off = (float)(rng.NextDouble() - 0.5) * (width - 1.1f);
-            Vector3 p = a + dir * d + perp * off;
-            p.y = 0.05f;
-            float r = 0.60f + (float)rng.NextDouble() * 0.65f;
-            FlatPart(parent, PrimitiveType.Cylinder, "PathPuddle", p, rot,
-                new Vector3(r * 2f, 0.016f, r * 1.35f), puddle);
-        }
-        // Kanaldeckel nur auf der Hauptstraße.
-        if (main)
-            for (float d = 6f; d < len - 2f; d += 14f)
-            {
-                Vector3 p = a + dir * d + perp * ((rng.NextDouble() < 0.5 ? -1f : 1f) * width * 0.22f);
-                p.y = 0.05f;
-                FlatPart(parent, PrimitiveType.Cylinder, "PathManhole", p, rot,
-                    new Vector3(0.68f, 0.03f, 0.68f), manhole);
-                FlatPart(parent, PrimitiveType.Cylinder, "PathManholeRing",
-                    p + new Vector3(0f, 0.012f, 0f), rot,
-                    new Vector3(0.44f, 0.03f, 0.44f), joint);
-            }
-    }
 }

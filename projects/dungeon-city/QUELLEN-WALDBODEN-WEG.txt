@@ -1,0 +1,8 @@
+Waldboden-Weg-Textur (Janis, 26.12.2026 23:59)
+Quelle: Poly Haven, "Forest Floor" von eye-candy.xyz
+URL: https://polyhaven.com/a/forest_floor
+Lizenz: CC0 1.0 (Public Domain, frei auch kommerziell, keine Nennung noetig)
+Datei auf Janis' PC: Assets/Resources/DungeonCity/forest_path.png
+Bearbeitung: Diffuse 4K auf 512x1024 verkleinert, abgedunkelt/entsaettigt,
+Alpha-Auslauf an den Wegraendern eingebacken (weiche Raender statt Platten).
+Nicht im Repo (Binaer-Asset), wie externe Gebaeude/Held.

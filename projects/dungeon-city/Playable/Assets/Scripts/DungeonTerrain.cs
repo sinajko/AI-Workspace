@@ -596,8 +596,13 @@ public static class DungeonHeight
                 name == "TerrainRamp" || name == "HillRock")
                 continue;
             if (name == "MeadowGrassBladesDark" ||
-                name == "MeadowGrassBladesLight")
+                name == "MeadowGrassBladesLight" ||
+                name == "ForestPath")
             {
+                // Gras + Waldboden-Wege: Vertices stehen in
+                // Hallen-Koordinaten, jeder Vertex einzeln
+                // aufs Terrain (Band folgt Huegeln statt als
+                // Ganzes zu schweben/versinken).
                 LiftGrassMesh(child);
                 continue;
             }

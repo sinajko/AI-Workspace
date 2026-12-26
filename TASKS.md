@@ -1,3 +1,6 @@
+## Naechster Schritt – Waldboden-Wege pruefen (26.12.2026, 23:59 Uhr)
+- [ ] Play -> START GAME: Ladebalken laeuft, Wege sind weicher Waldboden (keine Platten/Bordsteine), Raender laufen weich aus, Wege komplett frei und sauber (auch Gras/Steine/Deko am Rand weg), Bruecken/Tore ok. Details STATUS.md oben.
+
 ## Naechster Schritt – Ladebalken pruefen (26.12.2026, 23:57 Uhr)
 - [ ] Play -> START GAME: Ladebildschirm (Titelbild + DUNGEON CITY) mit Ladebalken, Prozent und Status-Text laeuft echt durch (Held, 4 Hallen, Terrain, Wege, Haeuser, Gegner), kein Freeze, danach nahtlos Spiel. Console ohne Fehler. Details STATUS.md oben.
 

@@ -1,3 +1,10 @@
+## Dungeon City – Waldboden-Wege, frei und sauber (26.12.2026, 23:59 Uhr)
+- Janis: „die weege sind nicht frei. und sauber sind sie nicht. mache die wege ohne feste textur. such dir waldboden als textur für den boden des weges"
+- Wege ohne feste Textur: KEINE Pflasterplatten/Bordsteine/Fugen/Pfuetzen/Kanaldeckel mehr. Jedes Segment ist ein weiches Waldboden-Band (Mesh, Vertices alle ~1 m, folgt Terrain pro Vertex) mit Waldboden-Textur Poly Haven „Forest Floor" (CC0, eye-candy.xyz, Quelle/Lizenz in projects/dungeon-city/QUELLEN-WALDBODEN-WEG.txt, Datei forest_path.png auf PC in Assets/Resources/DungeonCity/, Alpha-Auslauf an Raendern eingebacken, transparentes Material). Zeichnungs-Linien unveraendert, Bruecken bleiben.
+- Wege wirklich frei/sauber: Raeum-Sweep jetzt rekursiv (vorher nur direkte Kinder - Props in Gruppen/Hallen blieben stehen), Keep-Liste auf Struktur reduziert (Laternen/Schilder/Markt/Brunnen werden auch gerauemt), breiter Korridor: IsOnPath +1,6 m statt 0,9 m, Sweep schiebt auf Wegkante+Radius+1,6 m. Gras/Steine/Deko am Rand fallen damit auch weg.
+- Nur statische Checks, kein Unity-Lauf.
+- Test: Play -> START, Ladebalken, Wege weicher Waldboden ohne Platten, Raender laufen aus, Wege komplett frei und sauber, nichts am Rand im Korridor.
+
 ## Dungeon City – Ladesequenz/Ladebalken (26.12.2026, 23:57 Uhr)
 - Janis: „wenn ich auf play game druecke dauert es ja ein bischen.. da muessen wir eine ladesequens einbauen. oder ladebalken :)"
 - Neu DungeonLoading.cs: Ladebildschirm mit Titelbild, DUNGEON CITY Schriftzug, Ladebalken mit Prozent + Status-Text (Held, Kamera, Stadt Suedwest/Ruinen Suedost/Stadt Nordwest/Ruinen Nordost je Boden-Waende/Biome-Wege/Haeuser/Assets-Deko/Wege-frei, Terrain, Boden-Textur, Berge/Sonderraeume, Wege frei, Gegner-Wege, Materialien, Monster erwachen, Bereit). Balken laeuft weich zum echten Fortschritt, nie voraus/rueckwaerts.
