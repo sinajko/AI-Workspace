@@ -157,3 +157,9 @@ Janis (26.12.2026, 16:22 Uhr): „Wie wäre das jetzt, wenn ich hingehen will un
 
 - [ ] Einfach Play drücken (Start wie bisher in Diablo-Ansicht), dann V: (1) Ego-Perspektive auf Kopfhöhe, Einblendung „Ego-Perspektive", Maus schaut (Cursor gefangen), Held-Körper nicht im Bild, Waffe/Axt unten rechts sichtbar (1 = Axt, 2 = Gun)? (2) WASD relativ zur Blickrichtung, Shift Sprint, Leertaste Sprung, Linksklick schießt/schlägt ins Fadenkreuz (Bolzen + Mündungsblitz + Treffer-Marker), Rechtsklick/Q Dash, F AOE, R Beam in Blickrichtung? (3) Welt von unten: Felsen/Häuser/Berge/Wiese sehen gut aus, nichts schwebt, keine Löcher, HUD + Fadenkreuz lesbar? (4) V zurück: Einblendung „Diablo-Ansicht", Top-Down wie vorher, Maus frei; ESC im Ego-Modus geht ebenfalls zurück und gibt die Maus frei? (5) Gegner/Wellen/Boss/Quest/Loot unverändert, FPS ok, keine Console-Fehler?
 - [ ] Falls Maus zu schnell/langsam, Waffe zu groß/klein oder Kamera zu hoch/niedrig: Bescheid sagen, dann wird nachgestellt. Ego ist PC-Modus; Top-Down bleibt Mobile-Standard.
+
+## Nächster Schritt – Ego-Kamera höher prüfen (26.12.2026)
+
+Janis (26.12.2026, 16:30 Uhr, nach Play-Test, Ego-Modus läuft): „Aber die Kamera muss höher sein. Die ist zu weit unten." Augenhöhe 1,65 m → 2,00 m angehoben (FirstPersonMode.cs), Viewmodel steigt mit der Kamera.
+
+- [ ] Play drücken, V: Kamera jetzt auf Kopfhöhe (2,00 m), Fadenkreuz/Schüsse und Waffe unten rechts passen, nichts wirkt zu hoch/niedrig?

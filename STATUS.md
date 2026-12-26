@@ -290,3 +290,8 @@ Janis (26.12.2026, 16:22 Uhr): „Wie wäre das jetzt, wenn ich hingehen will un
 - Gegner/Wellen/Boss/Quest/Loot unverändert (Gegner hinter dem Spieler sind im Ego-Modus möglich, Janis weiß Bescheid). Ego ist PC-Modus, Top-Down bleibt Mobile-Standard, keine neuen Abhängigkeiten/Downloads, Janis_Level unberührt, nichts unter y=0.
 - Geänderte Dateien: FirstPersonMode.cs (neu), BootstrapFull.cs, Core.cs, Weapons.cs, Skills.cs, ShotFX.cs, Combat.cs, TitleScreen.cs (Hinweis „V Ego-Perspektive"), TASKS.md, STATUS.md. Statisch geprüft (Klammern/Referenzen).
 - Janis' Schritt: Einfach Play drücken, V – Ego-Ansicht, Maus schauen, WASD laufen, schießen mit Fadenkreuz, V zurück in Diablo-Ansicht, ESC gibt Maus frei. Maus-Tempo/Waffen-Größe/Kamerahöhe sind Geschmackssache, nur sein Play-Test zeigt es.
+
+### Dungeon City – Ego-Kamera höher (26.12.2026)
+- Janis (26.12.2026, 16:30 Uhr, nach Play-Test): Ego-Modus läuft (Taste V), aber „die Kamera muss höher sein. Die ist zu weit unten."
+- Augenhöhe in FirstPersonMode.cs von 1,65 m auf 2,00 m angehoben (Spieler-Root 1 m über den Füßen, Offset 0,65 → 1,00 m). Viewmodel hängt an der Kamera und steigt automatisch mit; Fadenkreuz/Schuss-Ray nutzen dieselbe Augenposition (AimOrigin/ViewMuzzlePosition), bleiben korrekt. Nichts anderes angefasst, Janis_Level unberührt.
+- Janis' Schritt: Play drücken, V – Kamera höher, fühlt sich wie Kopfhöhe an?

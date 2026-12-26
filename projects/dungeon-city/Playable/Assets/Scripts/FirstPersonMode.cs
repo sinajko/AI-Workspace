@@ -184,9 +184,11 @@ public class FirstPersonMode : MonoBehaviour
         float bobY = Mathf.Sin(bobPhase * 2f) * 0.035f * bobAmount;
         float bobX = Mathf.Cos(bobPhase) * 0.022f * bobAmount;
 
-        // Spieler-Root steht 1 m ueber den Fuessen, also +0,65 m =
-        // 1,65 m Augenhoehe ueber dem Boden.
-        Vector3 eye = player.position + Vector3.up * 0.65f;
+        // Spieler-Root steht 1 m ueber den Fuessen, also +1,00 m =
+        // 2,00 m Augenhoehe ueber dem Boden (Janis, 26.12.2026:
+        // Kamera war zu weit unten, Held ist gross). Viewmodel
+        // haengt an der Kamera und steigt automatisch mit.
+        Vector3 eye = player.position + Vector3.up * 1.00f;
         Quaternion look = Quaternion.Euler(pitch, yaw, 0f);
         eye += look * new Vector3(bobX, bobY, 0f);
         cam.transform.position = eye + CameraShake2.CurrentOffset;
