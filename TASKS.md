@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Held Mann mit Ruestung + Selbst-Audit pruefen (26.12.2026, 22:50 Uhr)
+- [ ] Play -> START: Held ist Mann mit Ruestung (Quaternius Warrior, CC0), laeuft/rennt/schlaegt mit eigenen Animationen, Neon-Axt in der Hand statt Schwert, Cyan-Visier, Mantel-Schuerze, dunkler Trailer-Tint. Console „Held als Mann mit Ruestung“. Kein Start-Banner mehr. Wasserfaelle an Nord-Klippen, mehr/groessere Pfuetzen auf Hauptstrasse. V = Ego unveraendert. Details STATUS.md oben.
+
 ## Naechster Schritt – Held als echtes Modell + Trailer-Look pruefen (26.12.2026, 22:49 Uhr)
 - [ ] Play -> START: Held ist echtes Cyborg-Modell (keine Polygon-Kugeln), laeuft/rennt/schlaegt mit DoubleL-Animationen, Cyan-Visier, Mantel, Neon-Axt in der Hand, Energie-Ring. Hauptstrasse wie Trailer: Pink/Cyan-Neon, Leuchtpilze am Rand. Console „Held als echtes Modell“. V = Ego unveraendert. Details STATUS.md oben.
 

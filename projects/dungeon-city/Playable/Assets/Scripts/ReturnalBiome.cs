@@ -3330,6 +3330,31 @@ public static class ReturnalBiome
                 p + new Vector3(0f, 0.22f, 0f),
                 new Vector3(0.13f, 0.20f, 0.13f), AlienGlow(), false, true);
         }
+
+        // Wasserfaelle an der Nord-Klippe (Selbst-Audit gegen
+        // Trailer stadt.webp, 26.12. 22:51: im Trailer fallen
+        // Wasserfaelle von den Klippen, im Spiel fehlten sie).
+        // Zwei schmale Baender abseits der Tor-Schneise
+        // (21..39), halbtransparent, Textur scrollt abwaerts,
+        // Schaum-Scheibe am Fuss. Kein Collider.
+        foreach (float wx in new[] { 11f, 47f })
+        {
+            var fall = Part(t, PrimitiveType.Cube, "CliffWaterfall",
+                new Vector3(wx, 3.4f, 56.8f),
+                new Vector3(1.5f, 6.8f, 0.18f),
+                new Color(0.35f, 0.65f, 0.80f), false, true);
+            var wmat = WaterMaterial();
+            if (wmat != null) fall.GetComponent<Renderer>().material = wmat;
+            var ws = fall.AddComponent<WaterSurface>();
+            ws.scrollX = 0f; ws.scrollY = -0.55f;
+            ws.pulse = 0f; ws.bob = 0f;
+            var foam = Part(t, PrimitiveType.Cylinder, "WaterfallFoam",
+                new Vector3(wx, 0.07f, 55.9f),
+                new Vector3(2.6f, 0.10f, 1.8f),
+                new Color(0.75f, 0.90f, 0.95f), false, true);
+            var fmat = FoamMaterial();
+            if (fmat != null) foam.GetComponent<Renderer>().material = fmat;
+        }
     }
 
     // Gebrochene Ruinenwand: dunkle Steinplatte mit Kreis-

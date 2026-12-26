@@ -312,14 +312,14 @@ public static class DungeonPaths
                 new Vector3(width - 0.30f, 0.018f, 0.09f), joint);
         }
         // Pfützen: flache glänzende Scheiben, versetzt zur Mitte.
-        int puddles = Mathf.Clamp((int)(len / 11f), 0, 4);
+        int puddles = Mathf.Clamp((int)(len / (main ? 6f : 9f)), 0, main ? 8 : 5);
         for (int i = 0; i < puddles; i++)
         {
             float d = (float)(0.15 + 0.7 * rng.NextDouble()) * len;
             float off = (float)(rng.NextDouble() - 0.5) * (width - 1.1f);
             Vector3 p = a + dir * d + perp * off;
             p.y = 0.05f;
-            float r = 0.45f + (float)rng.NextDouble() * 0.45f;
+            float r = 0.60f + (float)rng.NextDouble() * 0.65f;
             FlatPart(parent, PrimitiveType.Cylinder, "PathPuddle", p, rot,
                 new Vector3(r * 2f, 0.016f, r * 1.35f), puddle);
         }

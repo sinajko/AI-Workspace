@@ -444,7 +444,7 @@ public class DungeonHUD : MonoBehaviour
     // twice as big (2x2 halls), the new halls are in the north.
     // Janis (26.12. 20:01) did not notice the doubling because
     // spawn + first hall look unchanged – so say it on screen.
-    public static void ShowMapBanner() { mapBannerUntil = Time.time + 7f; }
+    public static void ShowMapBanner() { mapBannerUntil = 0f; }
 
     private void Start()
     {

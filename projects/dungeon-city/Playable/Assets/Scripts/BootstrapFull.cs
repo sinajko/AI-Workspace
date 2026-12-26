@@ -111,16 +111,18 @@ public class BootstrapFull : MonoBehaviour
         Color heroArmor = new Color(0.13f, 0.13f, 0.15f);
         Color heroPink = new Color(1f, 0.22f, 0.55f);
         Color heroVisor = new Color(0.15f, 0.85f, 1f);
-        // Echtes Modell statt Polygon-Figur (Janis, 22:49):
-        // Cyborg-Pawn + DoubleL-Animationen im Editor, sonst
-        // Code-Held als Fallback (Player-Build).
+        // Echtes Modell statt Polygon-Figur: Mann mit Ruestung
+        // (Quaternius Warrior, CC0, Resources - auch Player-
+        // Build), sonst Cyborg-Pawn im Editor, sonst Code-Held.
         var body = new GameObject("PlayerBody");
         body.transform.SetParent(p.transform, false);
         body.transform.localPosition = new Vector3(0, -1, 0);
-        bool modelHero = false;
+        bool modelHero = DungeonExternalHero.TryBuild(
+            body.transform, 2.0f, heroPink, heroVisor);
 #if UNITY_EDITOR
-        modelHero = DungeonAssetProps.TryBuildHeroModel(
-            body.transform, 2.05f, heroPink, heroVisor);
+        if (!modelHero)
+            modelHero = DungeonAssetProps.TryBuildHeroModel(
+                body.transform, 2.05f, heroPink, heroVisor);
 #endif
         if (!modelHero)
         {

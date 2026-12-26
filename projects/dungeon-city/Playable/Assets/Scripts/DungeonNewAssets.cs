@@ -1001,6 +1001,9 @@ public class RippleRing : MonoBehaviour
 public class HeroAnimDriver : MonoBehaviour
 {
     public AnimationClip idleClip, walkClip, runClip, attackClip;
+    // Native Clips des Modells (Generic-Rig, z.B. Quaternius
+    // Warrior): kein Humanoid-Avatar bauen, Animator generisch.
+    public bool nativeClips;
     Animator animator;
     PlayableGraph graph;
     AnimationMixerPlayable mixer;
@@ -1011,10 +1014,10 @@ public class HeroAnimDriver : MonoBehaviour
 
     public void Init(Animator anim, AnimationClip idle,
                      AnimationClip walk, AnimationClip run,
-                     AnimationClip attack)
+                     AnimationClip attack, bool native = false)
     {
         animator = anim; idleClip = idle; walkClip = walk;
-        runClip = run; attackClip = attack;
+        runClip = run; attackClip = attack; nativeClips = native;
     }
 
     void Start()
@@ -1024,7 +1027,8 @@ public class HeroAnimDriver : MonoBehaviour
             idleClip == null) return;
         try
         {
-            if (animator.avatar == null || !animator.avatar.isHuman)
+            if (!nativeClips &&
+                (animator.avatar == null || !animator.avatar.isHuman))
             {
                 Avatar built = CyborgRpgIdle.BuildHumanAvatar(transform);
                 if (built == null || !built.isValid || !built.isHuman)

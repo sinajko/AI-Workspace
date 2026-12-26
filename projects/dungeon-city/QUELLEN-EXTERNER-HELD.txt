@@ -1,0 +1,20 @@
+Dungeon City - externer Held (Quellen + Lizenz)
+================================================
+
+Modell: Warrior (Mann mit Ruestung) aus
+"RPG Characters - Nov 2020" von Quaternius.
+Quelle: https://opengameart.org/content/lowpoly-rpg-characters
+Pack-Seite: https://quaternius.com/packs/rpgcharacters.html
+Lizenz: CC0 1.0 Universal (Public Domain Dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+Frei auch fuer kommerzielle Spiele, keine Namensnennung noetig
+(Credit freiwillig: 3D model by Quaternius).
+
+Dateien auf Janis' PC (nicht im Repo, Binaer-Assets):
+Assets/Resources/ExternalHero/Warrior.fbx
+Assets/Resources/ExternalHero/Warrior_Texture.png
+Assets/Resources/ExternalHero/License.txt (Original aus dem Pack)
+
+Einbau: DungeonExternalHero.cs, eigene Animationen des
+Modells (Idle/Walk/Run/Sword_AttackFast), Schwert ausgeblendet,
+Neon-Axt in der Hand, Visier + Mantel-Schuerze als Anbauteile.
