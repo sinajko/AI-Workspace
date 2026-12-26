@@ -194,6 +194,7 @@ public static class ReturnalBiome
                     tp = TreePointNearWall(room, rng);
                 if (NearSpecial(tp)) continue;
                 if (NearRiver(tp, 1.5f)) continue;
+                if (DungeonPaths.IsOnPath(tp, 1.35f)) continue;
                 Tree(parent, tp, rng);
             }
             // Alien pods + crystals (Returnal biome feel).
@@ -216,7 +217,7 @@ public static class ReturnalBiome
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
             if (NearSpecial(p) || NearRiver(p) ||
-                DungeonPaths.IsOnPath(p, 0.3f)) continue;
+                DungeonPaths.IsOnPath(p, 0.65f)) continue;
 #if UNITY_EDITOR
             DungeonAssetProps.TryPlaceGrassClump(parent, p, rng,
                 0.8f + (float)rng.NextDouble() * 0.5f);
@@ -227,7 +228,7 @@ public static class ReturnalBiome
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
             if (NearSpecial(p) || NearRiver(p) ||
-                DungeonPaths.IsOnPath(p, 0.3f)) continue;
+                DungeonPaths.IsOnPath(p, 0.55f)) continue;
             GrassBlades(parent, p, rng);
         }
         FlushGrassBlades(parent);
@@ -251,7 +252,7 @@ public static class ReturnalBiome
         for (int i = 0; i < (EastHall ? 18 : 8); i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 2f + (float)rng.NextDouble() * 53f);
-            if (NearSpecial(p) || NearRiver(p)) continue;
+            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 1.5f)) continue;
             Scrap(parent, p, rng);
         }
 
@@ -813,7 +814,7 @@ public static class ReturnalBiome
             // Kristalle und Autos bleiben neben dem Weg, damit die
             // Steinplatten sichtbar bleiben und nichts im Weg steht.
             // Auch nicht im Fluss: sonst stünde das Zeug im Wasser.
-            if (DungeonPaths.IsOnPath(p, 0.4f)) continue;
+            if (DungeonPaths.IsOnPath(p, 1.15f)) continue;
             if (NearRiver(p, 1.2f)) continue;
             // Nicht in die Welt-Deko-Gruppen (Markt, Friedhof ...)
             // und nicht auf Spawn/Safe Room/Questgeber.
@@ -879,13 +880,13 @@ public static class ReturnalBiome
     static void MeadowPatch(Transform parent, Vector3 pos, System.Random rng)
     {
         if (NearSpecial(pos) || NearRiver(pos) ||
-            DungeonPaths.IsOnPath(pos, 0.4f)) return;
+            DungeonPaths.IsOnPath(pos, 1.5f)) return;
         for (int i = 0; i < 4; i++)
         {
             Vector3 p = pos + new Vector3(
                 (float)rng.NextDouble() * 2.4f - 1.2f, 0f,
                 (float)rng.NextDouble() * 2.4f - 1.2f);
-            if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.2f)) continue;
+            if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.55f)) continue;
 #if UNITY_EDITOR
             DungeonAssetProps.TryPlaceGrassClump(parent, p, rng,
                 0.85f + (float)rng.NextDouble() * 0.45f);
@@ -915,7 +916,7 @@ public static class ReturnalBiome
                 Vector3 p = pos + new Vector3(
                     (float)rng.NextDouble() * 2f - 1f, 0f,
                     (float)rng.NextDouble() * 2f - 1f);
-                if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.2f)) continue;
+                if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.55f)) continue;
                 Part(parent, PrimitiveType.Cylinder, "MeadowFlowerStem",
                     p + new Vector3(0f, 0.11f, 0f),
                     new Vector3(0.035f, 0.22f, 0.035f),
@@ -931,7 +932,7 @@ public static class ReturnalBiome
             Vector3 p = pos + new Vector3(
                 (float)rng.NextDouble() * 2.6f - 1.3f, 0f,
                 (float)rng.NextDouble() * 2.6f - 1.3f);
-            if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.2f)) continue;
+            if (NearRiver(p) || DungeonPaths.IsOnPath(p, 0.55f)) continue;
             GrassBlades(parent, p, rng);
         }
     }
@@ -1657,14 +1658,14 @@ public static class ReturnalBiome
             for (int i = 0; i < 6; i++)
             {
                 Vector3 p = TreePointNearWall(room, rng);
-                if (NearRiver(p)) continue;
+                if (NearRiver(p) || DungeonPaths.IsOnPath(p, 1.0f)) continue;
                 Stone(parent, p, rng);
             }
         }
         for (int i = 0; i < 50; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f, 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
+            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.95f)) continue;
             Stone(parent, p, rng);
         }
     }
@@ -1679,6 +1680,16 @@ public static class ReturnalBiome
             new Color(g, g * 0.95f, g * 0.9f), false);
         stone.transform.localRotation = Quaternion.Euler(
             (float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 360f, (float)rng.NextDouble() * 20f - 10f);
+        // Groessere Steine fest (Janis: nicht durch Felsen
+        // laufen), kleine Kiesel bleiben begehbar.
+        if (s > 0.62f)
+        {
+            var blocker = new GameObject("GroundStoneCollider");
+            blocker.transform.SetParent(parent, false);
+            blocker.transform.localPosition = pos + new Vector3(0f, s * 0.28f, 0f);
+            var box = blocker.AddComponent<BoxCollider>();
+            box.size = new Vector3(s * 0.92f, s * 0.56f, s * 0.92f);
+        }
     }
 
     static void Fireflies(Transform parent, System.Random rng)
@@ -1710,7 +1721,7 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearRiver(p)) continue;
+            if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 1.4f)) continue;
             // West warmes Bernstein/Grün, Ost kaltes Cyan – kein
             // Pink/Lila mehr.
             Color glow = EastHall

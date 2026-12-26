@@ -80,6 +80,9 @@ public class BootstrapFull : MonoBehaviour
         // Quest giver near the safe room + rain and thunderstorm.
         QuestGiver.Ensure(new Vector3(24f, 0f, 30f));
         DungeonWeather.Ensure();
+        // Fahrbares Auto nahe Spawn, neben der Hauptstrasse
+        // (Janis, 26.12.: einsteigen und rumfahren, E-Taste).
+        DrivableCar.Ensure(player.transform, camGo);
 
         // URP Volume (optional)
         if (!GetComponent<URPNeonSetupPlus>())

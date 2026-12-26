@@ -10,6 +10,8 @@ using UnityEngine;
 public class QuestGiver : MonoBehaviour
 {
     public static QuestGiver Instance;
+    public static bool IsPlayerNear { get; private set; }
+    public static bool DialogOpen { get; private set; }
 
     public static void Ensure(Vector3 pos)
     {
@@ -58,7 +60,18 @@ public class QuestGiver : MonoBehaviour
         var body = HumanoidBuilder.Build("QuestgeberBody", 1.9f,
             new Color(0.25f, 0.2f, 0.12f), new Color(1f, 0.8f, 0.2f), 2, false, false);
         body.transform.SetParent(transform, false);
-        body.transform.localPosition = new Vector3(0, -1, 0);
+        // Fuesse exakt auf y=0 (Janis: "Also im Boden steckt der
+        // fest"). Humanoid-Fuesse sitzen lokal y=0, der Root steht
+        // auf y=0 - das alte -1 versenkte den halben Koerper.
+        body.transform.localPosition = Vector3.zero;
+        var shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        shadow.name = "QuestShadow";
+        Object.Destroy(shadow.GetComponent<Collider>());
+        shadow.transform.SetParent(transform, false);
+        shadow.transform.localPosition = new Vector3(0, 0.06f, 0);
+        shadow.transform.localScale = new Vector3(0.95f, 0.05f, 0.95f);
+        shadow.GetComponent<Renderer>().material =
+            DungeonCityVisuals.CreateMaterial(new Color(0.02f, 0.02f, 0.03f), true);
         var cc = gameObject.AddComponent<CapsuleCollider>();
         cc.height = 1.9f; cc.center = new Vector3(0, 0.95f, 0); cc.radius = 0.4f;
 
@@ -81,7 +94,25 @@ public class QuestGiver : MonoBehaviour
     void OnDestroy()
     {
         WaveManager.OnEnemyKilled -= OnKill;
-        if (Instance == this) Instance = null;
+        if (Instance == this) { Instance = null; IsPlayerNear = false; DialogOpen = false; }
+    }
+
+    void FindPlayer()
+    {
+        var p = GameObject.FindGameObjectWithTag("Player");
+        if (p == null) return;
+        player = p.transform;
+        playerHealth = p.GetComponent<Health>();
+        playerInventory = p.GetComponent<Inventory>();
+        if (waveManager == null) waveManager = FindObjectOfType<WaveManager>();
+    }
+
+    float FlatDistance()
+    {
+        if (player == null) return float.PositiveInfinity;
+        Vector3 d = player.position - transform.position;
+        d.y = 0f;
+        return d.magnitude;
     }
 
     void OnKill()
@@ -93,10 +124,53 @@ public class QuestGiver : MonoBehaviour
     {
         if (marker != null)
             marker.transform.localPosition = new Vector3(0, Mathf.Sin(Time.time * 2f) * 0.12f, 0);
-        if (player == null) return;
-        float d = Vector3.Distance(player.position, transform.position);
-        if (d > 4f) { windowOpen = false; return; }
-        if (Input.GetKeyDown(KeyCode.E)) windowOpen = !windowOpen;
+        if (player == null) FindPlayer();
+        float d = FlatDistance();
+        IsPlayerNear = d <= 4.2f;
+        if (d > 4.2f) { windowOpen = false; DialogOpen = false; return; }
+        // Zum Spieler drehen, damit man ihn ansprechen kann.
+        if (player != null && d > 0.05f)
+        {
+            Vector3 to = player.position - transform.position;
+            to.y = 0f;
+            transform.rotation = Quaternion.Slerp(transform.rotation,
+                Quaternion.LookRotation(to.normalized, Vector3.up), Time.deltaTime * 5f);
+        }
+        if (!DrivableCar.IsDriving && Input.GetKeyDown(KeyCode.E))
+            windowOpen = !windowOpen;
+        DialogOpen = windowOpen;
+        // Ego-Modus: Cursor ist gefangen, Buttons nicht klickbar.
+        // Tasten 1/2/3 machen dasselbe wie die Buttons.
+        if (windowOpen)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1)) PrimaryAction();
+            else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Alpha3))
+            { windowOpen = false; DialogOpen = false; }
+        }
+    }
+
+    void PrimaryAction()
+    {
+        if (questIndex >= 3) { windowOpen = false; DialogOpen = false; return; }
+        if (!questAccepted)
+        {
+            questAccepted = true;
+            killsDone = 0;
+            hasItem = false;
+            if (questIndex > 0) SpawnFetchItem();
+            FloatingText.Spawn(transform.position + Vector3.up * 2.5f,
+                "Neue Quest: " + questTitles[questIndex], new Color(1f, 0.8f, 0.1f));
+        }
+        else if (QuestDone())
+        {
+            GiveReward();
+            questIndex++;
+            questAccepted = false;
+            killsDone = 0;
+            hasItem = false;
+            windowOpen = false;
+            DialogOpen = false;
+        }
     }
 
     bool QuestDone()
@@ -115,13 +189,23 @@ public class QuestGiver : MonoBehaviour
 
     void OnGUI()
     {
-        if (player == null || questIndex >= 3 && !windowOpen) return;
-        float d = Vector3.Distance(player.position, transform.position);
-        if (d > 4f) return;
+        if (player == null) return;
+        float d = FlatDistance();
+        if (d > 4.2f) return;
         if (!windowOpen)
         {
-            GUI.Label(new Rect(Screen.width / 2f - 160f, Screen.height - 80f, 320f, 24f),
-                "E drücken: mit dem Alten Sammler reden");
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                fontSize = 20,
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+            };
+            style.normal.textColor = Color.white;
+            GUI.color = new Color(0f, 0f, 0f, 0.62f);
+            GUI.Box(new Rect(Screen.width / 2f - 150f, Screen.height - 96f, 300f, 42f), GUIContent.none);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(Screen.width / 2f - 150f, Screen.height - 90f, 300f, 32f),
+                "E – Reden", style);
             return;
         }
         GUILayout.Window(9, new Rect(Screen.width / 2f - 230f, Screen.height - 280f, 460f, 240f),
@@ -133,7 +217,7 @@ public class QuestGiver : MonoBehaviour
         if (questIndex >= 3)
         {
             GUILayout.Label("Danke, Held! Ohne dich wäre ich hier unten verhungert und verdurstet. Komm später wieder vorbei.");
-            if (GUILayout.Button("Schließen")) windowOpen = false;
+            if (GUILayout.Button("Schließen (2)")) { windowOpen = false; DialogOpen = false; }
             return;
         }
         GUILayout.Label(questTitles[questIndex], GUI.skin.label);
@@ -141,28 +225,14 @@ public class QuestGiver : MonoBehaviour
         GUILayout.Label(ProgressText());
         if (!questAccepted)
         {
-            if (GUILayout.Button("Quest annehmen"))
-            {
-                questAccepted = true;
-                killsDone = 0;
-                hasItem = false;
-                if (questIndex > 0) SpawnFetchItem();
-                FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Neue Quest: " + questTitles[questIndex], new Color(1f, 0.8f, 0.1f));
-            }
+            if (GUILayout.Button("Quest annehmen (1)")) PrimaryAction();
         }
         else if (QuestDone())
         {
-            if (GUILayout.Button("Abgeben"))
-            {
-                GiveReward();
-                questIndex++;
-                questAccepted = false;
-                killsDone = 0;
-                hasItem = false;
-                windowOpen = false;
-            }
+            if (GUILayout.Button("Abgeben (1)")) PrimaryAction();
         }
-        if (GUILayout.Button("Schließen")) windowOpen = false;
+        else GUILayout.Label("Noch nicht fertig – komm wieder, wenn es erledigt ist.");
+        if (GUILayout.Button("Schließen (2)")) { windowOpen = false; DialogOpen = false; }
     }
 
     void SpawnFetchItem()
@@ -173,7 +243,8 @@ public class QuestGiver : MonoBehaviour
             : transform.position + new Vector3(12f, 0, 12f);
         // Auf Janis' Etage, nicht auf y=0.5: Auf Level 2 (y=-10) schwebte
         // das Item sonst 10 m über ihm und war unerreichbar (Trigger r=2).
-        pos.y = (player != null ? player.position.y : transform.position.y) + 0.5f;
+        float floorRef = player != null ? player.position.y - 1f : transform.position.y;
+        pos.y = DungeonGrounding.GroundY(pos, floorRef, floorRef) + 0.55f;
         fetchItem = new GameObject("QuestItem_" + questItemNames[questIndex]);
         fetchItem.transform.position = pos;
         if (questIndex == 1)
@@ -203,7 +274,7 @@ public class QuestGiver : MonoBehaviour
         // Gold beacon so the item is easy to spot.
         var beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         beacon.transform.SetParent(fetchItem.transform, false);
-        beacon.transform.localPosition = new Vector3(0, -0.4f, 0);
+        beacon.transform.localPosition = new Vector3(0, -0.5f, 0);
         beacon.transform.localScale = new Vector3(1.2f, 0.05f, 1.2f);
         beacon.GetComponent<Renderer>().material = DungeonCityVisuals.CreateMaterial(new Color(1f, 0.8f, 0.1f), true);
         Object.Destroy(beacon.GetComponent<Collider>());

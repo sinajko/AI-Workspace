@@ -295,3 +295,19 @@ Janis (26.12.2026, 16:22 Uhr): „Wie wäre das jetzt, wenn ich hingehen will un
 - Janis (26.12.2026, 16:30 Uhr, nach Play-Test): Ego-Modus läuft (Taste V), aber „die Kamera muss höher sein. Die ist zu weit unten."
 - Augenhöhe in FirstPersonMode.cs von 1,65 m auf 2,00 m angehoben (Spieler-Root 1 m über den Füßen, Offset 0,65 → 1,00 m). Viewmodel hängt an der Kamera und steigt automatisch mit; Fadenkreuz/Schuss-Ray nutzen dieselbe Augenposition (AimOrigin/ViewMuzzlePosition), bleiben korrekt. Nichts anderes angefasst, Janis_Level unberührt.
 - Janis' Schritt: Play drücken, V – Kamera höher, fühlt sich wie Kopfhöhe an?
+
+## Dungeon City – Schlag/Gegner/Axt/Felsen/Auto/Quest/Loot/Blut (26.12.2026, 16:31–16:33 Uhr)
+
+Janis: „Da kommt wieder dieser Strich" / „Die Gegner schweben" / „Axt geiler" / „Ich kann durch die Felsen laufen" / Auto fahren „Ja" / Sachen auf dem Weg / Questgeber „im Boden steckt der fest" + nicht ansprechbar / Loot Waffe+Herz / „Blut soll aussehen wie Blut".
+
+- **Schlag:** Ursache war ein dünner gerader Würfel (0,22×0,10×3,0), der rotierte. Jetzt dicker Energiebogen (Ringsegment, Pink + Cyan-Schneide, Fade 0,22 s), Ego vor der Kamera entlang der Axt, Top-Down vor dem Helden. Gameplay unverändert.
+- **Gegner/Boss/Truhen:** Spawn kopierte Spieler-Root-Y (1 m über Füßen). Neue `DungeonGrounding`-Messung: Füße auf Boden/Brückendeck/Rampe, Gegner ziehen Y sanft nach, Schatten lesbar, Boss-Indikatoren über Boden.
+- **Axt:** Held + Ego-Viewmodel größer: Doppelklinge Pink/Cyan, Griffwicklung, Metallplatten/Nieten/Runen, pulsierender Kern, Energie-Partikel (Held).
+- **Felsen:** Ring-Felsen (Pack + Code-Fallback) bekommen Blocker an der sichtbaren Front, Innen-Felsen voller Fußabdruck, große Code-Steine fest. Passage/Flussdurchlässe offen.
+- **Auto:** Neues `DrivableCar` – intaktes Neon-Auto neben Hauptstraße am Spawn, E ein-/aussteigen, WASD/Shift/Leertaste, Top-Down folgt, V = Verfolgerkamera, Kollision mit Felsen/Häusern/Bäumen/Fluss, Gegner überfahren (gedeckelt, Boss wenig), Motor-Sound synthetisiert mit Drehzahl-Pitch, Scheinwerfer, Spieler im Auto teilgeschützt (45 % Schaden), Ausstieg neben Auto. Waffen/Skills/Dash im Auto aus.
+- **Wege frei:** Größere Fußabdruck-Margins für Props/Gras/Steine/Schrott/Runen/Bäume, Lampen/Randsteine weiter vom Wegrand, zwei Felsen vom Weg versetzt, Geröll-Margin größer.
+- **Quest/Cyborg:** Questgeber-Körper war −1 m versenkt, jetzt Füße y=0 + Schatten, dreht sich zum Spieler, horizontale Reichweite, „E – Reden", Dialog im Ego per Tasten 1/2 (Cursor gefangen). Cyborg-Wächter wird jetzt auch im frischen Play-Level gesetzt (vorher nur Editor-Levelbau).
+- **Loot:** Keine Kugeln mehr – Waffe als Axt/Schwert/Gun (Seltenheitsfarbe, Glow-Ring, rotiert), Leben als pulsierendes rotes 3D-Herz, Gold als Münzen, XP-Kristall, Amulett/Ring erkennbar. Magnet/Pickup unverändert.
+- **Blut:** Gepoolt/gedeckelt: dunkelrote längliche Spritzer in Trefferrichtung, unregelmäßige Lachen mit Alpha-Fade (älteste wiederverwendet), mehr bei Krit/Tod, auch AOE/Auto.
+
+Statisch geprüft (Klammern/Referenzen), kein Unity-Lauf möglich – Play-Test durch Janis steht aus. `Janis_Level` unberührt.

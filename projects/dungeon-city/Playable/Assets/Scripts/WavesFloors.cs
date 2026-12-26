@@ -103,8 +103,11 @@ public class WaveManager : MonoBehaviour
             }
         }
         else pos = GetSpawnPosition(8f);
-        pos.y = player.position.y;
-        if (Vector3.Distance(pos, player.position) < 8f) return;
+        // Truhe auf den Boden (vorher Spieler-Y = 1 m schwebend).
+        pos.y = DungeonGrounding.GroundY(pos, 0f, 0f);
+        Vector3 chestDelta = pos - player.position;
+        chestDelta.y = 0f;
+        if (chestDelta.magnitude < 8f) return;
         var chest = new GameObject("RandomChest");
         if (contentRoot != null) chest.transform.SetParent(contentRoot, true);
         chest.transform.position = pos;
@@ -270,7 +273,7 @@ public class WaveManager : MonoBehaviour
             GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             shadow.name = "Shadow";
             shadow.transform.SetParent(enemy.transform, false);
-            shadow.transform.localPosition = new Vector3(0, 0.03f, 0);
+            shadow.transform.localPosition = new Vector3(0, 0.06f, 0);
             float shadowScale = 0.9f * (height / 1.9f);
             shadow.transform.localScale = new Vector3(shadowScale, 0.05f, shadowScale);
             Object.Destroy(shadow.GetComponent<Collider>());
@@ -289,12 +292,13 @@ public class WaveManager : MonoBehaviour
         ArenaRooms.Room room = default;
         bool hasRoom = rooms != null && rooms.Length > 0;
         if (hasRoom) room = PickSpawnRoom();
-        // Spawn on the player's floor: same x/z room, but y follows the
-        // player, so enemies also appear on level 2 when he is down there.
-        // The x/z pathfinding grid matches level 2 exactly (identical
-        // layout), so they can chase him down there too.
+        // Fuesse auf den Boden (Janis: "Die Gegner schweben").
+        // Der Spieler-Root steht 1 m ueber den Fuessen, Gegner-
+        // Fuesse sitzen am Root - Spieler-Y kopieren liess sie
+        // 1 m schweben. Referenz: Spieler-Fussboden (Root - 1).
         Vector3 spawnPos = hasRoom ? WalkablePointInRoom(room) : GetSpawnPosition(7f);
-        spawnPos.y = player.position.y;
+        float floorRef = player.position.y - 1f;
+        spawnPos.y = DungeonGrounding.GroundY(spawnPos, floorRef, floorRef);
         enemy.transform.position = spawnPos;
 
         Collider collider = enemy.GetComponent<Collider>();
@@ -342,10 +346,10 @@ public class WaveManager : MonoBehaviour
         // gleiche glänzende violette Haut wie die fliegenden Kraken.
         GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), EnemySkinTextures.GetKraken());
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
-        // Boss auf Janis' Etage spawnen (wie SpawnEnemy): sonst steht er
-        // auf Floor 1 (y=0), während Janis auf Level 2 kämpft.
+        // Boss-Tentakel auf den Boden (wie SpawnEnemy).
         Vector3 bossPos = GetSpawnPosition(10f);
-        bossPos.y = player.position.y;
+        float bossFloorRef = player.position.y - 1f;
+        bossPos.y = DungeonGrounding.GroundY(bossPos, bossFloorRef, bossFloorRef);
         boss.transform.position = bossPos;
 
         // Boss entrance: camera pulls back so the whole kraken fits in frame.
@@ -650,6 +654,11 @@ public class FloorController : MonoBehaviour
         // beim Levelbau – im Player-Build fällt das weg, dann bleibt
         // der Code-Level. Fehlt das Pack, passiert still nichts.
         DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, openWest);
+        // Cyborg-Waechter auch im frischen Play-Level (vorher nur
+        // im Editor-Levelbau, Play loeschte ihn weg). Nur West-
+        // Halle (openWest = Ost-Halle), neben Safe Room/Quest.
+        if (!openWest && parent.Find("PackCyborgGuard") == null)
+            DungeonAssetProps.TryPlaceCyborgGuard(parent, new Vector3(29.2f, 0f, 32.4f), 215f);
         DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest);
         DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
 #endif

@@ -209,8 +209,8 @@ public static class DungeonWorld
         int side = 1;
         foreach (var spot in WalkPolyline(MainRoadPoints(east), 6f, 11f))
         {
-            Vector3 p = spot.point + spot.perp * (2.3f * side);
-            if (!LampSpotFree(p)) p = spot.point - spot.perp * (2.3f * side);
+            Vector3 p = spot.point + spot.perp * (2.75f * side);
+            if (!LampSpotFree(p)) p = spot.point - spot.perp * (2.75f * side);
             if (LampSpotFree(p)) Lamp(parent, p, glow);
             side = -side;
             d += 11f;
@@ -221,7 +221,7 @@ public static class DungeonWorld
     static bool LampSpotFree(Vector3 p)
     {
         if (p.x < -2f || p.x > 56f || p.z < -2f || p.z > 56f) return false;
-        if (DungeonPaths.IsOnPath(p, 0.3f)) return false;
+        if (DungeonPaths.IsOnPath(p, 0.85f)) return false;
         if (ReturnalBiome.IsInRiver(p, 0.4f)) return false;
         if (ReturnalBiome.NearTower(p, 3.4f)) return false;
         return true;
@@ -236,11 +236,11 @@ public static class DungeonWorld
         int i = 0;
         foreach (var spot in WalkPolyline(MainRoadPoints(east), 2f, 3.5f))
         {
-            Vector3 p = spot.point + spot.perp * (1.95f * side);
+            Vector3 p = spot.point + spot.perp * (2.35f * side);
             side = -side;
             i++;
             if (p.x < -2f || p.x > 56f || p.z < -2f || p.z > 56f) continue;
-            if (DungeonPaths.IsOnPath(p, 0.1f)) continue;
+            if (DungeonPaths.IsOnPath(p, 0.45f)) continue;
             if (ReturnalBiome.IsInRiver(p, 0.3f)) continue;
             if (ReturnalBiome.NearTower(p, 3.2f)) continue;
             bool rune = east ? i % 2 == 0 : i % 5 == 0;

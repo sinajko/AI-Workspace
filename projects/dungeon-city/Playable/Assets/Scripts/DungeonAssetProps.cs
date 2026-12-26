@@ -542,7 +542,7 @@ public static class DungeonAssetProps
     public static bool TryPlaceCyborgGuard(Transform parent, Vector3 pos, float rotY)
     {
         if (parent == null) return false;
-        if (DungeonPaths.IsOnPath(pos, 1f)) return false;
+        if (DungeonPaths.IsOnPath(pos, 0.45f)) return false;
         try
         {
             var prefab = LoadPrefab(CyborgPawnPrefab);
@@ -800,18 +800,37 @@ public static class DungeonAssetProps
             }
             else if (solid && lb.size.sqrMagnitude > 0.01f)
             {
-                // Collider als eigenes Kind von parent (achsen-
-                // parallel, Fußabdruck des Felsen, XZ auf 85 %
-                // geschrumpft – blockiert den Fels, nicht die Luft
-                // davor). Höhe voll, damit auch kleine Geröll-
-                // Felsen nicht durchlaufen werden.
+                // Collider in voller Fußabdruck-Größe (Janis:
+                // "Ich kann durch die Felsen laufen" - 85 % liess
+                // die Raender sichtbar betretbar). Keine
+                // unsichtbare Wand davor: Box = Mesh-Fußabdruck.
                 var blocker = new GameObject(name + "Collider");
                 blocker.transform.SetParent(parent, false);
                 blocker.transform.localPosition = lb.center;
                 var box = blocker.AddComponent<BoxCollider>();
-                box.size = new Vector3(lb.size.x * 0.85f,
+                box.size = new Vector3(lb.size.x,
                                        Mathf.Max(lb.size.y, 0.5f),
-                                       lb.size.z * 0.85f);
+                                       lb.size.z);
+            }
+            // Ring-Felsen fest (Janis, 26.12.: "Und ich kann durch
+            // die Felsen laufen"): eigener Blocker an der
+            // sichtbaren Felsfront. Die Innenkante sitzt an der
+            // Wandlinie, der Blocker fuellt den gemessenen
+            // Fußabdruck dahinter - keine unsichtbare Wand vor
+            // dem Fels, kein Einsinken in den Fels, auch im Ego-
+            // Modus nicht. Passage/Flussdurchlaesse haben keine
+            // Ring-Felsen, bleiben also offen.
+            if (!float.IsNaN(innerLimit) && lb.size.sqrMagnitude > 0.01f)
+            {
+                Bounds front = LocalBounds(parent, rock);
+                var blocker = new GameObject(name + "Collider");
+                blocker.transform.SetParent(parent, false);
+                blocker.transform.localPosition = front.center;
+                var box = blocker.AddComponent<BoxCollider>();
+                box.size = new Vector3(
+                    Mathf.Max(front.size.x, 0.6f),
+                    Mathf.Max(front.size.y, 1.2f),
+                    Mathf.Max(front.size.z, 0.6f));
             }
         }
         catch { }
@@ -905,9 +924,9 @@ public static class DungeonAssetProps
         // Park-/Ruinen-Ecke. Nicht auf Wegen, nicht im Wasser.
         PlaceRockAt(parent, new Vector3(10.8f, 0f, 20f), 1.6f, rng, "PackRock", solid: true);
         PlaceRockAt(parent, new Vector3(16.2f, 0f, 33f), 1.9f, rng, "PackRock", solid: true);
-        PlaceRockAt(parent, new Vector3(37.8f, 0f, 20f), 1.5f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(37.8f, 0f, 17.6f), 1.5f, rng, "PackRock", solid: true);
         PlaceRockAt(parent, new Vector3(47.5f, 0f, 36f), 2.0f, rng, "PackRock", solid: true);
-        PlaceRockAt(parent, new Vector3(12.5f, 0f, 50f), 2.1f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(12.5f, 0f, 47.4f), 2.1f, rng, "PackRock", solid: true);
 
         // Geröll vereinzelt (Weg-/Ufer-Nähe, aber nie auf Weg,
         // Fluss oder Sonderstellen).
@@ -924,7 +943,7 @@ public static class DungeonAssetProps
         {
             var p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                                 2f + (float)rng.NextDouble() * 52f);
-            if (DungeonPaths.IsOnPath(p, 1.1f)) continue;
+            if (DungeonPaths.IsOnPath(p, 1.7f)) continue;
             if (ReturnalBiome.IsInRiver(p, 0.9f)) continue;
             bool bad = false;
             foreach (var k in keepOut)

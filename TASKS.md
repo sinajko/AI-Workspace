@@ -163,3 +163,9 @@ Janis (26.12.2026, 16:22 Uhr): „Wie wäre das jetzt, wenn ich hingehen will un
 Janis (26.12.2026, 16:30 Uhr, nach Play-Test, Ego-Modus läuft): „Aber die Kamera muss höher sein. Die ist zu weit unten." Augenhöhe 1,65 m → 2,00 m angehoben (FirstPersonMode.cs), Viewmodel steigt mit der Kamera.
 
 - [ ] Play drücken, V: Kamera jetzt auf Kopfhöhe (2,00 m), Fadenkreuz/Schüsse und Waffe unten rechts passen, nichts wirkt zu hoch/niedrig?
+
+## Nächster Schritt – Schlag/Gegner/Axt/Felsen/Auto/Quest/Loot/Blut prüfen (26.12.2026, 16:31–16:33 Uhr)
+
+Janis Play-Test-Feedback: Schlag-„Strich", schwebende Gegner, Axt geiler, durch Felsen laufen, Auto fahren (bestätigt „Ja"), Sachen auf dem Weg, Questgeber im Boden + nicht ansprechbar, Loot als Waffe/Herz, Blut wie Blut. Alles in einem Batch gebaut, Details in STATUS.md.
+
+- [ ] Play, START: Top-Down Axt schlagen (dicker Pink/Cyan-Bogen, kein Strich), Gegner-Füße auf Boden/Brücke, Felsen fest, Wege frei, Questgeber sichtbar + „E – Reden" (Dialog, im Ego Tasten 1/2), Auto am Spawn mit E einsteigen, WASD/Shift/Leertaste fahren, Gegner überfahren, E aussteigen, Loot (Waffe/Herz/Münzen) + Blut (Spritzer/Lachen) prüfen. Dann V: Ego-Bogen vor Kamera, Axt fett, Auto-Verfolgerkamera, Quest-Dialog per Tasten. Console-Fehler melden.

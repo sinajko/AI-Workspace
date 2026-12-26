@@ -24,8 +24,9 @@ public class EnemyPathFollower3D : MonoBehaviour
         body = GetComponent<Rigidbody>();
         body.useGravity = false;
         body.isKinematic = true;
-        body.constraints |= RigidbodyConstraints.FreezePositionY |
-                            RigidbodyConstraints.FreezeRotationX |
+        // Y nicht einfrieren: Gegner muessen auf Bruecken hoch
+        // und wieder runter (Bodenkontakt, Janis 26.12.).
+        body.constraints |= RigidbodyConstraints.FreezeRotationX |
                             RigidbodyConstraints.FreezeRotationZ;
     }
 
@@ -79,9 +80,26 @@ public class EnemyPathFollower3D : MonoBehaviour
         }
     }
 
+    // Fuesse auf den Boden ziehen (Boden/Brueckendeck/Rampe),
+    // sanft statt Snap. Referenz ist die aktuelle Root-Hoehe,
+    // damit Daecher/Tische nie als Boden zaehlen.
+    Vector3 Grounded(Vector3 pos)
+    {
+        float ground = DungeonGrounding.GroundY(pos, pos.y, pos.y);
+        pos.y = Mathf.MoveTowards(pos.y, ground, 3.2f * Time.fixedDeltaTime);
+        return pos;
+    }
+
     private void FixedUpdate()
     {
-        if (target == null) return;
+        if (target == null)
+        {
+            // Auch im Leerlauf nicht schweben.
+            Vector3 idle = Grounded(body.position);
+            if (Mathf.Abs(idle.y - body.position.y) > 0.001f)
+                body.MovePosition(idle);
+            return;
+        }
 
         // No grid at all (not built yet): walk straight at the target.
         if (directFallback)
@@ -91,14 +109,21 @@ public class EnemyPathFollower3D : MonoBehaviour
             if (toTarget.sqrMagnitude > 0.01f)
             {
                 Vector3 dir = toTarget.normalized;
-                body.MovePosition(Vector3.MoveTowards(body.position, target.position, moveSpeed * Time.fixedDeltaTime));
+                Vector3 dest = target.position;
+                dest.y = body.position.y;
+                body.MovePosition(Grounded(Vector3.MoveTowards(body.position, dest, moveSpeed * Time.fixedDeltaTime)));
                 body.MoveRotation(Quaternion.LookRotation(dir, Vector3.up));
             }
             return;
         }
         // No route (e.g. wall between us): wait, do not phase through walls.
-        if (path.Count == 0) return;
-        if (waypointIndex >= path.Count) return;
+        if (path.Count == 0 || waypointIndex >= path.Count)
+        {
+            Vector3 idle = Grounded(body.position);
+            if (Mathf.Abs(idle.y - body.position.y) > 0.001f)
+                body.MovePosition(idle);
+            return;
+        }
 
         Vector3 current = body.position;
         Vector3 destination = path[waypointIndex];
@@ -117,7 +142,7 @@ public class EnemyPathFollower3D : MonoBehaviour
         if (delta.sqrMagnitude > 0.0001f)
         {
             Vector3 direction = delta.normalized;
-            body.MovePosition(Vector3.MoveTowards(current, destination, moveSpeed * Time.fixedDeltaTime));
+            body.MovePosition(Grounded(Vector3.MoveTowards(current, destination, moveSpeed * Time.fixedDeltaTime)));
             body.MoveRotation(Quaternion.LookRotation(direction, Vector3.up));
         }
     }

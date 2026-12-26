@@ -21,6 +21,7 @@ public class WeaponMeleeX : MonoBehaviour
 
     private void Update()
     {
+        if (DrivableCar.IsDriving) return;
         if (inventory != null && inventory.current != WeaponType.Sword) return;
 
         float attackSpeed = gear != null ? gear.AttackSpeedTotal() : 1f;
@@ -66,7 +67,7 @@ public class WeaponMeleeX : MonoBehaviour
             }
             if (Vector3.Angle(transform.forward, direction) <= arcDegrees * 0.5f)
             {
-                CombatApply.Deal(targetHealth.gameObject, damage, damageType, critChance);
+                CombatApply.Deal(targetHealth.gameObject, damage, damageType, critChance, 2f, transform.forward);
                 nearestInRange = null; // already hit in the arc, no assist needed
             }
         }
@@ -74,32 +75,130 @@ public class WeaponMeleeX : MonoBehaviour
         // Aim assist: if nothing was inside the swing arc, hit the nearest
         // enemy in range anyway, so a click never feels dead.
         if (nearestInRange != null)
-            CombatApply.Deal(nearestInRange.gameObject, damage, damageType, critChance);
+            CombatApply.Deal(nearestInRange.gameObject, damage, damageType, critChance, 2f, transform.forward);
     }
 
     private void ShowSlash()
     {
-        var slash = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        Object.Destroy(slash.GetComponent<Collider>());
-        slash.name = "SlashFX";
-        slash.transform.position = transform.position + transform.forward * 1.4f + Vector3.up * 1.1f;
-        slash.transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
-        slash.transform.localScale = new Vector3(0.22f, 0.10f, 3.0f);
-        var m = ShotFX.GlowMaterial(ShotFX.PlayerColor, 2.4f, 0.85f);
-        if (m != null) slash.GetComponent<Renderer>().material = m;
-        slash.AddComponent<SlashFX>();
+        // Dicker Energiebogen statt Strich (Janis, 26.12.: "Da
+        // kommt wieder dieser Strich"). Vorher rotierte ein
+        // duenner, gerader Wuerfel (0,22 x 0,10 x 3,0) vor dem
+        // Helden - das war woertlich ein Strich, im Ego-Modus
+        // quer durchs Bild. Jetzt ein flaches Ringsegment
+        // (Pink, Cyan-Aussenkante) in Schwungrichtung, das
+        // kurz aufblitzt und ausfadet. Im Ego-Modus haengt der
+        // Bogen vor der Kamera entlang der Axt, nicht durchs
+        // Bild; Top-Down liegt er vor dem Helden.
+        var slash = new GameObject("SlashFX");
+        Vector3 forward = transform.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.001f) forward = Vector3.forward;
+        forward.Normalize();
+        Vector3 origin = transform.position;
+        origin.y = DungeonGrounding.GroundY(transform.position, transform.position.y - 1f, transform.position.y - 1f) + 1.15f;
+        if (FirstPersonMode.IsActive && Camera.main != null)
+        {
+            Vector3 camForward = Camera.main.transform.forward;
+            camForward.y = 0f;
+            if (camForward.sqrMagnitude > 0.001f) forward = camForward.normalized;
+            origin = Camera.main.transform.position + forward * 0.55f;
+            origin.y = Camera.main.transform.position.y - 0.55f;
+        }
+        slash.transform.position = origin;
+        slash.transform.rotation = Quaternion.LookRotation(forward, Vector3.up);
+        var fx = slash.AddComponent<SlashFX>();
+        fx.Build(FirstPersonMode.IsActive ? 0.82f : 1f);
     }
 }
 
-// Short visible sword arc: spins across in front of the player, then gone.
+// Energiebogen des Axtschwungs: Ringsegment-Mesh (kein Strich),
+// Pink mit Cyan-Schneide, dreht kurz mit dem Schwung und fadet
+// in 0,22 s aus. Mesh wird einmal gebaut und geteilt.
 public class SlashFX : MonoBehaviour
 {
-    private float life;
+    static Mesh arcMesh;
+    static Mesh edgeMesh;
+    Material pinkMat;
+    Material cyanMat;
+    float life;
+    const float Duration = 0.22f;
+
+    public void Build(float scale)
+    {
+        transform.localScale = Vector3.one * scale;
+        if (arcMesh == null)
+        {
+            arcMesh = SectorMesh(0.72f, 2.25f, -72f, 72f, 0f);
+            edgeMesh = SectorMesh(2.05f, 2.38f, -68f, 68f, 0.012f);
+        }
+        pinkMat = ShotFX.GlowMaterial(new Color(1f, 0.22f, 0.55f), 2.6f, 0.82f);
+        cyanMat = ShotFX.GlowMaterial(new Color(0.15f, 0.85f, 1f), 3.0f, 0.9f);
+        AddLayer("SlashArc", arcMesh, pinkMat);
+        AddLayer("SlashEdge", edgeMesh, cyanMat);
+        transform.Rotate(0f, -34f, 0f);
+    }
+
+    void AddLayer(string layerName, Mesh mesh, Material mat)
+    {
+        var go = new GameObject(layerName);
+        go.transform.SetParent(transform, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = go.AddComponent<MeshRenderer>();
+        if (mat != null) renderer.sharedMaterial = mat;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        renderer.receiveShadows = false;
+    }
+
+    static Mesh SectorMesh(float inner, float outer, float fromDeg, float toDeg, float y)
+    {
+        const int steps = 28;
+        var verts = new Vector3[(steps + 1) * 2];
+        var tris = new int[steps * 6];
+        for (int i = 0; i <= steps; i++)
+        {
+            float a = Mathf.Lerp(fromDeg, toDeg, i / (float)steps) * Mathf.Deg2Rad;
+            // Leicht ansteigend zur Schneide, damit der Bogen von
+            // oben und von unten Volumen hat statt Papier zu sein.
+            float lift = Mathf.Sin(i / (float)steps * Mathf.PI) * 0.16f;
+            verts[i * 2] = new Vector3(Mathf.Sin(a) * inner, y + lift * 0.4f, Mathf.Cos(a) * inner);
+            verts[i * 2 + 1] = new Vector3(Mathf.Sin(a) * outer, y + lift, Mathf.Cos(a) * outer);
+            if (i < steps)
+            {
+                int v = i * 2, t = i * 6;
+                tris[t] = v; tris[t + 1] = v + 1; tris[t + 2] = v + 2;
+                tris[t + 3] = v + 1; tris[t + 4] = v + 3; tris[t + 5] = v + 2;
+            }
+        }
+        var mesh = new Mesh { name = "SlashArcMesh" };
+        mesh.vertices = verts;
+        mesh.triangles = tris;
+        mesh.RecalculateNormals();
+        mesh.RecalculateBounds();
+        return mesh;
+    }
+
     void Update()
     {
         life += Time.deltaTime;
-        transform.Rotate(0f, 500f * Time.deltaTime, 0f);
-        if (life > 0.18f) Destroy(gameObject);
+        float t = Mathf.Clamp01(life / Duration);
+        transform.Rotate(0f, 310f * Time.deltaTime, 0f);
+        float fade = 1f - t * t;
+        SetAlpha(pinkMat, 0.82f * fade);
+        SetAlpha(cyanMat, 0.9f * fade);
+        if (life >= Duration) Destroy(gameObject);
+    }
+
+    static void SetAlpha(Material mat, float alpha)
+    {
+        if (mat == null) return;
+        if (mat.HasProperty("_BaseColor"))
+        {
+            Color c = mat.GetColor("_BaseColor"); c.a = alpha; mat.SetColor("_BaseColor", c);
+        }
+        if (mat.HasProperty("_Color"))
+        {
+            Color c = mat.GetColor("_Color"); c.a = alpha; mat.SetColor("_Color", c);
+        }
     }
 }
 
@@ -122,6 +221,7 @@ public class WeaponRangedX : MonoBehaviour
 
     private void Update()
     {
+        if (DrivableCar.IsDriving) return;
         if (inventory == null || inventory.current != WeaponType.Gun) return;
 
         float attackSpeed = gear != null ? gear.AttackSpeedTotal() : 1f;
@@ -213,10 +313,11 @@ public class WeaponRangedX : MonoBehaviour
             Vector3 toTarget = targetPoint - origin;
             float distance = Mathf.Max(0.5f, toTarget.magnitude);
             Vector3 boltDirection = distance > 0.01f ? toTarget / distance : direction;
+            Vector3 hitDirection = boltDirection;
             ShotFX.FirePlayer(origin, boltDirection, distance, _ =>
             {
                 if (target != null)
-                    CombatApply.Deal(target.gameObject, damage, damageType, critChance);
+                    CombatApply.Deal(target.gameObject, damage, damageType, critChance, 2f, hitDirection);
             });
         }
         else if (ego)

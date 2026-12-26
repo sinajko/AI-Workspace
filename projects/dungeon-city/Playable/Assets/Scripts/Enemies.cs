@@ -108,7 +108,9 @@ public class EnemyAI : MonoBehaviour
         delta.y = 0f;
         if (delta.sqrMagnitude < 0.01f) return;
         Vector3 dir = delta.normalized;
-        directBody.MovePosition(transform.position + dir * speed * Time.deltaTime);
+        Vector3 next = transform.position + dir * speed * Time.deltaTime;
+        next.y = DungeonGrounding.GroundY(next, transform.position.y, transform.position.y);
+        directBody.MovePosition(next);
         directBody.MoveRotation(Quaternion.LookRotation(dir, Vector3.up));
     }
 
@@ -247,7 +249,9 @@ public class BossController : MonoBehaviour
     {
         if (player == null || pathFollower == null) return;
 
-        float distance = Vector3.Distance(transform.position, player.position);
+        Vector3 flatDelta = player.position - transform.position;
+        flatDelta.y = 0f;
+        float distance = flatDelta.magnitude;
         if (distance < detect && !dashing)
             pathFollower.SetTarget(player, 1.8f);
         else if (distance >= detect)
@@ -281,7 +285,7 @@ public class BossController : MonoBehaviour
         DungeonAudio.PlayBossRoar();
         GameObject indicator = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         Object.Destroy(indicator.GetComponent<Collider>());
-        indicator.transform.position = transform.position;
+        indicator.transform.position = transform.position + Vector3.up * 0.06f;
         indicator.transform.localScale = new Vector3(aoeRadius * 2f, 0.05f, aoeRadius * 2f);
 
         Renderer renderer = indicator.GetComponent<Renderer>();
@@ -291,7 +295,9 @@ public class BossController : MonoBehaviour
         indicator.transform.SetParent(transform, true);
         yield return new WaitForSeconds(0.8f);
 
-        if (player != null && Vector3.Distance(transform.position, player.position) <= aoeRadius &&
+        Vector3 aoeDelta = player != null ? player.position - transform.position : Vector3.zero;
+        aoeDelta.y = 0f;
+        if (player != null && aoeDelta.magnitude <= aoeRadius &&
             player.GetComponentInParent<Health>() is Health health)
             health.Take(20);
 
@@ -330,7 +336,8 @@ public class BossController : MonoBehaviour
         GameObject indicator = GameObject.CreatePrimitive(PrimitiveType.Cube);
         Object.Destroy(indicator.GetComponent<Collider>());
         indicator.transform.SetParent(transform, true);
-        indicator.transform.position = transform.position + direction * 2f;
+        indicator.transform.position = transform.position + direction * 2f + Vector3.up * 0.06f;
+        indicator.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
         indicator.transform.localScale = new Vector3(0.5f, 0.05f, 5f);
 
         Renderer renderer = indicator.GetComponent<Renderer>();
@@ -350,7 +357,9 @@ public class BossController : MonoBehaviour
             if (Physics.Raycast(origin, direction, out RaycastHit wallHit, step + 0.6f) &&
                 wallHit.collider.GetComponentInParent<Health>() == null)
                 break;
-            transform.position += direction * step;
+            Vector3 next = transform.position + direction * step;
+            next.y = DungeonGrounding.GroundY(next, transform.position.y, transform.position.y);
+            transform.position = next;
             elapsed += Time.deltaTime;
             yield return null;
         }

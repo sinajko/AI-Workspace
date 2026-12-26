@@ -19,6 +19,7 @@ public class SkillDash : MonoBehaviour
     // Auch per Rechtsklick im Ego-Modus (FirstPersonMode).
     public void TryDash()
     {
+        if (DrivableCar.IsDriving) return;
         if (cooldownRemaining > 0f) return;
         cooldownRemaining = Mathf.Max(0f, cooldown);
         DungeonAudio.PlayDash();
@@ -55,7 +56,7 @@ public class SkillAOE : MonoBehaviour
     private void Update()
     {
         if (cooldownRemaining > 0f) cooldownRemaining -= Time.deltaTime;
-        if (Input.GetKeyDown(key) && cooldownRemaining <= 0f)
+        if (!DrivableCar.IsDriving && Input.GetKeyDown(key) && cooldownRemaining <= 0f)
         {
             cooldownRemaining = Mathf.Max(0f, cooldown);
             DungeonAudio.PlayAOE();
@@ -74,7 +75,11 @@ public class SkillAOE : MonoBehaviour
                     targetHealth.transform.IsChildOf(transform) || !hitTargets.Add(targetHealth))
                     continue;
 
+                Vector3 dir = targetHealth.transform.position - point;
+                bool wasAlive = targetHealth.currentHP > 0;
                 targetHealth.Take(damage);
+                BloodHit.Spawn(targetHealth.transform.position + Vector3.up * 1f,
+                    dir, false, wasAlive && targetHealth.currentHP <= 0);
             }
         }
     }
@@ -151,7 +156,7 @@ public class SkillDoTBeam : MonoBehaviour
     private void Update()
     {
         if (cooldownRemaining > 0f) cooldownRemaining -= Time.deltaTime;
-        if (Input.GetKeyDown(key) && cooldownRemaining <= 0f)
+        if (!DrivableCar.IsDriving && Input.GetKeyDown(key) && cooldownRemaining <= 0f)
         {
             cooldownRemaining = Mathf.Max(0f, cooldown);
             DungeonAudio.PlayBeam();

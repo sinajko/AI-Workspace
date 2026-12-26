@@ -72,43 +72,227 @@ public class EnemyDropEmitter : MonoBehaviour
         return item;
     }
 
-    // Static so chests can drop the same real loot (gold, heal orbs,
+    // Static so chests can drop the same real loot (gold, heal,
     // items) instead of only decorative coins.
+    // Loot-Optik (Janis, 26.12.): Waffe sieht aus wie eine Waffe,
+    // Leben wie ein Herz, Gold wie Muenzen - vorher war alles
+    // eine farbige Kugel. Magnet/Pickup-Logik unveraendert.
     public static void SpawnPickup(Vector3 position, PickupKind kind, int xp, int gold, ItemSO item, Transform parent = null)
     {
-        GameObject pickup = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        pickup.name = kind == PickupKind.Experience ? "XP_Drop" :
-                      kind == PickupKind.Gold ? "Gold_Drop" :
-                      kind == PickupKind.Heal ? "Heal_Orb" : "Equipment_Drop";
+        // Auf einheitliche Schwebehoehe ueber dem Boden ziehen,
+        // egal ob Gegner-, Truhen- oder Quest-Loot.
+        float floorRef = position.y - 0.5f;
+        float ground = DungeonGrounding.GroundY(position, floorRef, floorRef);
+        position.y = ground + 0.62f;
+
+        GameObject pickup = new GameObject(
+            kind == PickupKind.Experience ? "XP_Drop" :
+            kind == PickupKind.Gold ? "Gold_Drop" :
+            kind == PickupKind.Heal ? "Heal_Heart" : "Equipment_Drop");
         pickup.transform.position = position;
-        // Keep drops inside the current floor hierarchy so floor changes clean them up.
         if (parent != null) pickup.transform.SetParent(parent, true);
-        // Bigger and easier to see than before (was 0.28, too easy to miss).
-        // The heal orb is the biggest (0.7) so it stands out at a glance.
-        pickup.transform.localScale = Vector3.one * (kind == PickupKind.Item ? 0.6f : kind == PickupKind.Heal ? 0.7f : 0.5f);
 
-        Collider collider = pickup.GetComponent<Collider>();
+        SphereCollider collider = pickup.AddComponent<SphereCollider>();
         collider.isTrigger = true;
-
+        collider.radius = 0.62f;
         Rigidbody body = pickup.AddComponent<Rigidbody>();
         body.useGravity = false;
         body.isKinematic = true;
 
-        Renderer renderer = pickup.GetComponent<Renderer>();
         Color color;
         if (kind == PickupKind.Experience) color = new Color(0.25f, 0.9f, 1f);
         else if (kind == PickupKind.Gold) color = new Color(1f, 0.75f, 0.15f);
-        else if (kind == PickupKind.Heal) color = new Color(1f, 0.15f, 0.15f);
+        else if (kind == PickupKind.Heal) color = new Color(1f, 0.16f, 0.22f);
         else color = item != null ? InventoryData.RarityColor(item.rarity) : Color.magenta;
-        Material material = DungeonCityVisuals.CreateMaterial(color, true);
-        if (renderer != null && material != null)
-            renderer.material = material;
+
+        GameObject visual = new GameObject("LootVisual");
+        visual.transform.SetParent(pickup.transform, false);
+        BuildLootVisual(visual, kind, item, color, gold);
+        BuildGlowRing(pickup.transform, color, kind == PickupKind.Item ? 0.72f : 0.55f);
 
         DungeonPickup collectable = pickup.AddComponent<DungeonPickup>();
         collectable.kind = kind;
         collectable.xpAmount = xp;
         collectable.goldAmount = gold;
         collectable.item = item;
+        collectable.visual = visual.transform;
+    }
+
+    static GameObject LootPart(GameObject parent, PrimitiveType type, string name,
+        Vector3 pos, Vector3 scale, Color color, bool glow = false)
+    {
+        GameObject go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.transform.SetParent(parent.transform, false);
+        go.transform.localPosition = pos;
+        go.transform.localScale = scale;
+        Object.Destroy(go.GetComponent<Collider>());
+        Material mat = glow
+            ? ShotFX.GlowMaterial(color, 1.9f, 0.96f)
+            : DungeonCityVisuals.CreateMaterial(color);
+        if (mat != null) go.GetComponent<Renderer>().sharedMaterial = mat;
+        go.GetComponent<Renderer>().shadowCastingMode =
+            UnityEngine.Rendering.ShadowCastingMode.Off;
+        return go;
+    }
+
+    static void BuildGlowRing(Transform parent, Color color, float radius)
+    {
+        // Flacher Glow-Ring unter dem Loot: von oben sofort zu
+        // sehen, welche Seltenheit/Art da liegt.
+        const int segs = 18;
+        Material mat = ShotFX.GlowMaterial(color, 1.7f, 0.75f);
+        for (int i = 0; i < segs; i++)
+        {
+            float a = i * Mathf.PI * 2f / segs;
+            var seg = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            seg.name = "LootRing";
+            Object.Destroy(seg.GetComponent<Collider>());
+            seg.transform.SetParent(parent, false);
+            seg.transform.localPosition = new Vector3(
+                Mathf.Cos(a) * radius, -0.5f, Mathf.Sin(a) * radius);
+            seg.transform.localScale = new Vector3(0.11f, 0.045f, 0.11f);
+            if (mat != null) seg.GetComponent<Renderer>().sharedMaterial = mat;
+            seg.GetComponent<Renderer>().shadowCastingMode =
+                UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+    }
+
+    static void BuildLootVisual(GameObject visual, PickupKind kind, ItemSO item, Color color, int gold)
+    {
+        Color metal = new Color(0.16f, 0.17f, 0.20f);
+        Color dark = new Color(0.07f, 0.07f, 0.09f);
+        if (kind == PickupKind.Heal)
+        {
+            // Rotes 3D-Herz: zwei Rundungen + Spitze, pulsiert
+            // ueber DungeonPickup (Scale), weisser Glanzpunkt.
+            Color heart = new Color(0.92f, 0.08f, 0.16f);
+            LootPart(visual, PrimitiveType.Sphere, "HeartL",
+                new Vector3(-0.20f, 0.16f, 0f), new Vector3(0.42f, 0.42f, 0.34f), heart, true);
+            LootPart(visual, PrimitiveType.Sphere, "HeartR",
+                new Vector3(0.20f, 0.16f, 0f), new Vector3(0.42f, 0.42f, 0.34f), heart, true);
+            var tip = LootPart(visual, PrimitiveType.Cube, "HeartTip",
+                new Vector3(0f, -0.16f, 0f), new Vector3(0.52f, 0.52f, 0.32f), heart, true);
+            tip.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            LootPart(visual, PrimitiveType.Sphere, "HeartShine",
+                new Vector3(-0.18f, 0.28f, 0.16f), new Vector3(0.13f, 0.13f, 0.08f),
+                new Color(1f, 0.85f, 0.88f), true);
+            return;
+        }
+        if (kind == PickupKind.Gold)
+        {
+            // Muenzen-Stapel + ein paar lose Muenzen.
+            int coins = Mathf.Clamp(3 + gold / 8, 3, 8);
+            for (int i = 0; i < coins; i++)
+            {
+                var coin = LootPart(visual, PrimitiveType.Cylinder, "GoldCoin",
+                    new Vector3(Random.Range(-0.10f, 0.10f), -0.28f + i * 0.085f,
+                        Random.Range(-0.10f, 0.10f)),
+                    new Vector3(0.46f, 0.07f, 0.46f), color, true);
+                coin.transform.localRotation = Quaternion.Euler(
+                    Random.Range(-7f, 7f), Random.Range(0f, 360f), Random.Range(-7f, 7f));
+            }
+            for (int i = 0; i < 3; i++)
+            {
+                var coin = LootPart(visual, PrimitiveType.Cylinder, "GoldCoinLoose",
+                    new Vector3(Random.Range(-0.42f, 0.42f), -0.34f, Random.Range(-0.42f, 0.42f)),
+                    new Vector3(0.34f, 0.06f, 0.34f), color, true);
+                coin.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            }
+            return;
+        }
+        if (kind == PickupKind.Experience)
+        {
+            // Cyan-Kristall statt Kugel.
+            var crystal = LootPart(visual, PrimitiveType.Cube, "XPCrystal",
+                Vector3.zero, new Vector3(0.34f, 0.78f, 0.34f), color, true);
+            crystal.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            LootPart(visual, PrimitiveType.Sphere, "XPCore",
+                Vector3.zero, new Vector3(0.20f, 0.20f, 0.20f), Color.white, true);
+            return;
+        }
+        // Equipment: Waffe / Amulett / Ring erkennbar bauen.
+        ItemType type = item != null ? item.type : ItemType.Weapon;
+        if (type == ItemType.Amulet)
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                float a = i * Mathf.PI * 2f / 12f;
+                LootPart(visual, PrimitiveType.Sphere, "AmuletChain",
+                    new Vector3(Mathf.Cos(a) * 0.34f, Mathf.Sin(a) * 0.40f + 0.08f, 0f),
+                    new Vector3(0.07f, 0.07f, 0.07f), metal);
+            }
+            LootPart(visual, PrimitiveType.Sphere, "AmuletGem",
+                new Vector3(0f, -0.34f, 0.03f), new Vector3(0.34f, 0.44f, 0.18f), color, true);
+            return;
+        }
+        if (type == ItemType.Ring)
+        {
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i * Mathf.PI * 2f / 14f;
+                LootPart(visual, PrimitiveType.Sphere, "RingBand",
+                    new Vector3(Mathf.Cos(a) * 0.34f, Mathf.Sin(a) * 0.34f, 0f),
+                    new Vector3(0.11f, 0.11f, 0.11f), new Color(0.85f, 0.65f, 0.18f));
+            }
+            LootPart(visual, PrimitiveType.Sphere, "RingGem",
+                new Vector3(0f, 0.42f, 0.04f), new Vector3(0.26f, 0.26f, 0.20f), color, true);
+            return;
+        }
+        // Waffe: abwechselnd Axt / Schwert / Gun, Seltenheits-
+        // Farbe an Klinge/Kern. Schwebend, rotiert langsam.
+        int variant = Random.Range(0, 3);
+        visual.transform.localRotation = Quaternion.Euler(-18f, 0f, 24f);
+        if (variant == 0)
+        {
+            // Neon-Axt wie beim Helden.
+            LootPart(visual, PrimitiveType.Cylinder, "LootAxeHandle",
+                new Vector3(0f, -0.18f, 0f), new Vector3(0.09f, 1.05f, 0.09f), dark);
+            LootPart(visual, PrimitiveType.Sphere, "LootAxeHead",
+                new Vector3(0f, 0.38f, 0f), new Vector3(0.22f, 0.28f, 0.20f), metal);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var blade = LootPart(visual, PrimitiveType.Sphere, "LootAxeBlade",
+                    new Vector3(side * 0.34f, 0.38f, 0f),
+                    new Vector3(0.46f, 0.62f, 0.09f), color, true);
+                blade.transform.localRotation = Quaternion.Euler(0f, 0f, side * -18f);
+            }
+            LootPart(visual, PrimitiveType.Sphere, "LootAxeCore",
+                new Vector3(0f, 0.38f, 0.10f), new Vector3(0.16f, 0.16f, 0.16f),
+                new Color(0.15f, 0.85f, 1f), true);
+        }
+        else if (variant == 1)
+        {
+            // Schwert: Klinge, Spitze, Parierstange, Griff, Knauf.
+            LootPart(visual, PrimitiveType.Cube, "LootSwordBlade",
+                new Vector3(0f, 0.34f, 0f), new Vector3(0.13f, 0.92f, 0.05f), color, true);
+            var tip = LootPart(visual, PrimitiveType.Cube, "LootSwordTip",
+                new Vector3(0f, 0.88f, 0f), new Vector3(0.13f, 0.22f, 0.05f), color, true);
+            tip.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            LootPart(visual, PrimitiveType.Cube, "LootSwordGuard",
+                new Vector3(0f, -0.16f, 0f), new Vector3(0.52f, 0.09f, 0.12f), metal);
+            LootPart(visual, PrimitiveType.Cylinder, "LootSwordGrip",
+                new Vector3(0f, -0.38f, 0f), new Vector3(0.09f, 0.36f, 0.09f), dark);
+            LootPart(visual, PrimitiveType.Sphere, "LootSwordPommel",
+                new Vector3(0f, -0.62f, 0f), new Vector3(0.16f, 0.16f, 0.16f), color, true);
+        }
+        else
+        {
+            // Gun: Gehaeuse, Lauf, Griff, Magazin, Neon-Kern.
+            visual.transform.localRotation = Quaternion.Euler(0f, -28f, 0f);
+            LootPart(visual, PrimitiveType.Cube, "LootGunBody",
+                new Vector3(0f, 0.08f, 0f), new Vector3(0.18f, 0.26f, 0.88f), metal);
+            var barrel = LootPart(visual, PrimitiveType.Cylinder, "LootGunBarrel",
+                new Vector3(0f, 0.16f, 0.58f), new Vector3(0.09f, 0.42f, 0.09f), dark);
+            barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var grip = LootPart(visual, PrimitiveType.Cube, "LootGunGrip",
+                new Vector3(0f, -0.24f, -0.24f), new Vector3(0.15f, 0.42f, 0.18f), dark);
+            grip.transform.localRotation = Quaternion.Euler(18f, 0f, 0f);
+            LootPart(visual, PrimitiveType.Cube, "LootGunCore",
+                new Vector3(0f, 0.08f, 0.08f), new Vector3(0.20f, 0.08f, 0.55f), color, true);
+            LootPart(visual, PrimitiveType.Sphere, "LootGunTip",
+                new Vector3(0f, 0.16f, 0.82f), new Vector3(0.13f, 0.13f, 0.13f), color, true);
+        }
     }
 }
 
@@ -120,6 +304,7 @@ public class DungeonPickup : MonoBehaviour
     public int xpAmount;
     public int goldAmount;
     public ItemSO item;
+    public Transform visual;
 
     private bool collected;
     private Transform player;
@@ -141,6 +326,15 @@ public class DungeonPickup : MonoBehaviour
         transform.position = new Vector3(transform.position.x,
             baseY + Mathf.Sin(Time.time * 3f + bobPhase) * 0.12f,
             transform.position.z);
+        // Visual rotiert langsam; Herz pulsiert deutlich.
+        if (visual != null)
+        {
+            visual.Rotate(0f, 85f * Time.deltaTime, 0f, Space.Self);
+            float pulse = kind == PickupKind.Heal
+                ? 1f + Mathf.Sin(Time.time * 6f + bobPhase) * 0.16f
+                : 1f + Mathf.Sin(Time.time * 3f + bobPhase) * 0.05f;
+            visual.localScale = Vector3.one * pulse;
+        }
 
         if (player == null)
         {

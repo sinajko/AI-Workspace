@@ -158,10 +158,11 @@ public class FirstPersonMode : MonoBehaviour
 
         // Spieler dreht mit der Blickrichtung, damit Laufen, Dash,
         // Nahkampf und Skills in Blickrichtung gehen.
-        player.rotation = Quaternion.Euler(0f, yaw, 0f);
+        if (!DrivableCar.IsDriving)
+            player.rotation = Quaternion.Euler(0f, yaw, 0f);
 
         // Rechtsklick = Dash (Q geht wie bisher auch).
-        if (Input.GetMouseButtonDown(1) && dash != null)
+        if (!DrivableCar.IsDriving && Input.GetMouseButtonDown(1) && dash != null)
             dash.TryDash();
 
         if (attackT < 1f)
@@ -173,6 +174,27 @@ public class FirstPersonMode : MonoBehaviour
     private void LateUpdate()
     {
         if (!active || player == null || cam == null) return;
+
+        // Im Auto: Verfolger-Kamera hinter dem Auto statt Ego
+        // (kein Kopf im Bild, Auto + Strasse sichtbar). Maus
+        // darf leicht seitlich schauen, Blick bleibt am Auto.
+        if (DrivableCar.IsDriving && DrivableCar.CurrentTransform != null)
+        {
+            Transform car = DrivableCar.CurrentTransform;
+            if (viewmodel != null) viewmodel.SetActive(false);
+            Quaternion carRot = Quaternion.Euler(0f, car.eulerAngles.y, 0f);
+            Vector3 behind = car.position - carRot * Vector3.forward * 8.2f + Vector3.up * 3.4f;
+            cam.transform.position = Vector3.Lerp(cam.transform.position, behind,
+                1f - Mathf.Exp(-7f * Time.deltaTime)) + CameraShake2.CurrentOffset;
+            Vector3 lookAt = car.position + carRot * Vector3.forward * 7f + Vector3.up * 1.1f;
+            cam.transform.rotation = Quaternion.LookRotation(lookAt - cam.transform.position, Vector3.up);
+            AimDirection = carRot * Vector3.forward;
+            AimOrigin = car.position + Vector3.up * 1.4f;
+            ViewMuzzlePosition = AimOrigin;
+            lastPlayerPos = player.position;
+            return;
+        }
+        if (viewmodel != null && !viewmodel.activeSelf) viewmodel.SetActive(true);
 
         // Kopf-Wippen beim Laufen, dezent.
         float speed = (player.position - lastPlayerPos).magnitude /
@@ -260,7 +282,7 @@ public class FirstPersonMode : MonoBehaviour
 
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
-        ShowBanner("Ego-Perspektive");
+        ShowBanner(DrivableCar.IsDriving ? "Auto-Kamera" : "Ego-Perspektive");
         LateUpdate();
     }
 
@@ -336,29 +358,66 @@ public class FirstPersonMode : MonoBehaviour
         Material tipGlow = ShotFX.GlowMaterial(pink, 2.6f, 0.95f);
         if (tipGlow != null) tip.GetComponent<Renderer>().material = tipGlow;
 
-        // --- Neon-Axt (Waffe 1): Stiel + Doppelklinge ---
+        // --- Neon-Axt (Waffe 1, Janis: "geiler machen") ---
+        // Grosse doppelschneidige Klinge, Griffwicklung,
+        // Metallplatten + Runen, pulsierender Kern. Von unten
+        // fett, ohne das Fadenkreuz zu verdecken.
         axeModel = new GameObject("EgoAxe");
         axeModel.transform.SetParent(viewmodel.transform, false);
-        axeModel.transform.localPosition = new Vector3(0.05f, -0.08f, 0.08f);
+        axeModel.transform.localPosition = new Vector3(0.05f, -0.10f, 0.08f);
         axeModel.transform.localRotation = Quaternion.Euler(-18f, 0f, -24f);
         Part(axeModel, PrimitiveType.Cylinder, "Handle",
-            new Vector3(0f, 0.02f, 0f), new Vector3(0.035f, 0.34f, 0.035f), dark);
-        GameObject bladeL = Part(axeModel, PrimitiveType.Cube, "BladeL",
-            new Vector3(-0.13f, 0.30f, 0f), new Vector3(0.20f, 0.26f, 0.035f), pink);
-        bladeL.transform.localRotation = Quaternion.Euler(0f, 0f, 24f);
-        GameObject bladeR = Part(axeModel, PrimitiveType.Cube, "BladeR",
-            new Vector3(0.13f, 0.30f, 0f), new Vector3(0.20f, 0.26f, 0.035f), pink);
-        bladeR.transform.localRotation = Quaternion.Euler(0f, 0f, -24f);
-        Material bladeGlow = ShotFX.GlowMaterial(pink, 1.9f, 0.95f);
-        if (bladeGlow != null)
+            new Vector3(0f, -0.02f, 0f), new Vector3(0.042f, 0.46f, 0.042f), dark);
+        for (int i = 0; i < 5; i++)
         {
-            bladeL.GetComponent<Renderer>().material = bladeGlow;
-            bladeR.GetComponent<Renderer>().material = bladeGlow;
+            GameObject wrap = Part(axeModel, PrimitiveType.Cylinder, "GripWrap",
+                new Vector3(0f, -0.30f + i * 0.075f, 0f),
+                new Vector3(0.052f, 0.034f, 0.052f), i % 2 == 0 ? gunmetal : pink);
+            if (i % 2 == 1)
+            {
+                Material wrapGlow = ShotFX.GlowMaterial(pink, 1.7f, 0.95f);
+                if (wrapGlow != null) wrap.GetComponent<Renderer>().material = wrapGlow;
+            }
+        }
+        Part(axeModel, PrimitiveType.Sphere, "Pommel",
+            new Vector3(0f, -0.42f, 0f), new Vector3(0.065f, 0.065f, 0.065f), gunmetal);
+        GameObject spike = Part(axeModel, PrimitiveType.Cube, "Spike",
+            new Vector3(0f, 0.52f, 0f), new Vector3(0.045f, 0.16f, 0.045f), gunmetal);
+        spike.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        Part(axeModel, PrimitiveType.Sphere, "Head",
+            new Vector3(0f, 0.34f, 0f), new Vector3(0.13f, 0.19f, 0.12f), gunmetal);
+        Material bladeGlow = ShotFX.GlowMaterial(pink, 2.1f, 0.96f);
+        Material edgeGlow = ShotFX.GlowMaterial(cyan, 2.8f, 0.96f);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            GameObject plate = Part(axeModel, PrimitiveType.Cube, "Plate",
+                new Vector3(side * 0.075f, 0.34f, 0.045f),
+                new Vector3(0.11f, 0.20f, 0.028f), dark);
+            plate.transform.localRotation = Quaternion.Euler(0f, 0f, side * 14f);
+            GameObject rune = Part(axeModel, PrimitiveType.Cube, "Rune",
+                new Vector3(side * 0.075f, 0.34f, 0.065f),
+                new Vector3(0.018f, 0.11f, 0.012f), cyan);
+            rune.transform.localRotation = Quaternion.Euler(0f, 0f, side * 32f);
+            if (edgeGlow != null) rune.GetComponent<Renderer>().material = edgeGlow;
+            for (int i = 0; i < 3; i++)
+            {
+                float t = i / 2f;
+                float bx = side * (0.16f + Mathf.Sin(t * Mathf.PI) * 0.075f);
+                float by = 0.50f - t * 0.34f;
+                GameObject blade = Part(axeModel, PrimitiveType.Sphere, "Blade",
+                    new Vector3(bx, by, 0f), new Vector3(0.20f, 0.24f, 0.038f), pink);
+                if (bladeGlow != null) blade.GetComponent<Renderer>().material = bladeGlow;
+                GameObject edge = Part(axeModel, PrimitiveType.Sphere, "Edge",
+                    new Vector3(bx + side * 0.085f, by, 0f),
+                    new Vector3(0.055f, 0.22f, 0.042f), cyan);
+                if (edgeGlow != null) edge.GetComponent<Renderer>().material = edgeGlow;
+            }
         }
         GameObject axeCore = Part(axeModel, PrimitiveType.Sphere, "AxeCore",
-            new Vector3(0f, 0.30f, 0f), new Vector3(0.075f, 0.075f, 0.075f), cyan);
-        Material axeCoreGlow = ShotFX.GlowMaterial(cyan, 2.4f, 0.95f);
+            new Vector3(0f, 0.34f, 0.055f), new Vector3(0.062f, 0.062f, 0.062f), cyan);
+        Material axeCoreGlow = ShotFX.GlowMaterial(cyan, 2.7f, 0.96f);
         if (axeCoreGlow != null) axeCore.GetComponent<Renderer>().material = axeCoreGlow;
+        axeCore.AddComponent<AxeGlowPulse>();
     }
 
     private GameObject Part(GameObject parent, PrimitiveType type, string partName,
@@ -438,7 +497,7 @@ public class FirstPersonMode : MonoBehaviour
                     hintStyle);
         }
 
-        if (!active) return;
+        if (!active || DrivableCar.IsDriving) return;
 
         // Fadenkreuz in der Bildmitte.
         float cx = Screen.width * 0.5f;

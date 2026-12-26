@@ -230,6 +230,21 @@ public static class DungeonTerrain
                 renderer.shadowCastingMode =
                     UnityEngine.Rendering.ShadowCastingMode.Off;
                 renderer.receiveShadows = true;
+                // Fester Blocker an der sichtbaren Felsfront
+                // (Janis: nicht durch Felsen laufen). Innenkante
+                // an der Wandlinie, Box dahinter.
+                var blocker = new GameObject("RockWallCodeCollider");
+                blocker.transform.SetParent(parent, false);
+                Vector3 inner = side == 0 ? new Vector3(pos.x, 0f, -3f)
+                    : side == 1 ? new Vector3(pos.x, 0f, 57f)
+                    : side == 2 ? new Vector3(-3f, 0f, pos.z)
+                    : new Vector3(57f, 0f, pos.z);
+                blocker.transform.localPosition =
+                    inner + outward * 1.1f + new Vector3(0f, height * 0.5f, 0f);
+                var box = blocker.AddComponent<BoxCollider>();
+                box.size = side < 2
+                    ? new Vector3(width, height, 2.2f)
+                    : new Vector3(2.2f, height, width);
             }
         }
     }

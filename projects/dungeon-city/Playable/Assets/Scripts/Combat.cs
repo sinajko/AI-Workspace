@@ -23,7 +23,7 @@ public class Resistances : MonoBehaviour
 
 public static class CombatApply
 {
-    public static void Deal(GameObject target, int baseDamage, DamageType type, float critChance = 0f, float critMult = 2f)
+    public static void Deal(GameObject target, int baseDamage, DamageType type, float critChance = 0f, float critMult = 2f, Vector3 hitDirection = default)
     {
         if (target == null || !target.TryGetComponent<Health>(out var health) || baseDamage <= 0)
             return;
@@ -37,10 +37,14 @@ public static class CombatApply
         if (damage <= 0)
             return;
 
+        bool wasAlive = health.currentHP > 0;
+        Vector3 hitPos = target.transform.position + Vector3.up * 1f;
         health.Take(damage);
         FirstPersonMode.NotifyHit(critical);
-        // Real hit effect: blood burst + floor splat at the hit enemy.
-        BloodHit.Spawn(target.transform.position + Vector3.up * 1f);
+        // Blut in Trefferrichtung, mehr bei Krit/Tod (Janis:
+        // "Das Blut soll auch aussehen wie Blut").
+        bool died = wasAlive && health.currentHP <= 0;
+        BloodHit.Spawn(hitPos, hitDirection, critical, died);
         DungeonAudio.PlayHit(critical);
         FloatingText.Spawn(
             target.transform.position + Vector3.up * 2.0f,

@@ -31,6 +31,10 @@ public class Health : MonoBehaviour
     {
         if (isDead || damage <= 0) return;
         if (Time.time < invulnerableUntil) return;
+        // Im Auto schuetzt die Karosserie teilweise (Janis:
+        // nicht unverwundbar, aber geschuetzt).
+        if (CompareTag("Player") && DrivableCar.IsDriving)
+            damage = Mathf.Max(1, Mathf.RoundToInt(damage * 0.45f));
         currentHP -= damage;
         // Player damage must be visible: red screen flash + red number
         // above the hero. Enemy damage already shows via the blood burst.
@@ -161,6 +165,7 @@ public class PlayerController : MonoBehaviour
     float stepTimer; bool wasGrounded = true;
     void Awake(){ cc = GetComponent<CharacterController>(); }
     void Update(){
+        if (DrivableCar.IsDriving) return;
         float h = Input.GetAxisRaw("Horizontal"), t = Input.GetAxisRaw("Vertical");
         Vector3 i = new Vector3(h,0,t); if (i.sqrMagnitude>1f) i.Normalize();
         Vector3 f = Camera.main? Vector3.Scale(Camera.main.transform.forward,new Vector3(1,0,1)).normalized : Vector3.forward;
@@ -198,7 +203,7 @@ public class PlayerAim : MonoBehaviour
 {
     void Update(){
         // Im Ego-Modus zielt die Maus ueber die Kamera (FirstPersonMode).
-        if (FirstPersonMode.IsActive || !Camera.main) return;
+        if (DrivableCar.IsDriving || FirstPersonMode.IsActive || !Camera.main) return;
         var ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         if (Physics.Raycast(ray, out var hit, 1500f))
         { var d = hit.point - transform.position; d.y = 0; if (d.sqrMagnitude>1e-4f) transform.rotation = Quaternion.LookRotation(d); }

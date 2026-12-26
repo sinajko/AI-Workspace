@@ -36,6 +36,7 @@ public class DungeonAudio : MonoBehaviour
     int poolNext;
     AudioSource music;
     AudioSource rainLoop;
+    AudioSource motorLoop;
 
     // Drosseln, damit Dauerfeuer-Treffer nicht zu Brei werden.
     static float lastHurtAt = -10f;
@@ -285,6 +286,61 @@ public class DungeonAudio : MonoBehaviour
         instance.rainLoop.volume = 0.1f;
         instance.rainLoop.clip = GetOrBuild("rain", BuildRain);
         instance.rainLoop.Play();
+    }
+
+    // Motor-Sound fuer das fahrbare Auto (Janis, 26.12.):
+    // synthetisierter Loop, Pitch folgt der Drehzahl.
+    // rpm01: 0 = Leerlauf, 1 = Vollgas. An/Aus ueber driving.
+    public static void SetMotor(bool driving, float rpm01)
+    {
+        Ensure();
+        if (instance == null) return;
+        if (instance.motorLoop == null)
+        {
+            if (!driving) return;
+            instance.motorLoop = instance.gameObject.AddComponent<AudioSource>();
+            instance.motorLoop.loop = true;
+            instance.motorLoop.volume = 0f;
+            instance.motorLoop.clip = GetOrBuild("motor", BuildMotor);
+        }
+        if (driving)
+        {
+            if (!instance.motorLoop.isPlaying) instance.motorLoop.Play();
+            float targetPitch = 0.72f + Mathf.Clamp01(rpm01) * 1.05f;
+            instance.motorLoop.pitch = Mathf.Lerp(instance.motorLoop.pitch, targetPitch, 0.18f);
+            instance.motorLoop.volume = Mathf.Lerp(instance.motorLoop.volume, 0.30f, 0.15f);
+        }
+        else
+        {
+            instance.motorLoop.volume = Mathf.Lerp(instance.motorLoop.volume, 0f, 0.25f);
+            if (instance.motorLoop.volume < 0.01f && instance.motorLoop.isPlaying)
+                instance.motorLoop.Stop();
+        }
+    }
+
+    static float[] BuildMotor()
+    {
+        // 1 s nahtloser Loop: Grundton + Obertoene + Rauschen,
+        // ganzzahlige Zyklen gegen Klicks an der Naht.
+        int n = SampleRate;
+        var data = new float[n];
+        var rng = new System.Random(4242);
+        double noise = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double t = i / (double)SampleRate;
+            double ph = 2.0 * System.Math.PI * 55.0 * t;
+            noise = noise * 0.82 + (rng.NextDouble() * 2.0 - 1.0) * 0.18;
+            double v = System.Math.Sin(ph) * 0.55
+                + System.Math.Sin(ph * 2.0) * 0.28
+                + System.Math.Sin(ph * 3.0) * 0.16
+                + System.Math.Sin(ph * 4.0) * 0.08
+                + noise * 0.22;
+            // Leises Pulsieren wie ein Viertakter.
+            v *= 0.82 + 0.18 * System.Math.Sin(ph * 0.5);
+            data[i] = (float)(v * 0.5);
+        }
+        return data;
     }
 
     static AudioClip GetOrBuild(string key, System.Func<float[]> build)

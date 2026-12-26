@@ -204,13 +204,51 @@ public static class HumanoidBuilder
             if (cyanGlow != null) seg.GetComponent<Renderer>().material = cyanGlow;
         }
 
-        // Neon-Axt in der rechten Hand: langer Stiel, Doppelklinge.
+        // Neon-Axt in der rechten Hand (Janis: "Axt ein bisschen
+        // geiler machen"): grosser Doppelkopf, Griffwicklung,
+        // Metallplatten + Gravur-Runen, pulsierender Kern,
+        // Energie-Partikel. Pink mit Cyan-Schneide wie Key-Art.
         Transform axePivot = LimbPivot(armR.gameObject, "Axe", new Vector3(0, -0.58f * s, 0.05f * s));
         axePivot.localRotation = Quaternion.Euler(18f, 0, 0);
-        Part(axePivot.gameObject, PrimitiveType.Cylinder, "AxeHandle", new Vector3(0, -0.18f * s, 0), new Vector3(0.07f * s, 0.85f * s, 0.07f * s), gunmetalDark);
-        Part(axePivot.gameObject, PrimitiveType.Sphere, "AxeHead", new Vector3(0, 0.52f * s, 0), new Vector3(0.16f * s, 0.20f * s, 0.16f * s), gunmetal);
-        var axeCore = Part(axePivot.gameObject, PrimitiveType.Sphere, "AxeCore", new Vector3(0, 0.52f * s, 0.07f * s), new Vector3(0.07f * s, 0.07f * s, 0.07f * s), visorCol);
+        Part(axePivot.gameObject, PrimitiveType.Cylinder, "AxeHandle", new Vector3(0, -0.22f * s, 0), new Vector3(0.085f * s, 1.02f * s, 0.085f * s), gunmetalDark);
+        // Griffwicklung: helle Ringe um den Stiel.
+        for (int i = 0; i < 6; i++)
+        {
+            var wrap = Part(axePivot.gameObject, PrimitiveType.Cylinder, "AxeGripWrap",
+                new Vector3(0, (-0.62f + i * 0.13f) * s, 0),
+                new Vector3(0.105f * s, 0.055f * s, 0.105f * s),
+                i % 2 == 0 ? leather : accent);
+            if (i % 2 == 1 && pinkGlow != null)
+                wrap.GetComponent<Renderer>().material = pinkGlow;
+        }
+        // Knauf + Stielspitze.
+        Part(axePivot.gameObject, PrimitiveType.Sphere, "AxePommel", new Vector3(0, -0.76f * s, 0), new Vector3(0.13f * s, 0.13f * s, 0.13f * s), gunmetal);
+        var pommelGlow = Part(axePivot.gameObject, PrimitiveType.Sphere, "AxePommelGlow", new Vector3(0, -0.76f * s, 0.05f * s), new Vector3(0.06f * s, 0.06f * s, 0.06f * s), visorCol);
+        if (cyanGlow != null) pommelGlow.GetComponent<Renderer>().material = cyanGlow;
+        var spike = Part(axePivot.gameObject, PrimitiveType.Cube, "AxeSpike", new Vector3(0, 0.88f * s, 0), new Vector3(0.09f * s, 0.30f * s, 0.09f * s), gunmetal);
+        spike.transform.localRotation = Quaternion.Euler(0, 0, 45f);
+        // Grosser Metallkopf mit Platten und Nieten.
+        Part(axePivot.gameObject, PrimitiveType.Sphere, "AxeHead", new Vector3(0, 0.54f * s, 0), new Vector3(0.24f * s, 0.34f * s, 0.22f * s), gunmetal);
+        for (int side = -1; side <= 1; side += 2)
+        {
+            var plate = Part(axePivot.gameObject, PrimitiveType.Cube, "AxePlate",
+                new Vector3(side * 0.15f * s, 0.54f * s, 0.09f * s),
+                new Vector3(0.20f * s, 0.34f * s, 0.05f * s), gunmetalDark);
+            plate.transform.localRotation = Quaternion.Euler(0, 0, side * 14f);
+            for (int i = 0; i < 3; i++)
+                Part(axePivot.gameObject, PrimitiveType.Sphere, "AxeRivet",
+                    new Vector3(side * 0.15f * s, (0.40f + i * 0.14f) * s, 0.13f * s),
+                    new Vector3(0.035f * s, 0.035f * s, 0.035f * s), visorCol);
+            // Gravur-Rune: kleiner Cyan-Strich auf der Platte.
+            var rune = Part(axePivot.gameObject, PrimitiveType.Cube, "AxeRune",
+                new Vector3(side * 0.15f * s, 0.54f * s, 0.125f * s),
+                new Vector3(0.035f * s, 0.20f * s, 0.02f * s), visorCol);
+            rune.transform.localRotation = Quaternion.Euler(0, 0, side * 32f);
+            if (cyanGlow != null) rune.GetComponent<Renderer>().material = cyanGlow;
+        }
+        var axeCore = Part(axePivot.gameObject, PrimitiveType.Sphere, "AxeCore", new Vector3(0, 0.54f * s, 0.10f * s), new Vector3(0.11f * s, 0.11f * s, 0.11f * s), visorCol);
         if (cyanGlow != null) axeCore.GetComponent<Renderer>().material = cyanGlow;
+        axeCore.AddComponent<AxeGlowPulse>();
         // Zwei sichelförmige Klingen (je 3 Segmente im Bogen), Pink
         // mit Cyan-Schneide – wie die Key-Art.
         for (int side = -1; side <= 1; side += 2)
@@ -218,16 +256,18 @@ public static class HumanoidBuilder
             for (int i = 0; i < 3; i++)
             {
                 float t = i / 2f; // 0 oben .. 1 unten
-                float bx = side * (0.20f + Mathf.Sin(t * Mathf.PI) * 0.16f) * s;
-                float by = (0.78f - t * 0.55f) * s;
+                float bx = side * (0.27f + Mathf.Sin(t * Mathf.PI) * 0.22f) * s;
+                float by = (0.86f - t * 0.66f) * s;
                 var blade = Part(axePivot.gameObject, PrimitiveType.Sphere, "AxeBlade",
-                    new Vector3(bx, by, 0), new Vector3(0.26f * s, 0.30f * s, 0.05f * s), accent);
+                    new Vector3(bx, by, 0), new Vector3(0.36f * s, 0.40f * s, 0.06f * s), accent);
                 if (pinkGlow != null) blade.GetComponent<Renderer>().material = pinkGlow;
                 var edge = Part(axePivot.gameObject, PrimitiveType.Sphere, "AxeEdge",
-                    new Vector3(bx + side * 0.11f * s, by, 0), new Vector3(0.08f * s, 0.26f * s, 0.055f * s), visorCol);
+                    new Vector3(bx + side * 0.16f * s, by, 0), new Vector3(0.10f * s, 0.36f * s, 0.065f * s), visorCol);
                 if (cyanGlow != null) edge.GetComponent<Renderer>().material = cyanGlow;
             }
         }
+
+        AddAxeParticles(axePivot, s);
 
         // Gürtel mit Schnalle + Taschen (Konzept).
         Part(root, PrimitiveType.Cylinder, "Belt", new Vector3(0, 0.90f * s, 0), new Vector3(0.50f * s, 0.09f * s, 0.42f * s), leather);
@@ -310,6 +350,36 @@ public static class HumanoidBuilder
         Part(gun, PrimitiveType.Cube, "GunGrip", new Vector3(0, -0.14f, -0.2f), new Vector3(0.1f, 0.2f, 0.12f), darkMetal);
     }
 
+    static void AddAxeParticles(Transform axePivot, float s)
+    {
+        try
+        {
+            var go = new GameObject("AxeParticles");
+            go.transform.SetParent(axePivot, false);
+            go.transform.localPosition = new Vector3(0, 0.54f * s, 0);
+            var ps = go.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.startLifetime = 0.85f;
+            main.startSpeed = 0.32f;
+            main.startSize = 0.045f * s;
+            main.maxParticles = 26;
+            main.startColor = new Color(0.25f, 0.9f, 1f, 0.85f);
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            var emission = ps.emission;
+            emission.rateOverTime = 14f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 0.34f * s;
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            Material mat = ShotFX.GlowMaterial(new Color(0.25f, 0.9f, 1f), 1.8f, 0.8f);
+            if (mat != null) renderer.sharedMaterial = mat;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            ps.Play();
+        }
+        catch { }
+    }
+
     private static GameObject Part(GameObject parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color, Material matOverride = null)
     {
         GameObject go = GameObject.CreatePrimitive(type);
@@ -343,6 +413,19 @@ public static class HumanoidBuilder
         Object.Destroy(go.GetComponent<Collider>());
         Material m = matOverride != null ? matOverride : DungeonCityVisuals.CreateMaterial(color);
         if (m != null) go.GetComponent<Renderer>().material = m;
+    }
+}
+
+// Energie-Partikel am Axtkopf: wenige, langsame Cyan/Pink-
+// Funken, kein Licht, mobile-ok. Nur Deko.
+public class AxeGlowPulse : MonoBehaviour
+{
+    Vector3 baseScale;
+    void Awake() { baseScale = transform.localScale; }
+    void Update()
+    {
+        float p = 1f + Mathf.Sin(Time.time * 5.2f) * 0.22f;
+        transform.localScale = baseScale * p;
     }
 }
 
