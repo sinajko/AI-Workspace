@@ -11,6 +11,13 @@ public static class ReturnalBiome
     // Keep this point clear of props (cave entrance).
     public static Vector3 keepClearPoint = new Vector3(28f, 0f, 47f);
 
+    // Eine große Ebene (Janis, 26.12.): In der West-Halle steht das
+    // Ost-Haus (54,26) direkt vor dem Durchgang zur Ost-Halle –
+    // der Aufrufer setzt dieses Flag für die West-Halle, dann wird
+    // das Haus dort weggelassen (in der Ost-Halle steht es an der
+    // echten Ostwand). Vor jedem Build neu setzen.
+    public static bool SkipEastHouse;
+
     // Außenwände der Arena (aus den Raum-Zonen gerechnet, Zonen haben
     // 1,5 m Abstand zur Wand) – Bäume und Steine stehen nur hier, nicht
     // an den alten Trennlinien in der Hallenmitte. Wird bei jedem Build
@@ -215,7 +222,10 @@ public static class ReturnalBiome
         // auf den Weg). IsPlotFree prüft Wege, Fluss, Türme,
         // Sonderstellen und schon vergebene Plätze.
         TryPlaceHouse(parent, new Vector3(27f, 0f, 5f), 0f, rng);
-        TryPlaceHouse(parent, new Vector3(54f, 0f, 26f), 90f, rng);
+        // Ost-Haus nur, wenn hier kein Durchgang zur Ost-Halle ist
+        // (eine große Ebene – siehe SkipEastHouse oben).
+        if (!SkipEastHouse)
+            TryPlaceHouse(parent, new Vector3(54f, 0f, 26f), 90f, rng);
 
         // Spielplatz: raus aus dem Level. Er stand auf Raummitte 2
         // – genau auf dem Wegpunkt des Steinweg-Rings – und an den

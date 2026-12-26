@@ -6,6 +6,11 @@ using UnityEngine;
 // vier Außenwände stehen. Enemies spawnen in einer Zone und
 // wandern frei durch die Halle (Aggro erst bei Nähe, siehe
 // EnemyAI). Torches mark the outer walls.
+// Eine große Ebene (Janis, 26.12.): Die bisherige untere Ebene
+// hängt als zweite Halle östlich daneben (y=0, kein Abstieg).
+// Dafür kann die Ost- bzw. Westwand eine Durchgangs-Öffnung
+// bekommen (openEast/openWest), damit beide Hallen nahtlos
+// begehbar verbunden sind.
 public static class ArenaRooms
 {
     public struct Room
@@ -25,17 +30,48 @@ public static class ArenaRooms
     const float WallHeight = 3f;
     const float WallThick = 1f;
 
-    public static Room[] Build(Transform parent, float minX, float minZ, float maxX, float maxZ)
+    // Durchgang zwischen West- und Ost-Halle (eine große Ebene):
+    // Lücke in der gemeinsamen Wand, z von 24 bis 36 (12 m breit,
+    // Arena z = -3..57). Der Verbinder-Steinweg läuft bei z=30
+    // hindurch (siehe FloorController/LevelBuilderEditor).
+    public const float PassageMinZ = 24f;
+    public const float PassageMaxZ = 36f;
+
+    public static Room[] Build(Transform parent, float minX, float minZ, float maxX, float maxZ,
+        bool openEast = false, bool openWest = false)
     {
-        // Outer walls
+        // Outer walls. Ost-/Westwand auf Wunsch mit Durchgangs-
+        // Öffnung (zwei Wandstücke statt einem), damit die zweite
+        // Halle daneben nahtlos anschliesst.
         Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
             new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
         Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
             new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
-        Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
-            new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
-        Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
-            new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
+        if (openWest)
+        {
+            Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (minZ - WallThick + PassageMinZ) * 0.5f),
+                new Vector3(WallThick, WallHeight, PassageMinZ - (minZ - WallThick)));
+            Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (PassageMaxZ + maxZ + WallThick) * 0.5f),
+                new Vector3(WallThick, WallHeight, (maxZ + WallThick) - PassageMaxZ));
+        }
+        else
+            Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
+                new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
+        if (openEast)
+        {
+            Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ - WallThick + PassageMinZ) * 0.5f),
+                new Vector3(WallThick, WallHeight, PassageMinZ - (minZ - WallThick)));
+            Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (PassageMaxZ + maxZ + WallThick) * 0.5f),
+                new Vector3(WallThick, WallHeight, (maxZ + WallThick) - PassageMaxZ));
+            // Warmes Licht im Durchgang, damit man die Öffnung
+            // von weitem sieht.
+            DungeonLights.AddFlickerLight(parent,
+                new Vector3(maxX, 2.2f, (PassageMinZ + PassageMaxZ) * 0.5f),
+                new Color(1f, 0.55f, 0.15f), 10f, 1.8f);
+        }
+        else
+            Wall(parent, new Vector3(maxX + WallThick * 0.5f, WallHeight * 0.5f, (minZ + maxZ) * 0.5f),
+                new Vector3(WallThick, WallHeight, maxZ - minZ + WallThick * 2f));
 
         // Keine Trennwände mehr (Janis, 26.12.): Nur noch die vier
         // Außenwände stehen – das Level ist eine große offene Halle
@@ -74,6 +110,12 @@ public static class ArenaRooms
         };
         for (int i = 0; i < torchSpots.Length; i++)
         {
+            // An der gemeinsamen Wand (Durchgang zur anderen Halle)
+            // keine Fackeln – sie würden doppelt stehen bzw. mitten
+            // in der Öffnung schweben. Die Fackeln sitzen dann nur
+            // an den echten Außenwänden des großen Levels.
+            if (openWest && i >= 6 && i <= 8) continue;
+            if (openEast && i >= 9) continue;
             // Eins pro Seite mit Licht: Süd-Mitte, Nord-Mitte,
             // West-Mitte, Ost-Mitte.
             bool withLight = (i == 1) || (i == 4) || (i == 7) || (i == 10);

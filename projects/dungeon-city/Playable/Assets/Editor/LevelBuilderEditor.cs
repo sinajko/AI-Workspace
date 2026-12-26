@@ -4,13 +4,19 @@ using UnityEditor.SceneManagement;
 
 // Level editor: builds the whole Dungeon City level into the scene as
 // real, editable GameObjects (floor, walls, rooms, meadow, trees,
-// houses, city, cave, safe room) instead of generating it at Play.
+// houses, city, safe room) instead of generating it at Play.
 // Janis can then move, rotate, scale, copy, delete and add anything
 // in the Editor, and it stays. At Play, FloorController finds the
 // LevelData on the root and uses the scene level as-is.
+// Eine große Ebene (Janis, 26.12.): „Level in Szene bauen" baut
+// West- und Ost-Halle nebeneinander auf y=0 (Durchgang in der
+// gemeinsamen Wand) – die bisherige untere Ebene hängt jetzt
+// daneben statt darunter. „Level 2 darunter bauen" ist stillgelegt
+// (Code bleibt, FloorController.OneBigLevel = false holt ihn zurück).
 public static class LevelBuilderEditor
 {
     const string RootName = "DungeonCity_Level";
+    const string RootNameOst = "DungeonCity_Level_Ost";
 
     [MenuItem("Dungeon City/Level in Szene bauen")]
     public static void BuildLevelInScene()
@@ -22,56 +28,56 @@ public static class LevelBuilderEditor
         LayoutMode layout = bootstrap != null ? bootstrap.startLayout : LayoutMode.Open;
         int floorSeed = seed + 1337; // floor 1, same as FloorController
 
+        // Alte Level-Roots weg: West, Ost und ein evtl. noch
+        // vorhandenes Level 2 unter dem Boden (samt Eingangs-Bogen).
         var old = GameObject.Find(RootName);
         if (old != null) Undo.DestroyObjectImmediate(old);
+        var oldOst = GameObject.Find(RootNameOst);
+        if (oldOst != null) Undo.DestroyObjectImmediate(oldOst);
+        var staleLevel2 = GameObject.Find(RootName2);
+        if (staleLevel2 != null) Undo.DestroyObjectImmediate(staleLevel2);
+        var staleEntrance = GameObject.Find(EntranceRootName);
+        if (staleEntrance != null) Undo.DestroyObjectImmediate(staleEntrance);
 
         var root = new GameObject(RootName);
         Undo.RegisterCreatedObjectUndo(root, "Dungeon City Level bauen");
         var levelData = root.AddComponent<LevelData>();
 
-        ThemeProfile themeProfile = ThemeProfile.Make(theme);
-        themeProfile.Apply();
+        // West-Hälfte (das bisherige Level). Eine große Ebene: mit
+        // Durchgang in der Ostwand, Ost-Haus weg (stand vor dem
+        // Durchgang), Safe Room + Cyborg-Wache hier.
+        ArenaRooms.Room[] westRooms = BuildHalf(root.transform, theme, layout, floorSeed,
+            openEast: FloorController.OneBigLevel, openWest: false,
+            skipEastHouse: FloorController.OneBigLevel, withSafeRoomAndCyborg: true);
+        ArenaRooms.Room[] floorRooms = westRooms;
 
-        // Floor tiles.
-        var generator = root.AddComponent<DungeonGenerator>();
-        generator.contentRoot = root.transform;
-        generator.theme = themeProfile;
-        generator.layout = layout;
-        generator.Build(floorSeed);
+        // Arena-Grenzen aus den Zonen (Zonen haben 1,5 m Abstand
+        // zur Wand).
+        float minX = westRooms[0].min.x - 1.5f;
+        float minZ = westRooms[0].min.y - 1.5f;
+        float maxX = westRooms[5].max.x + 1.5f;
+        float maxZ = westRooms[5].max.y + 1.5f;
 
-        // Nur Außenwände + Raum-Zonen (keine Trennwände mehr).
-        float minX = -generator.tileSize * 0.5f;
-        float minZ = -generator.tileSize * 0.5f;
-        float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;
-        float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
-        ArenaRooms.Room[] floorRooms = ArenaRooms.Build(root.transform, minX, minZ, maxX, maxZ);
-
-        // Returnal biome + city. The cave pocket is parked (Janis:
-        // "oben ist besser") — level 2 replaces it, see Level 2 darunter
-        // bauen. keepClearPoint still keeps the arch spot at (28, 0, 47)
-        // free, since that is where the level-2 entrance stands.
-        ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
-        ReturnalBiome.Build(root.transform, floorRooms, floorSeed);
-        ReturnalBiome.BuildCity(root.transform, floorRooms, floorSeed);
-
-        // Echte Deko-Props aus EMBERHOLD und dem Lite-Dungeon-Pack
-        // (Tische, Fässer, Truhen ...). Fehlt ein Pack, passiert
-        // still gar nichts – der Level bleibt wie bisher. Fackeln
-        // und Bäume kommen aus ArenaRooms/ReturnalBiome.
-        DungeonAssetProps.PlaceRoomProps(root.transform, floorRooms, floorSeed);
-
-        // Inferno-Lava im Boss-Bereich + Cyborg-Wache im Safe Room
-        // (Pack-Figur als Referenz). Fehlt ein Pack, passiert still
-        // gar nichts.
-        DungeonAssetProps.PlaceInfernoBossArea(root.transform, floorRooms, floorSeed);
-        DungeonAssetProps.TryPlaceCyborgGuard(root.transform, new Vector3(27f, 0f, 32f), 56f);
-
-        // Safe room at the centre (floor 1, same as FloorController).
-        var special = root.AddComponent<SpecialRooms>();
-        special.contentRoot = root.transform;
-        Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
-                                     generator.height * generator.tileSize * 0.5f);
-        special.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
+        if (FloorController.OneBigLevel)
+        {
+            // Ost-Hälfte: die bisherige untere Ebene, jetzt daneben
+            // auf y=0 statt darunter. Gebaut wird bei (0,0,0) wie
+            // früher Level 2, danach um HalfWidth nach Osten
+            // geschoben – alle Platzierungen laufen lokal.
+            var westSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+            var eastRoot = new GameObject(RootNameOst);
+            Undo.RegisterCreatedObjectUndo(eastRoot, "Dungeon City Ost-Halle bauen");
+            ArenaRooms.Room[] eastRooms = BuildHalf(eastRoot.transform, theme, layout, floorSeed + 555,
+                openEast: false, openWest: true,
+                skipEastHouse: false, withSafeRoomAndCyborg: false);
+            eastRoot.transform.position = new Vector3(FloorController.HalfWidth, 0f, 0f);
+            floorRooms = FloorController.MergeRooms(westRooms, eastRooms);
+            FloorController.MergePathSegments(westSegs);
+            // Verbinder-Steinweg durch den Durchgang.
+            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorA, FloorController.ConnectorMid);
+            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorMid, FloorController.ConnectorB);
+            maxX += FloorController.HalfWidth;
+        }
 
         // LevelData: rooms + grid bounds, so Play can use the scene level.
         levelData.roomMins = new Vector2[floorRooms.Length];
@@ -90,8 +96,8 @@ public static class LevelBuilderEditor
 
         // Steinwege in die LevelData, damit Play sie aus der Szene
         // wieder eintragen kann (Spawns meiden die Wege auch mit
-        // Szenen-Level; Level 2 hat dieselben x/z-Wege, braucht keine
-        // eigene Kopie).
+        // Szenen-Level). Eine große Ebene: Segmente beider Hallen
+        // plus Verbinder, alles in Welt-Koordinaten.
         levelData.pathA = new Vector3[DungeonPaths.Segments.Count];
         levelData.pathB = new Vector3[DungeonPaths.Segments.Count];
         for (int i = 0; i < DungeonPaths.Segments.Count; i++)
@@ -101,10 +107,69 @@ public static class LevelBuilderEditor
         }
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
-        Debug.Log("Dungeon City: Level in die Szene gebaut (" + floorRooms.Length + " Räume, " +
-                  root.transform.childCount + " Objekte unter " + RootName + "). " +
-                  "Jetzt kannst du alles anklicken, verschieben (W), drehen (E), skalieren (R), " +
+        Debug.Log("Dungeon City: Level in die Szene gebaut (" + floorRooms.Length + " Zonen, " +
+                  root.transform.childCount + " Objekte unter " + RootName +
+                  (FloorController.OneBigLevel
+                      ? ", Ost-Halle unter " + RootNameOst + " daneben, Durchgang in der gemeinsamen Wand"
+                      : "") +
+                  "). Jetzt kannst du alles anklicken, verschieben (W), drehen (E), skalieren (R), " +
                   "kopieren (Strg+D) und löschen. Szene speichern nicht vergessen!");
+    }
+
+    // Eine Level-Hälfte in die Szene bauen: Bodentiles, Außenwände
+    // (ggf. mit Durchgang), Biome, Stadt, Pack-Props, Lava.
+    // parent steht beim Bau auf (0,0,0) – die Ost-Hälfte wird
+    // danach um HalfWidth nach Osten geschoben.
+    static ArenaRooms.Room[] BuildHalf(Transform parent, FloorTheme theme, LayoutMode layout, int seed,
+        bool openEast, bool openWest, bool skipEastHouse, bool withSafeRoomAndCyborg)
+    {
+        ThemeProfile themeProfile = ThemeProfile.Make(theme);
+        themeProfile.Apply();
+
+        var generator = parent.gameObject.AddComponent<DungeonGenerator>();
+        generator.contentRoot = parent;
+        generator.theme = themeProfile;
+        generator.layout = layout;
+        generator.Build(seed);
+
+        // Nur Außenwände + Raum-Zonen (keine Trennwände mehr).
+        float minX = -generator.tileSize * 0.5f;
+        float minZ = -generator.tileSize * 0.5f;
+        float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;
+        float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
+        ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ, openEast, openWest);
+
+        // Returnal biome + city. keepClearPoint hält den alten
+        // Bogen-Platz (28, 0, 47) frei – dort steht kein Bogen
+        // mehr, der Platz bleibt einfach offen.
+        ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
+        ReturnalBiome.SkipEastHouse = skipEastHouse;
+        ReturnalBiome.Build(parent, rooms, seed);
+        ReturnalBiome.BuildCity(parent, rooms, seed);
+
+        // Echte Deko-Props aus EMBERHOLD und dem Lite-Dungeon-Pack
+        // (Tische, Fässer, Truhen ...). Fehlt ein Pack, passiert
+        // still gar nichts – der Level bleibt wie bisher. Fackeln
+        // und Bäume kommen aus ArenaRooms/ReturnalBiome.
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed);
+
+        // Inferno-Lava im Boss-Bereich. Fehlt ein Pack, passiert
+        // still gar nichts.
+        DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
+
+        if (withSafeRoomAndCyborg)
+        {
+            // Cyborg-Wache im Safe Room (Pack-Figur als Referenz).
+            DungeonAssetProps.TryPlaceCyborgGuard(parent, new Vector3(27f, 0f, 32f), 56f);
+
+            // Safe room at the centre (floor 1, same as FloorController).
+            var special = parent.gameObject.AddComponent<SpecialRooms>();
+            special.contentRoot = parent;
+            Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
+                                         generator.height * generator.tileSize * 0.5f);
+            special.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
+        }
+        return rooms;
     }
 
     const string RootName2 = "DungeonCity_Level2";
@@ -114,6 +179,17 @@ public static class LevelBuilderEditor
     [MenuItem("Dungeon City/Level 2 darunter bauen")]
     public static void BuildLevel2Below()
     {
+        // Stillgelegt (eine große Ebene, Janis 26.12.): Die zweite
+        // Halle hängt jetzt östlich daneben statt darunter –
+        // einfach „Level in Szene bauen". Der Code bleibt stehen;
+        // FloorController.OneBigLevel = false holt ihn zurück.
+        if (FloorController.OneBigLevel)
+        {
+            Debug.Log("Dungeon City: Level 2 darunter ist stillgelegt – eine große Ebene. " +
+                      "Die zweite Halle wird mit „Level in Szene bauen\" östlich daneben gebaut.");
+            return;
+        }
+
         // Same seed / theme / layout as the top level, so level 2 is an
         // exact copy of it, one floor down. The top level is NOT touched,
         // so Janis's hand edits up there stay.
@@ -216,13 +292,23 @@ public static class LevelBuilderEditor
     [MenuItem("Dungeon City/Level aus Szene löschen")]
     public static void DeleteLevelFromScene()
     {
-        var old = GameObject.Find(RootName);
-        if (old == null)
+        // Alle Level-Roots weg: West, Ost und ein evtl. altes
+        // Level 2 unter dem Boden samt Eingangs-Bogen.
+        bool any = false;
+        foreach (string name in new[] { RootName, RootNameOst, RootName2, EntranceRootName })
+        {
+            var obj = GameObject.Find(name);
+            if (obj != null)
+            {
+                Undo.DestroyObjectImmediate(obj);
+                any = true;
+            }
+        }
+        if (!any)
         {
             Debug.Log("Dungeon City: Kein Level in der Szene.");
             return;
         }
-        Undo.DestroyObjectImmediate(old);
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("Dungeon City: Level aus der Szene gelöscht. Beim nächsten Play wird wieder frisch generiert.");
     }

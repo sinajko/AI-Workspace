@@ -471,11 +471,12 @@ public static class DungeonAssetProps
     }
 
     // Inferno-Lava im Boss-Bereich: 3 Lava-Tümpel (Raum 5 oben rechts
-    // = Boss-Ecke, einer in Raum 2 unten rechts), mit Lavastein-Felsen
-    // und einem Kohlenbecken drumherum. Die Tümpel liegen abseits der
-    // Wege, der Flüsse und der Räume-Grenzen (geprüft). Lava ist
-    // vorerst nur Deko (kein Schaden) – Schaden kommt als nächster
-    // Schritt, wenn Janis ihn will.
+    // = Boss-Ecke, einer in Raum 2 unten rechts), mit kleinen
+    // Lavastein-Felsen an der Wandseite und einem Kohlenbecken
+    // daneben. Die Tümpel liegen abseits der Wege, der Flüsse und
+    // der Räume-Grenzen (geprüft). Lava ist vorerst nur Deko (kein
+    // Schaden) – Schaden kommt als nächster Schritt, wenn Janis
+    // ihn will.
     public static void PlaceInfernoBossArea(Transform parent, ArenaRooms.Room[] rooms, int seed)
     {
         if (parent == null) return;
@@ -494,6 +495,12 @@ public static class DungeonAssetProps
             new Vector3(52f, 0f, 12.5f),
         };
         float[] radii = { 2f, 1.8f, 2f };
+        // Rand-Richtung pro Tümpel (Winkel zur nächsten Außenwand):
+        // Tümpel 1+2 an die Nordwand, Tümpel 3 an die Ostwand.
+        // Janis (26.12.): Die Lavastein-Felsen waren „Riesenteile"
+        // mitten im Level – jetzt klein (ausgemessen, 1,0–1,5 m)
+        // und in den Streifen zwischen Tümpel und Außenwand gezogen.
+        float[] edgeAngle = { 1.5708f, 1.5708f, 0f };
         // Flüsse (ReturnalBiome): Lava darf nicht ins Wasser laufen.
         var rng = new System.Random(seed + 777);
         Material lavaMat = LoadLavaMaterial();
@@ -520,17 +527,36 @@ public static class DungeonAssetProps
             if (lavaMat != null) pool.GetComponent<Renderer>().material = lavaMat;
             // Warmes Glühen über dem Tümpel.
             DungeonLights.AddGlowLight(parent, p + new Vector3(0f, 1.5f, 0f), new Color(1f, 0.35f, 0.05f), 6f, 4f);
-            // Lavastein-Felsen am Rand des Tümpels (nicht in den
+            // Lavastein-Felsen: klein und an der Wandseite des
+            // Tümpels (nicht mehr rundherum im Level, nicht in den
             // Türmen – die stehen direkt daneben).
+            var placedRocks = new System.Collections.Generic.List<Vector3>();
             for (int r = 0; r < 3; r++)
             {
-                float ang = (float)(rng.NextDouble() * 6.283);
-                Vector3 rp = p + new Vector3(Mathf.Cos(ang) * (radii[i] + 0.6f), 0f, Mathf.Sin(ang) * (radii[i] + 0.6f));
-                if (DungeonPaths.IsOnPath(rp, 0.5f)) continue;
-                if (ReturnalBiome.NearTower(rp, 3f)) continue;
-                string rockPath = rng.NextDouble() < 0.5 ? InfernoCrag1Prefab : InfernoCrag3Prefab;
-                var rock = InstantiateProp(parent, rockPath, rp, (float)rng.NextDouble() * 360f, 0.8f + (float)rng.NextDouble() * 0.6f);
-                if (rock != null) rock.name = "PackLavaRock";
+                for (int attempt = 0; attempt < 10; attempt++)
+                {
+                    float ang = edgeAngle[i] + ((float)rng.NextDouble() - 0.5f) * 1.5f;
+                    Vector3 rp = p + new Vector3(Mathf.Cos(ang) * (radii[i] + 0.35f), 0f, Mathf.Sin(ang) * (radii[i] + 0.35f));
+                    // In der Halle bleiben (Außenwände bei -3/57,
+                    // Fels-Radius max. 0,75 m).
+                    if (rp.x < -2.2f || rp.x > 56.2f || rp.z < -2.2f || rp.z > 56.2f) continue;
+                    if (DungeonPaths.IsOnPath(rp, 0.6f)) continue;
+                    if (ReturnalBiome.NearTower(rp, 3f)) continue;
+                    if (ReturnalBiome.IsInRiver(rp, 0.6f)) continue;
+                    bool tooClose = false;
+                    foreach (var q in placedRocks)
+                        if (Vector3.Distance(rp, q) < 0.9f) { tooClose = true; break; }
+                    if (tooClose) continue;
+                    string rockPath = rng.NextDouble() < 0.5 ? InfernoCrag1Prefab : InfernoCrag3Prefab;
+                    var rock = InstantiateProp(parent, rockPath, rp, (float)rng.NextDouble() * 360f, 1f);
+                    if (rock == null) break; // Pack fehlt – nicht weiter probieren
+                    rock.name = "PackLavaRock";
+                    // Ausmessen und auf Deko-Grösse schrumpfen – die
+                    // Pack-Modelle sind von Haus aus riesig.
+                    ShrinkPropToSize(parent, rock, 1f + (float)rng.NextDouble() * 0.5f);
+                    placedRocks.Add(rp);
+                    break;
+                }
             }
         }
         // Kohlenbecken in der Boss-Ecke (Feuer-Deko, wie die
@@ -539,7 +565,38 @@ public static class DungeonAssetProps
         // (das Becken des Ostflusses liegt bei (43,45) in der Nähe).
         // Alter Platz (46,53) war zu nah am neuen Lava-Tümpel.
         var brazier = InstantiateProp(parent, InfernoBrazierPrefab, new Vector3(49f, 0f, 54f), 45f, 1f);
-        if (brazier != null) brazier.name = "PackInfernoBrazier";
+        if (brazier != null)
+        {
+            brazier.name = "PackInfernoBrazier";
+            // Auch das Kohlenbecken auf Deko-Grösse kappen, falls das
+            // Pack-Modell riesig ist (wie die Felsen).
+            ShrinkPropToSize(parent, brazier, 1.2f);
+        }
+    }
+
+    // Pack-Prop ausmessen und auf eine Ziel-Grösse schrumpfen
+    // (längste Seite = targetExtent Meter) und IMMER auf den Boden
+    // setzen: Unterkante genau auf lokal y=0. Die Inferno-Felsen
+    // haben ihren Pivot in der Mitte und ragten unter den Boden
+    // von Level 1 in Level 2 hinein (Janis, 26.12.) – nach dem
+    // Anheben steht nichts mehr unter y=0. Schon kleine Props
+    // werden nicht aufgeblasen, aber trotzdem auf den Boden
+    // gesetzt; bei kaputtem Mass bleibt das Prop, wie es ist –
+    // kein Fehler, kein Log.
+    static void ShrinkPropToSize(Transform parent, GameObject obj, float targetExtent)
+    {
+        try
+        {
+            Bounds lb = LocalBounds(parent, obj);
+            float extent = Mathf.Max(lb.size.x, Mathf.Max(lb.size.y, lb.size.z));
+            if (extent <= 0.01f) return;
+            float u = Mathf.Min(1f, targetExtent / extent);
+            if (u < 1f) obj.transform.localScale = obj.transform.localScale * u;
+            Vector3 lp = obj.transform.localPosition;
+            lp.y -= lb.min.y * u;
+            obj.transform.localPosition = lp;
+        }
+        catch { }
     }
 
     // Inferno-Lava-Material – nur, wenn der Shader wirklich läuft.

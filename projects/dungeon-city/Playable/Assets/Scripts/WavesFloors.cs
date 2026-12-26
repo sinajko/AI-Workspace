@@ -52,6 +52,13 @@ public class WaveManager : MonoBehaviour
         Next();
     }
 
+    // Nächste Welle auf derselben Ebene (Eine-Ebenen-Modus, Level 2
+    // deaktiviert – siehe FloorController.OneBigLevel).
+    public void NextWave()
+    {
+        Next();
+    }
+
     void Update()
     {
         if (player == null || cleared) return;
@@ -378,6 +385,26 @@ public class WaveManager : MonoBehaviour
 
 public class FloorController : MonoBehaviour
 {
+    // Eine große Ebene (Janis, 26.12.): Die bisherige untere Ebene
+    // (Level 2, y=-10) wird als Fläche östlich an Level 1
+    // drangehängt – ein großes zusammenhängendes Level auf y=0,
+    // Durchgang in der gemeinsamen Wand, kein Abstieg, kein
+    // Portal nach unten. Wellen laufen endlos auf der großen
+    // Ebene weiter (Boss alle 5 Wellen). Der alte Zwei-Ebenen-
+    // Code (Floor-Portal, Cave, Editor-„Level 2 darunter bauen")
+    // bleibt stehen: Flag auf false setzen, dann läuft alles
+    // wieder wie vorher.
+    public static bool OneBigLevel = true;
+    // Breite einer Level-Hälfte; die Ost-Hälfte steht um so viel
+    // versetzt neben der West-Hälfte (Arena x = -3..57, Ost-Halle
+    // x = 57..117).
+    public const float HalfWidth = 60f;
+    // Verbinder-Steinweg durch den Durchgang (z = 24..36):
+    // West-Ring (47,27) -> Durchgang-Mitte (57,30) -> Ost-Ring (67,27).
+    public static readonly Vector3 ConnectorA = new Vector3(47f, 0f, 27f);
+    public static readonly Vector3 ConnectorMid = new Vector3(57f, 0f, 30f);
+    public static readonly Vector3 ConnectorB = new Vector3(67f, 0f, 27f);
+
     public int floorIndex = 1;
     public int totalFloors = 5;
     public int baseSeed = 12345;
@@ -411,6 +438,20 @@ public class FloorController : MonoBehaviour
 
     private void BuildFloor()
     {
+        // Eine große Ebene: ein altes Level 2 unter dem Boden
+        // (samt Eingangs-Bogen) aus der Szene entfernen, damit
+        // nichts unter y=0 hängt und kein Teleporter nach unten
+        // führt. Ändert die gespeicherte Szene nicht – „Level in
+        // Szene bauen" räumt es im Editor endgültig weg und baut
+        // die Ost-Halle daneben.
+        if (OneBigLevel)
+        {
+            var staleLevel2 = GameObject.Find("DungeonCity_Level2");
+            if (staleLevel2 != null) Destroy(staleLevel2);
+            var staleEntrance = GameObject.Find("DungeonCity_Level2_Entrance");
+            if (staleEntrance != null) Destroy(staleEntrance);
+        }
+
         // Hand-built level in the scene ("Dungeon City / Level in Szene
         // bauen")? Use it as-is instead of generating a new one, so
         // everything Janis moved, copied or deleted stays put.
@@ -423,40 +464,41 @@ public class FloorController : MonoBehaviour
 
         ClearFloorContent();
 
-        ThemeProfile themeProfile = ThemeProfile.Make(theme);
-        themeProfile.Apply();
+        int floorSeed = baseSeed + floorIndex * 1337;
 
-        generator.contentRoot = contentRoot;
-        generator.theme = themeProfile;
-        generator.layout = layout;
-        generator.Build(baseSeed + floorIndex * 1337);
+        // West-Hälfte (das bisherige Level). Eine große Ebene: mit
+        // Durchgang in der Ostwand, Ost-Haus weg (stand vor dem
+        // Durchgang).
+        ArenaRooms.Room[] floorRooms = BuildHalf(contentRoot, generator, floorSeed,
+            openEast: OneBigLevel, openWest: false, skipEastHouse: OneBigLevel);
 
-        // Nur noch Außenwände (keine Trennwände mehr, Janis 26.12.)
-        // + 6 Raum-Zonen als Spawn-/Wellen-Zonen.
-        float minX = -generator.tileSize * 0.5f;
-        float minZ = -generator.tileSize * 0.5f;
-        float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;
-        float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
-        ArenaRooms.Room[] floorRooms = ArenaRooms.Build(contentRoot, minX, minZ, maxX, maxZ);
-
-        // Returnal biome: meadow, alien trees, ruined houses, broken
-        // playground and wrecked cars. Built before the pathfinding grid
-        // rebuild, so enemies route around the solid props.
-        ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
-        ReturnalBiome.Build(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
-        ReturnalBiome.BuildCity(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
-
-#if UNITY_EDITOR
-        // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
-        // beim Levelbau – im Player-Build fällt das weg, dann bleibt
-        // der Code-Level. Fehlt das Pack, passiert still nichts.
-        DungeonAssetProps.PlaceRoomProps(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
-        DungeonAssetProps.PlaceInfernoBossArea(contentRoot, floorRooms, baseSeed + floorIndex * 1337);
-#endif
-
-        // Underground cave level below the arena (rock arch entrance,
-        // houses + kraken enemies down there, exit portal back up).
-        CaveLevel.Build(contentRoot, baseSeed + floorIndex * 1337);
+        if (OneBigLevel)
+        {
+            // Ost-Hälfte: die bisherige untere Ebene, jetzt daneben
+            // auf y=0 statt darunter. Gebaut wird bei (0,0,0) wie
+            // früher Level 2, danach um HalfWidth nach Osten
+            // geschoben – alle Platzierungen laufen lokal.
+            var westSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+            var eastObj = new GameObject("LevelOst");
+            eastObj.transform.SetParent(contentRoot, false);
+            var eastGen = eastObj.AddComponent<DungeonGenerator>();
+            ArenaRooms.Room[] eastRooms = BuildHalf(eastObj.transform, eastGen, floorSeed + 555,
+                openEast: false, openWest: true, skipEastHouse: false);
+            eastObj.transform.position = new Vector3(HalfWidth, 0f, 0f);
+            floorRooms = MergeRooms(floorRooms, eastRooms);
+            MergePathSegments(westSegs);
+            // Verbinder-Steinweg durch den Durchgang.
+            DungeonPaths.AddSegment(contentRoot, ConnectorA, ConnectorMid);
+            DungeonPaths.AddSegment(contentRoot, ConnectorMid, ConnectorB);
+        }
+        else
+        {
+            // Underground cave level below the arena (rock arch
+            // entrance, houses + kraken enemies down there, exit
+            // portal back up). Nur im alten Zwei-Ebenen-Modus –
+            // eine große Ebene hat keine untere Ebene mehr.
+            CaveLevel.Build(contentRoot, floorSeed);
+        }
 
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
@@ -470,7 +512,7 @@ public class FloorController : MonoBehaviour
         else
             specialRooms.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
 
-        float mapWidth = generator.width * generator.tileSize;
+        float mapWidth = generator.width * generator.tileSize * (OneBigLevel ? 2f : 1f);
         float mapHeight = generator.height * generator.tileSize;
         Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
         if (playerTransform != null)
@@ -488,13 +530,115 @@ public class FloorController : MonoBehaviour
         waves.contentRoot = contentRoot;
         waves.rooms = floorRooms;
         waves.player = playerTransform;
-        waves.OnCleared = SpawnPortal;
+        waves.OnCleared = OnWaveCleared;
         if (waves.player == null)
         {
             Debug.LogError("FloorController: Kein Player mit Tag 'Player' gefunden.", this);
             return;
         }
         waves.StartWaves(floorIndex);
+    }
+
+    // Eine Level-Hälfte bauen: Bodentiles, Außenwände (ggf. mit
+    // Durchgang zur anderen Halle), Biome, Stadt, Pack-Props,
+    // Lava. parent steht beim Bau auf (0,0,0), alle Platzierungen
+    // laufen in lokalen Koordinaten – die Ost-Hälfte wird danach
+    // um HalfWidth nach Osten geschoben (wie früher Level 2 nach
+    // unten). Gebaut wird vor dem Pfadfinder-Grid-Rebuild, damit
+    // Gegner um die festen Props herum laufen.
+    private ArenaRooms.Room[] BuildHalf(Transform parent, DungeonGenerator gen, int seed,
+        bool openEast, bool openWest, bool skipEastHouse)
+    {
+        ThemeProfile themeProfile = ThemeProfile.Make(theme);
+        themeProfile.Apply();
+
+        gen.contentRoot = parent;
+        gen.theme = themeProfile;
+        gen.layout = layout;
+        gen.Build(seed);
+
+        // Nur noch Außenwände (keine Trennwände mehr, Janis 26.12.)
+        // + 6 Raum-Zonen als Spawn-/Wellen-Zonen.
+        float minX = -gen.tileSize * 0.5f;
+        float minZ = -gen.tileSize * 0.5f;
+        float maxX = gen.width * gen.tileSize - gen.tileSize * 0.5f;
+        float maxZ = gen.height * gen.tileSize - gen.tileSize * 0.5f;
+        ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ, openEast, openWest);
+
+        ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
+        ReturnalBiome.SkipEastHouse = skipEastHouse;
+        ReturnalBiome.Build(parent, rooms, seed);
+        ReturnalBiome.BuildCity(parent, rooms, seed);
+
+#if UNITY_EDITOR
+        // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
+        // beim Levelbau – im Player-Build fällt das weg, dann bleibt
+        // der Code-Level. Fehlt das Pack, passiert still nichts.
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed);
+        DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
+#endif
+        return rooms;
+    }
+
+    // Raum-Zonen beider Hallen zu einer Liste (Ost-Zonen um
+    // HalfWidth nach Osten versetzt, Welt-Koordinaten) – Spawns,
+    // Truhen und Wellen nutzen dann das ganze große Level.
+    public static ArenaRooms.Room[] MergeRooms(ArenaRooms.Room[] west, ArenaRooms.Room[] east)
+    {
+        var merged = new ArenaRooms.Room[west.Length + east.Length];
+        west.CopyTo(merged, 0);
+        for (int i = 0; i < east.Length; i++)
+        {
+            merged[west.Length + i] = new ArenaRooms.Room
+            {
+                valid = east[i].valid,
+                min = east[i].min + new Vector2(HalfWidth, 0f),
+                max = east[i].max + new Vector2(HalfWidth, 0f),
+            };
+        }
+        return merged;
+    }
+
+    // Weg-Segmente beider Hallen zusammenführen: westSegs sind die
+    // gesicherten West-Segmente, DungeonPaths.Segments enthält
+    // gerade die Ost-Segmente in lokalen Koordinaten – die werden
+    // um HalfWidth versetzt dazu gepackt. Danach den Verbinder
+    // durch den Durchgang mit AddSegment ergänzen.
+    public static void MergePathSegments(System.Collections.Generic.List<DungeonPaths.Segment> westSegs)
+    {
+        var merged = new System.Collections.Generic.List<DungeonPaths.Segment>(westSegs);
+        Vector3 offset = new Vector3(HalfWidth, 0f, 0f);
+        foreach (var s in DungeonPaths.Segments)
+            merged.Add(new DungeonPaths.Segment(s.a + offset, s.b + offset));
+        var a = new Vector3[merged.Count];
+        var b = new Vector3[merged.Count];
+        for (int i = 0; i < merged.Count; i++) { a[i] = merged[i].a; b[i] = merged[i].b; }
+        DungeonPaths.SetSegments(a, b);
+    }
+
+    // Welle geschafft: Eine große Ebene – kein Portal nach unten,
+    // nächste Welle startet nach kurzer Pause auf derselben Ebene
+    // (endlos, Boss alle 5 Wellen). Alter Modus: Portal zum
+    // nächsten Floor wie bisher.
+    private void OnWaveCleared()
+    {
+        if (!OneBigLevel)
+        {
+            SpawnPortal();
+            return;
+        }
+        Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
+        if (playerTransform != null)
+            FloatingText.Spawn(playerTransform.position + Vector3.up * 2.5f,
+                "WELLE GESCHAFFT!", new Color(0.4f, 1f, 0.5f));
+        StartCoroutine(NextWaveAfterDelay());
+    }
+
+    private System.Collections.IEnumerator NextWaveAfterDelay()
+    {
+        // Kurze Pause zum Loot-Einsammeln, dann nächste Welle.
+        yield return new WaitForSeconds(3f);
+        waves.NextWave();
     }
 
     // Play with a hand-built scene level: floor, walls, rooms, biome,
@@ -527,7 +671,7 @@ public class FloorController : MonoBehaviour
         waves.contentRoot = contentRoot;
         waves.rooms = floorRooms;
         waves.player = playerTransform;
-        waves.OnCleared = SpawnPortal;
+        waves.OnCleared = OnWaveCleared;
         if (waves.player == null)
         {
             Debug.LogError("FloorController: Kein Player mit Tag 'Player' gefunden.", this);
@@ -691,7 +835,9 @@ public class FloorController : MonoBehaviour
 
     private void SpawnPortal()
     {
-        if (portal != null) return;
+        // Eine große Ebene: kein Portal nach unten (OnWaveCleared
+        // startet stattdessen die nächste Welle hier).
+        if (OneBigLevel || portal != null) return;
         GameObject portalObject = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         portalObject.name = "NextFloorPortal";
         if (contentRoot != null) portalObject.transform.SetParent(contentRoot, true);
@@ -718,6 +864,9 @@ public class FloorController : MonoBehaviour
 
     public void NextFloor()
     {
+        // Eine große Ebene: kein Floor-Wechsel, der Spieler bleibt
+        // oben. Alter Zwei-Ebenen-Modus nur mit OneBigLevel = false.
+        if (OneBigLevel) return;
         if (floorIndex >= totalFloors)
         {
             Debug.Log("Dungeon City: Run complete!");

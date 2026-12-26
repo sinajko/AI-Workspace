@@ -4,8 +4,11 @@ using System.Collections.Generic;
 // Richtige, begehbare Wege durch das Level: ein Steinweg-Ring durch
 // alle 6 Zonen (Hauptroute, kein Raum isoliert, keine Sackgasse)
 // plus Abzweige zum Spawn, zum Safe Room und zum Level-2-Bogen.
-// Gebaut in ArenaRooms.Build – dadurch automatisch im Laufzeit-Level,
-// im Editor-Level ("Level in Szene bauen") und auf Level 2.
+// Gebaut in ArenaRooms.Build – dadurch automatisch im Laufzeit-Level
+// und im Editor-Level ("Level in Szene bauen"). Eine große Ebene
+// (Janis, 26.12.): Die Ost-Halle hat ihren eigenen Ring, ein
+// Verbinder-Steinweg läuft durch den Durchgang in der gemeinsamen
+// Wand (AddSegment unten, Segmente beider Hallen werden gemerged).
 // Die Wege sind aus den Asset-Packs gebaut, nicht aus Code-Primitiven:
 // Im Editor legt DungeonAssetProps.TryBuildPath echte EMBERHOLD-
 // Bodenplatten (Flagstone, mit Worn/Cracked/Cobble als Abwechslung)
@@ -76,6 +79,17 @@ public static class DungeonPaths
         int n = Mathf.Min(a.Length, b.Length);
         for (int i = 0; i < n; i++)
             Segments.Add(new Segment(a[i], b[i]));
+    }
+
+    // Einzelnes Weg-Segment nachträglich bauen und eintragen, ohne
+    // die vorhandenen Segmente zu löschen – für den Verbinder
+    // zwischen West- und Ost-Halle (eine große Ebene). parent muss
+    // auf (0,0,0) stehen, a/b sind Welt-Koordinaten.
+    public static void AddSegment(Transform parent, Vector3 a, Vector3 b)
+    {
+        if (parent == null) return;
+        Material curbMat = DungeonCityVisuals.CreateMaterial(new Color(0.16f, 0.15f, 0.14f));
+        BuildSegment(parent, a, b, curbMat);
     }
 
     // Liegt diese Position auf einem Weg (2D, x/z)? extraMargin gibt

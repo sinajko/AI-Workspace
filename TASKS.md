@@ -57,6 +57,13 @@ Janis (26.12.2026, 13:18 Uhr): "Kannst du die Trennwände im Level entfernen, nu
 
 - [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) keine Trennwände mehr – nur die 4 Außenwände, das Level ist eine große offene Halle? (2) Überall begehbar, keine unsichtbaren Wände, keine Phantom-Kollisionen? (3) Flüsse + 4 Brücken noch ok (Flüsse laufen jetzt frei, ohne Wanddurchlässe)? (4) Wege frei – keine Gebäude, Bäume oder Props auf den Steinwegen? (5) Häuser nur an den Rändern (Südwand + Ostwand), Sichtachsen von den Wegen frei? (6) Fackeln an den Außenwänden (je 3 pro Seite, 4 mit Flickerlicht)? (7) Lava sichtbar – nicht mehr im Turm versteckt (Boss-Ecke + Raum 2)? (8) Spielplatz ist weg (kommt erst wieder, wenn ein Platz frei ist)?
 
+## Nächster Schritt – Eine große Ebene + Lava-Felsen kleiner im Play Mode prüfen (26.12.2026)
+
+Janis (26.12.2026, 15:40 Uhr): "Kannst du diese Lava Dinger da, diese Riesenteile, die da im Level stehen, kannst du die ein bisschen kleiner machen? Und die so an die Ränder ziehen?" Zusatz: "weil das geht in die untere Ebene" (die Felsen ragten unter den Boden in Level 2). Dann erst: "Die untere Ebene müssen wir eh mal wegmachen, weil ich will mich erstmal eine Ebene widmen." Korrektur (15:41 Uhr): "Benutz lieber die untere Ebene und tu die an die erste Ebene dran. Dass wir eine größere Ebene haben." Details in STATUS.md "Dungeon City – Eine große Ebene + Lava-Felsen kleiner (26.12.2026)".
+
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) ein großes Level – Ost-Halle hängt östlich daneben, Durchgang in der gemeinsamen Wand (12 m breit, Licht drin), überall begehbar, kein Loch und kein Portal nach unten? (2) Verbinder-Steinweg durch den Durchgang, Ringe in beiden Hallen, Brücken über die Flüsse in beiden Hallen? (3) Fackeln nur an den echten Außenwänden (je 3 an Süd/Nord/West/Ost des großen Levels, keine an der gemeinsamen Wand)? (4) Lava-Felsen klein (1,0–1,5 m) und an den Rändern neben den Tümpeln, nichts ragt unter den Boden? Lava-Tümpel + Kohlenbecken noch sichtbar und glühend (jetzt in beiden Hallen)? (5) Wellen laufen endlos auf der großen Ebene weiter – "WELLE GESCHAFFT!", nächste Welle nach 3 s, Boss (Krake) alle 5 Wellen, Spawns in beiden Hallen, Gegner finden durch den Durchgang? (6) Questgeber, Safe Room, Cyborg-Wache, Loot/Truhen wie bisher (West-Halle), Quest-Items erreichbar?
+- [ ] "Dungeon City → Level 2 darunter bauen" baut nichts mehr (stillgelegt, nur Log-Hinweis) – die zweite Halle kommt jetzt mit "Level in Szene bauen" daneben. Altes Level 2 unter dem Boden wird beim Neubau und beim Play entfernt.
+
 ## Nächste Schritte – Asset-Packs (nicht jetzt, erst nach dem Play-Test oben)
 
 Was nicht sauber passt, wurde NICHT halb eingebaut:
