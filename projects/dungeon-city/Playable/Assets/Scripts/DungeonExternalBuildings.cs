@@ -18,10 +18,27 @@ using UnityEngine;
 // zurueck und der Aufrufer baut das Code-Haus wie bisher.
 public static class DungeonExternalBuildings
 {
+    // Alle 10 Modelle (Janis, 26.12. 22:28: ALLE Haeuser mit
+    // Assets ersetzen, keine Code-Boxen mehr sichtbar).
+    public static readonly string[] AllHouses =
+    {
+        "ExternalBuildings/Quaternius/House_1",
+        "ExternalBuildings/Quaternius/House_2",
+        "ExternalBuildings/Quaternius/House_3",
+        "ExternalBuildings/Quaternius/House_4",
+        "ExternalBuildings/Quaternius/Inn",
+        "ExternalBuildings/Quaternius/Blacksmith",
+        "ExternalBuildings/Quaternius/Bell_Tower",
+        "ExternalBuildings/Quaternius/Mill",
+        "ExternalBuildings/Quaternius/Stable",
+        "ExternalBuildings/Quaternius/Sawmill",
+    };
     public static readonly string[] SouthHouses =
     {
         "ExternalBuildings/Quaternius/House_1",
         "ExternalBuildings/Quaternius/House_2",
+        "ExternalBuildings/Quaternius/House_3",
+        "ExternalBuildings/Quaternius/House_4",
         "ExternalBuildings/Quaternius/Inn",
         "ExternalBuildings/Quaternius/Blacksmith",
     };
@@ -33,7 +50,14 @@ public static class DungeonExternalBuildings
         "ExternalBuildings/Quaternius/Inn",
         "ExternalBuildings/Quaternius/Stable",
         "ExternalBuildings/Quaternius/Sawmill",
+        "ExternalBuildings/Quaternius/House_3",
+        "ExternalBuildings/Quaternius/Blacksmith",
     };
+
+    // Zaehler fuer den Log-Beweis: wie viele Asset-Haeuser
+    // stehen, wie oft musste der Code-Fallback ran.
+    public static int PlacedCount;
+    public static int FallbackCount;
 
     static bool? available;
     public static bool Available
@@ -50,9 +74,25 @@ public static class DungeonExternalBuildings
     // nach rotY, gemessen auf targetHeight skaliert (Grund-
     // flaeche max. maxFoot, damit nichts in Wege/Tore ragt).
     // ruined = Ost-Ruinen: dunkel, Fenster aus, leicht schief.
+    // Probiert alle Modelle der Reihe nach (ab startIdx), bis
+    // eins laedt - ein fehlendes Modell darf nie ein Code-Haus
+    // erzwingen, solange andere Assets da sind.
+    public static bool TryPlaceAny(Transform parent, string[] models,
+        int startIdx, Vector3 pos, float rotY, float targetHeight,
+        float maxFoot, bool ruined, System.Random rng,
+        bool toppled = false)
+    {
+        for (int i = 0; i < models.Length; i++)
+            if (TryPlace(parent, models[(startIdx + i) % models.Length],
+                    pos, rotY, targetHeight, maxFoot, ruined, rng, toppled))
+                return true;
+        FallbackCount++;
+        return false;
+    }
+
     public static bool TryPlace(Transform parent, string resource,
         Vector3 pos, float rotY, float targetHeight, float maxFoot,
-        bool ruined, System.Random rng)
+        bool ruined, System.Random rng, bool toppled = false)
     {
         try
         {
@@ -68,7 +108,13 @@ public static class DungeonExternalBuildings
             float foot = Mathf.Max(b.size.x, b.size.z) * s;
             if (foot > maxFoot) s *= maxFoot / foot;
             go.transform.localScale = Vector3.one * s;
-            if (ruined)
+            if (toppled)
+                // Umgekipptes Asset-Haus (Ost-Suedreihe): liegt
+                // auf der Front, Dach zur Halle - statt Code-
+                // ToppledHouse. Bounds-Zentrierung unten setzt
+                // den tiefsten Punkt auf y=0.
+                go.transform.localRotation = Quaternion.Euler(68f, rotY, 4f);
+            else if (ruined)
                 go.transform.localRotation = Quaternion.Euler(
                     (float)rng.NextDouble() * 2f - 1f, rotY,
                     (float)rng.NextDouble() * 3f - 1.5f);
@@ -88,7 +134,8 @@ public static class DungeonExternalBuildings
             }
             DungeonMaterialFix.FixUnder(go);
             Tint(go, ruined);
-            Decorate(parent, pos, rotY, placed, ruined, rng);
+            if (!toppled) Decorate(parent, pos, rotY, placed, ruined, rng);
+            PlacedCount++;
             return true;
         }
         catch { return false; }
@@ -148,6 +195,11 @@ public static class DungeonExternalBuildings
     // Daecher Schiefer, Fenster warm leuchtend (Ruinen: aus).
     // Material-Namen der Packs: Plaster/Beige/RoofTiles/Stone/
     // Wood/Windows usw. (Quaternius), Kenney nutzt colormap.
+    // Material-Cache: bei ~100 Asset-Haeusern nicht 100x
+    // dasselbe Material klonen.
+    static readonly System.Collections.Generic.Dictionary<string, Material>
+        TintCache = new System.Collections.Generic.Dictionary<string, Material>();
+
     static void Tint(GameObject go, bool ruined)
     {
         foreach (var r in go.GetComponentsInChildren<Renderer>())
@@ -156,6 +208,13 @@ public static class DungeonExternalBuildings
             for (int i = 0; i < mats.Length; i++)
             {
                 if (mats[i] == null) continue;
+                string cacheKey = mats[i].name + "|" + ruined;
+                Material cached;
+                if (TintCache.TryGetValue(cacheKey, out cached) && cached != null)
+                {
+                    mats[i] = cached;
+                    continue;
+                }
                 var m = new Material(mats[i]);
                 string n = m.name.ToLowerInvariant();
                 Color c = m.HasProperty("_BaseColor")
@@ -187,6 +246,7 @@ public static class DungeonExternalBuildings
                 c = new Color(c.r * 0.72f, c.g * 0.95f, c.b * 0.78f, 1f);
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
                 if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+                TintCache[cacheKey] = m;
                 mats[i] = m;
             }
             r.sharedMaterials = mats;

@@ -337,55 +337,111 @@ public static class ReturnalBiome
         // jeder zweite Turm-Platz bekommt ein echtes Modell
         // (Bell_Tower/Mill/Inn/...), Front zur Hallenmitte.
         // Fehlen die Assets, bleibt der Code-Turm.
-        int extIdx = 0;
+        // ALLE Haus-Plaetze Asset-first (Janis, 26.12. 22:28:
+        // „alle häuser bearbeiten und mit den astets ersetzen").
+        // Code-Turm/Code-Haus nur noch unsichtbarer Fallback,
+        // wenn gar kein Modell laedt (TryPlaceAny probiert alle).
+        int extIdx = east ? 3 : 0;
+        // Nord-Reihe: alle 6 Plaetze echte Modelle, gross.
         for (int i = 0; i < 6; i++)
         {
             var tp = new Vector3(6f + i * 9f, 0f, 51f);
             bool ruinedT = east && (i == 1 || i == 4);
-            if (i % 2 == 0 && DungeonExternalBuildings.TryPlace(parent,
-                    DungeonExternalBuildings.TowerHouses[extIdx++ % DungeonExternalBuildings.TowerHouses.Length],
-                    tp, 180f, 8.5f, 8f, ruinedT, rng)) continue;
-            Tower(parent, tp, 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedT);
+            float hgt = 8.5f + (i % 3) * 0.9f;
+            if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                    DungeonExternalBuildings.TowerHouses, extIdx++,
+                    tp, 180f, hgt, 8.2f, ruinedT, rng))
+                Tower(parent, tp, 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedT);
         }
+        // Ost-/West-Seiten: alle 8 Plaetze echte Modelle.
         foreach (float z in new float[] { 8f, 17f, 36f, 45f })
         {
             bool ruinedE = east && z == 36f;
-            if (!DungeonExternalBuildings.TryPlace(parent,
-                    DungeonExternalBuildings.TowerHouses[extIdx++ % DungeonExternalBuildings.TowerHouses.Length],
-                    new Vector3(51f, 0f, z), -90f, 8f, 8f, ruinedE, rng))
+            if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                    DungeonExternalBuildings.TowerHouses, extIdx++,
+                    new Vector3(51f, 0f, z), -90f, 8.6f, 8f, ruinedE, rng))
                 Tower(parent, new Vector3(51f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedE);
             bool ruinedW = east && z == 17f;
-            if (!DungeonExternalBuildings.TryPlace(parent,
-                    DungeonExternalBuildings.TowerHouses[extIdx++ % DungeonExternalBuildings.TowerHouses.Length],
-                    new Vector3(6f, 0f, z), 90f, 8f, 8f, ruinedW, rng))
+            if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                    DungeonExternalBuildings.TowerHouses, extIdx++,
+                    new Vector3(6f, 0f, z), 90f, 8.6f, 8f, ruinedW, rng))
                 Tower(parent, new Vector3(6f, 0f, z), 8f + (float)rng.NextDouble() * 3f, neons[rng.Next(neons.Length)], ruinedW);
         }
-        // South edge: low houses only. The camera looks from the
-        // south, so tall towers there would hide the player. Die
-        // Süd-Blöcke sind jetzt echte kleine Häuser (Satteldach,
-        // Tür, warme Fenster – Janis, 26.12.: „Häuser wie
-        // richtige Häuser"), Front zur Halle (+z, keine Zufalls-
-        // Drehung mehr). Ost-Halle: kaputt, bei x=36 liegt ein
-        // Gebäude richtig umgekippt auf der Seite. West-Halle:
-        // bewohnt, nur x=45 ist eine Ruine (vereinzelt kaputt).
-        int southIdx = 0;
+        // Süd-Reihe: alle 4 Plaetze echte Modelle. Ost x=36
+        // umgekippt als Asset (statt Code-ToppledHouse).
+        int southIdx = east ? 2 : 0;
         foreach (float x in new float[] { 8.3f, 18f, 36f, 45.7f })
         {
-            if (east && x == 36f)
-                ToppledHouse(parent, new Vector3(x, 0f, 2f), rng);
-            else if (!DungeonExternalBuildings.TryPlace(parent,
-                    DungeonExternalBuildings.SouthHouses[southIdx++ % DungeonExternalBuildings.SouthHouses.Length],
-                    new Vector3(x, 0f, 2f), 0f, 6.2f, 7.6f, east || x > 45f, rng))
-                MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng,
+            bool toppled = east && x == 36f;
+            if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                    DungeonExternalBuildings.SouthHouses, southIdx++,
+                    new Vector3(x, 0f, 2f), 0f, toppled ? 5.6f : 6.6f,
+                    7.6f, east || x > 45f, rng, toppled))
+            {
+                if (toppled) ToppledHouse(parent, new Vector3(x, 0f, 2f), rng);
+                else MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng,
                     east || x > 45f, 0f);
+            }
         }
 
-        // KEINE Mid-Rises mehr mitten in den Räumen (Janis, 26.12.):
-        // ein 4,5-m-Block an einem Zufallspunkt stand regelmäßig auf
-        // dem Steinweg oder mitten in der Sichtachse. Gebäude stehen
-        // nur noch an den Rändern – die 4 Süd-Blöcke oben reichen,
-        // dazu die 14 Türme und die 2 Häuser aus Build().
+        // Hauptstrasse als Blickfang (Janis, 26.12. 22:28):
+        // Asset-Haeuser dicht + gross beidseitig an der Avenue
+        // (z=22,5), Front zur Strasse, Blickachse zum Tor/
+        // Endplatz frei (nichts auf der Fahrspur).
+        BuildMainRoadHouses(parent, east, rng);
+        Debug.Log("Dungeon City: Asset-Haeuser gesamt " +
+            DungeonExternalBuildings.PlacedCount +
+            ", Code-Fallbacks " + DungeonExternalBuildings.FallbackCount +
+            " (0 = keine Code-Box sichtbar).");
+
         UndergroundMood(east);
+    }
+
+    // Haeuserzeile an der Hauptstrasse (Avenue z=22,5, x 20..44):
+    // Suedseite Front nach Norden (rotY 0), Nordseite Front nach
+    // Sueden (rotY 180). Zentren z=16,2 / 28,8, Grundflaeche max
+    // 7 m -> Frontkante ~0,8 m vor dem Strassenrand, Fahrspur und
+    // Blickachse frei. Plaetze gegen Wege/Fluss/Sonderstellen
+    // (Markt 27,25 / Safe Room 24,30 / Brunnen 21,5,34 / Karren
+    // Ost 36,26,8) ausgespart; IsOnPath/IsInRiver pruefen jeden
+    // Platz zusaetzlich an Mitte + Ecken.
+    static void BuildMainRoadHouses(Transform parent, bool east,
+        System.Random rng)
+    {
+        // (x, nordseite?) - West: Markt/Safe-Room-Luecke Nord bei
+        // x 22..30, Ost: Karren-Luecke Nord bei x=36.
+        // Suedreihe x=22/28,5/35 (Ostfluss bei x~41 bleibt frei,
+        // Bruecke + Tor-Blickachse offen), Nordseite Markt-/
+        // Karren-Luecken ausgespart.
+        var spots = east
+            ? new[] { (22f, false, 6.2f), (28.5f, false, 6.2f),
+                      (35f, false, 6.2f), (22f, true, 7f), (41f, true, 5.6f) }
+            : new[] { (22f, false, 6.2f), (28.5f, false, 6.2f),
+                      (35f, false, 6.2f), (36f, true, 7f), (41f, true, 5.6f) };
+        int idx = east ? 5 : 1;
+        foreach (var (x, northSide, foot) in spots)
+        {
+            // Zentren etwas zurueckgesetzt: Frontkante hinter den
+            // Lichterketten-Masten (z=19,4/25,6), Laternen passen
+            // zwischen Haus und Strassenrand.
+            var pos = new Vector3(x, 0f, northSide ? 29.4f : 15.6f);
+            bool free = true;
+            float hc = foot * 0.5f - 0.3f;
+            foreach (float dx in new[] { -hc, 0f, hc })
+                foreach (float dz in new[] { -hc, 0f, hc })
+                {
+                    var q = pos + new Vector3(dx, 0f, dz);
+                    if (DungeonPaths.IsOnPath(q, 0.4f) ||
+                        IsInRiver(q, 0.4f)) free = false;
+                }
+            if (!free) continue;
+            bool ruined = east && (x == 28.5f || (northSide && x == 41f));
+            DungeonExternalBuildings.TryPlaceAny(parent,
+                DungeonExternalBuildings.AllHouses, idx++,
+                pos, northSide ? 180f : 0f,
+                7.4f + (idx % 3) * 0.7f, foot, ruined, rng);
+            // Kein Code-Fallback hier: lieber Luecke als Box.
+        }
     }
 
     static void Scrap(Transform parent, Vector3 pos, System.Random rng)
@@ -407,10 +463,19 @@ public static class ReturnalBiome
         for (int i = 0; i < 5; i++)
         {
             Vector3 p = new Vector3(-13f + (float)rng.NextDouble() * 26f, 0f, -8f + (float)rng.NextDouble() * 16f);
-            MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
+            if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                    DungeonExternalBuildings.AllHouses, i, p,
+                    (float)rng.NextDouble() * 360f, 5.6f, 6f, true, rng))
+                MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
         }
-        Tower(parent, new Vector3(-13f, 0f, 8f), 8f, new Color(0.10f, 0.45f, 0.22f));
-        Tower(parent, new Vector3(13f, 0f, -8f), 9f, new Color(0.05f, 0.42f, 0.52f));
+        if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                DungeonExternalBuildings.TowerHouses, 0,
+                new Vector3(-13f, 0f, 8f), 90f, 8f, 7f, true, rng))
+            Tower(parent, new Vector3(-13f, 0f, 8f), 8f, new Color(0.10f, 0.45f, 0.22f));
+        if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                DungeonExternalBuildings.TowerHouses, 2,
+                new Vector3(13f, 0f, -8f), -90f, 9f, 7f, true, rng))
+            Tower(parent, new Vector3(13f, 0f, -8f), 9f, new Color(0.05f, 0.42f, 0.52f));
         for (int i = 0; i < 6; i++)
             Crystal(parent, new Vector3(-14f + (float)rng.NextDouble() * 28f, 0f, -9f + (float)rng.NextDouble() * 18f), rng);
         for (int i = 0; i < 5; i++)
@@ -3849,7 +3914,12 @@ public static class ReturnalBiome
             Debug.LogWarning("Dungeon City: Hausplatz " + center + " ist nicht frei – Haus weggelassen.");
             return;
         }
-        House(parent, center, rng, rotY, ruined);
+        // Grosses Haus als Asset-Modell (22:28), Code-Haus nur
+        // Fallback ohne Assets.
+        if (!DungeonExternalBuildings.TryPlaceAny(parent,
+                DungeonExternalBuildings.AllHouses,
+                ruined ? 4 : 2, center, rotY, 7.6f, 8.4f, ruined, rng))
+            House(parent, center, rng, rotY, ruined);
         ClaimPlot(center, halfX, halfZ);
     }
 
