@@ -260,7 +260,7 @@ public static class LevelBuilderEditor
         // (Tische, Fässer, Truhen ...). Fehlt ein Pack, passiert
         // still gar nichts – der Level bleibt wie bisher. Fackeln
         // und Bäume kommen aus ArenaRooms/ReturnalBiome.
-        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, east);
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, east, openNorth, openSouth);
 
         // Felsring statt Mauer (Janis, 26.12.): große Pack-Felsen
         // entlang der Außenwände, Durchgang/Fluss/Fackeln frei.

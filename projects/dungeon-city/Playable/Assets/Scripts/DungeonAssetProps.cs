@@ -831,7 +831,9 @@ public static class DungeonAssetProps
                             bool tangentIsX = true,
                             Vector3 outward = default,
                             float innerLimit = float.NaN,
-                            bool solid = false)
+                            bool solid = false,
+                            float clearMin = float.NaN,
+                            float clearMax = float.NaN)
     {
         string path = height < 1.1f
             ? RockSmallPrefabs[rng.Next(RockSmallPrefabs.Length)]
@@ -890,6 +892,37 @@ public static class DungeonAssetProps
                 box.size = new Vector3(lb.size.x,
                                        Mathf.Max(lb.size.y, 0.5f),
                                        lb.size.z);
+            }
+            // Tor-Schneise frei halten (Janis, 26.12. 20:05:
+            // "ich habe kein zugang zur nordwand. wegen den
+            // felsen"): Felsen neben einem Durchgang sind bis
+            // 6 m hoch und tangential gestreckt – ihr gemessener
+            // Fußabdruck (samt Collider) ragte von den Zentren
+            // bei 20/41 m in die 12-m-Öffnung (24..36) hinein,
+            // auf beiden Seiten der gemeinsamen Wand doppelt.
+            // Jetzt wird jeder Ring-Fels an einer offenen Seite
+            // tangential so weit vom Tor weggerückt, dass sein
+            // Fußabdruck die Schneise (Tor + 3 m je Seite, also
+            // 21..39) nicht mehr berührt. Erst danach entsteht
+            // der Collider unten – aus den verschobenen Bounds.
+            if (!float.IsNaN(clearMin) && lb.size.sqrMagnitude > 0.01f)
+            {
+                Vector3 lp = rock.transform.localPosition;
+                if (Mathf.Abs(outward.z) > 0.5f)
+                {
+                    if (lb.max.x > clearMin && lb.min.x < clearMax)
+                        lp.x += lb.center.x < (clearMin + clearMax) * 0.5f
+                            ? clearMin - lb.max.x
+                            : clearMax - lb.min.x;
+                }
+                else if (Mathf.Abs(outward.x) > 0.5f)
+                {
+                    if (lb.max.z > clearMin && lb.min.z < clearMax)
+                        lp.z += lb.center.z < (clearMin + clearMax) * 0.5f
+                            ? clearMin - lb.max.z
+                            : clearMax - lb.min.z;
+                }
+                rock.transform.localPosition = lp;
             }
             // Ring-Felsen fest (Janis, 26.12.: "Und ich kann durch
             // die Felsen laufen"): eigener Blocker an der
@@ -967,14 +1000,18 @@ public static class DungeonAssetProps
                     : side == 1 ? new Vector3(along, 0f, 57.35f)
                     : side == 2 ? new Vector3(-3.35f, 0f, along)
                     : new Vector3(57.35f, 0f, along);
-                // Durchgang zur anderen Halle frei lassen.
-                if (openEast && side == 3 && along > 20.5f && along < 39.5f)
-                    continue;
-                if (openWest && side == 2 && along > 20.5f && along < 39.5f)
-                    continue;
-                if (openNorth && side == 1 && along > 20.5f && along < 39.5f)
-                    continue;
-                if (openSouth && side == 0 && along > 20.5f && along < 39.5f)
+                // Durchgang zur anderen Halle frei lassen – groß-
+                // zügig (Janis, 26.12. 20:05: kein Zugang zur
+                // Nordwand, Felsen verdecken alles): kein Fels-
+                // Zentrum zwischen 17,5 und 42,5 (Tor 24..36 plus
+                // je 6,5 m), und die Nachbar-Felsen werden in
+                // PlaceRockAt zusätzlich aus der Schneise
+                // 21..39 gerückt. Gilt für alle vier Tore.
+                bool gateSide = (openEast && side == 3) ||
+                                (openWest && side == 2) ||
+                                (openNorth && side == 1) ||
+                                (openSouth && side == 0);
+                if (gateSide && along > 17.5f && along < 42.5f)
                     continue;
                 // Fluss-Durchlässe: Südwand x≈13,5 und 41,
                 // Nordwand x≈9 – Wasser fließt durch die Felsen.
@@ -1000,7 +1037,9 @@ public static class DungeonAssetProps
                     : side == 2 ? -3f : 57f;
                 PlaceRockAt(parent, pos, height, rng, "PackRockWall",
                     rotY, 1.2f + (float)rng.NextDouble() * 0.3f, alongX,
-                    outward, innerLimit);
+                    outward, innerLimit, solid: false,
+                    clearMin: gateSide ? 21f : float.NaN,
+                    clearMax: gateSide ? 39f : float.NaN);
             }
         }
 
@@ -1082,7 +1121,9 @@ public static class DungeonAssetProps
     // passiert still gar nichts. Die funktionierenden Truhen
     // (ChestModel, E zum Öffnen) bleiben unberührt.
     public static void PlaceRoomProps(Transform parent, ArenaRooms.Room[] rooms,
-                                      int seed, bool east = false)
+                                      int seed, bool east = false,
+                                      bool openNorth = false,
+                                      bool openSouth = false)
     {
         if (rooms == null || rooms.Length == 0) return;
         if (FirstAvailable(EmberBarrelPrefab, BarrelPrefab) == null &&
@@ -1097,15 +1138,23 @@ public static class DungeonAssetProps
 
         // Wand-Lager an der Südwand (zwischen Süd-Haus und Block):
         // Regal flach an der Wand, Kiste + Fass davor/daneben.
-        PlaceShelfAt(parent, new Vector3(31.5f, 0f, -1.7f), 0f);
-        TryPlaceCrateAt(parent, new Vector3(32.6f, 0f, -1.5f), -12f, true);
-        TryPlaceBarrelAt(parent, new Vector3(30.1f, 0f, -1.8f), 0f);
+        // Ist die Südwand offen (Nord-Hallen, Tor x 24..36),
+        // rückt die Gruppe östlich daneben – sie stand sonst
+        // mitten im Süd-Durchgang (Janis, 26.12. 20:05).
+        float southShelfX = openSouth ? 44f : 31.5f;
+        PlaceShelfAt(parent, new Vector3(southShelfX, 0f, -1.7f), 0f);
+        TryPlaceCrateAt(parent, new Vector3(southShelfX + 1.1f, 0f, -1.5f), -12f, true);
+        TryPlaceBarrelAt(parent, new Vector3(southShelfX - 1.4f, 0f, -1.8f), 0f);
 
         // Wand-Lager an der Nordwand: Regal + Kisten + Fass als
-        // eine Gruppe an der Wand, nicht einzeln im Raum.
-        PlaceShelfAt(parent, new Vector3(20f, 0f, 55.8f), 180f);
-        TryPlaceCrateAt(parent, new Vector3(18.6f, 0f, 55.7f), 10f, false);
-        TryPlaceBarrelAt(parent, new Vector3(21.4f, 0f, 55.7f), 0f);
+        // eine Gruppe an der Wand, nicht einzeln im Raum. Bei
+        // offenem Nord-Tor (x 24..36) östlich daneben statt bei
+        // x=20 direkt am Tor-Rand, wo es mit dem Nachbar-Fels
+        // den Zugang zubaute (Janis, 26.12. 20:05).
+        float northShelfX = openNorth ? 44f : 20f;
+        PlaceShelfAt(parent, new Vector3(northShelfX, 0f, 55.8f), 180f);
+        TryPlaceCrateAt(parent, new Vector3(northShelfX - 1.4f, 0f, 55.7f), 10f, false);
+        TryPlaceBarrelAt(parent, new Vector3(northShelfX + 1.4f, 0f, 55.7f), 0f);
 
         // Alchemie-Ecke an der Westwand: Kessel + Topf + Trank
         // als Gruppe an der Wand (südlich vom Durchgang).
@@ -1118,7 +1167,10 @@ public static class DungeonAssetProps
         // z=-1,35 / 55,35 frei in der Luft (Janis, 26.12.:
         // „Die Flaggen hängen auch noch doof da").
         TryPlaceBannerAt(parent, new Vector3(3f, 2.75f, -2.1f), 0f, 0.45f);
-        TryPlaceBannerAt(parent, new Vector3(33f, 2.75f, 56.1f), 180f, 0.45f);
+        // Nord-Banner bei offenem Tor nicht in die Öffnung
+        // hängen (x=33 lag mitten im Nord-Tor), sondern daneben.
+        TryPlaceBannerAt(parent,
+            new Vector3(openNorth ? 44f : 33f, 2.75f, 56.1f), 180f, 0.45f);
 
         if (!east)
         {

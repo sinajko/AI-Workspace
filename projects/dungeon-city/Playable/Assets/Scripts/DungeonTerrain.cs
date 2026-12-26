@@ -193,13 +193,13 @@ public static class DungeonTerrain
                     : side == 1 ? new Vector3(along, 0f, 57.35f)
                     : side == 2 ? new Vector3(-3.35f, 0f, along)
                     : new Vector3(57.35f, 0f, along);
-                if (openEast && side == 3 && along > 20.5f && along < 39.5f)
-                    continue;
-                if (openWest && side == 2 && along > 20.5f && along < 39.5f)
-                    continue;
-                if (openNorth && side == 1 && along > 20.5f && along < 39.5f)
-                    continue;
-                if (openSouth && side == 0 && along > 20.5f && along < 39.5f)
+                // Tor-Schneise großzügig frei (wie Pack-Ring,
+                // Janis 26.12. 20:05): kein Zentrum 17,5..42,5.
+                bool gateSide = (openEast && side == 3) ||
+                                (openWest && side == 2) ||
+                                (openNorth && side == 1) ||
+                                (openSouth && side == 0);
+                if (gateSide && along > 17.5f && along < 42.5f)
                     continue;
                 if (side == 0 && (Mathf.Abs(along - 13.5f) < 2.9f ||
                                   Mathf.Abs(along - 41f) < 2.9f)) continue;
@@ -212,11 +212,23 @@ public static class DungeonTerrain
                     pos += outward * 1.15f;
                     height = Mathf.Min(height, 3.0f);
                 }
+                float width0 = 4.4f + (float)rng.NextDouble() * 1.6f;
+                // Nachbar-Felsen aus der Schneise 21..39 rücken
+                // (Breite bekannt, kein Messen nötig).
+                if (gateSide)
+                {
+                    float halfW = width0 * 0.5f;
+                    if (along + halfW > 21f && along - halfW < 39f)
+                    {
+                        along = along < 30f ? 21f - halfW : 39f + halfW;
+                        if (side < 2) pos.x = along; else pos.z = along;
+                    }
+                }
                 var rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 rock.name = "RockWallCode";
                 DungeonCityVisuals.DestroyObject(rock.GetComponent<Collider>());
                 rock.transform.SetParent(parent, false);
-                float width = 4.4f + (float)rng.NextDouble() * 1.6f;
+                float width = width0;
                 // Fuß an die Wandlinie statt Mitte auf der Wand
                 // (Janis, 26.12.: Felsen an die Ecken/Ränder, Spawn
                 // und Bäume frei, kein Durchlaufen): Mitte um die

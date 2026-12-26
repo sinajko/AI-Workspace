@@ -2771,8 +2771,13 @@ public static class ReturnalBiome
             new Vector3(53.6f, 0f, 54.2f),  // Nordost-Ecke
             new Vector3(53.6f, 0f, 3.4f),   // Südost-Ecke
             new Vector3(3.4f, 0f, 21f),     // Westrand, Blick aufs Tor
-            new Vector3(20f, 0f, 54.4f),    // Nordrand
-            new Vector3(36f, 0f, 3.4f),     // Südrand (Ost: neben umgekipptem Haus)
+            // Nord-/Südrand NICHT am Tor (Janis, 26.12. 20:05:
+            // kein Zugang zur Nordwand): Monolithen standen bei
+            // x=20 (Nord, direkt am Tor-Rand) und x=36 (Süd,
+            // mitten im Süd-Durchgang der Nord-Hallen). Jetzt
+            // westlich daneben, Tor-Schneise 21..39 bleibt frei.
+            new Vector3(13.5f, 0f, 54.4f),  // Nordrand, neben dem Tor
+            new Vector3(13.5f, 0f, 3.4f),   // Südrand, neben dem Tor
         };
         foreach (var s in spots)
         {

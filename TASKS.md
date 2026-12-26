@@ -225,3 +225,8 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [x] Ursache geprüft: Map war in Play wirklich 120x120 (Editor.log: Compile ok, AlwaysFreshBuild, 4 Hallen, Boden-Textur 2048x2048), aber Nord-Hallen hinter Nordwand/Nebel nicht zu sehen/finden, Spawn-Halle unverändert.
 - [x] Fix: Leucht-Säulen über beiden Nord-Toren, Laternen-Spur + Wegweiser ab (27,42)/(87,42), Start-Banner „MAP DOPPELT SO GROSS!" im HUD.
 - [ ] Janis-Test: Play → START: Banner oben? Leucht-Säulen im Norden sichtbar? Laternen-Spur folgen, durchs Nord-Tor in die Nordwest-Stadt – jetzt doppelt so groß spürbar? (Scene-Ansicht zeigt altes Level, bis „Level in Szene bauen" + Strg+S.)
+
+## Nord-Tor-Zugang freigeräumt (Janis, 2026-12-26 20:05 Uhr)
+- [x] Ursache: Felsring ließ nur Zentren 20,5..39,5 aus – die bis 6 m hohen, tangential gestreckten Nachbar-Felsen (Zentren 20/41, Fußabdruck + voller Collider, auf beiden Seiten der gemeinsamen Wand) ragten in die 12-m-Toröffnung. Dazu Regal-Gruppe bei x=20 an der Nordwand, Banner bei x=33 mitten im Nord-Tor, Monolithen bei x=20 (Nord) und x=36 (Süd-Durchgang der Nord-Hallen).
+- [x] Fix an allen vier Toren: kein Fels-Zentrum 17,5..42,5, Nachbar-Felsen werden gemessen aus der Schneise 21..39 (Tor + 3 m je Seite) gerückt, Collider erst danach (Pack-Ring + Code-Fallback). Regal-Gruppen/Banner bei offenem Tor daneben statt darin, Monolithen westlich daneben, Wegweiser/Laternen am Nord-Tor aus der Fahrspur.
+- [ ] Janis-Test: Play, Leucht-Säulen folgen, durchs Nord-Tor laufen und fahren – Schneise jetzt breit frei?

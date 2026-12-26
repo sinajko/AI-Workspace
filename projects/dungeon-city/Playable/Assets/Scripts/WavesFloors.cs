@@ -791,7 +791,7 @@ public class FloorController : MonoBehaviour
         // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
         // beim Levelbau – im Player-Build fällt das weg, dann bleibt
         // der Code-Level. Fehlt das Pack, passiert still nichts.
-        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, east);
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, east, openNorth, openSouth);
         // Cyborg-Waechter auch im frischen Play-Level (vorher nur
         // im Editor-Levelbau, Play loeschte ihn weg). Nur in der
         // Haupt-Halle (Südwest, neben Safe Room/Quest).

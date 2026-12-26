@@ -193,9 +193,9 @@ public static class DungeonWorld
         DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(gateX - 5.4f, 0f, gz + 1.4f), 0f);
         DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(gateX + 5.4f, 0f, gz + 1.4f), 0f);
 #endif
-        Signpost(t, new Vector3(gateX + 2.8f, 0f, gz - 2.2f));
-        Lamp(t, new Vector3(gateX - 1.2f, 0f, gz - 5f), WarmGlow);
-        Lamp(t, new Vector3(gateX - 1.2f, 0f, gz + 5f), ColdGlow);
+        Signpost(t, new Vector3(gateX + 4.6f, 0f, gz - 2.2f)); // neben der Fahrspur (Tor-Schneise frei, Janis 26.12. 20:05)
+        Lamp(t, new Vector3(gateX - 3.4f, 0f, gz - 5f), WarmGlow);
+        Lamp(t, new Vector3(gateX - 3.4f, 0f, gz + 5f), ColdGlow);
         // Leucht-Säulen über den Torpfeilern (Janis, 26.12.
         // 20:01: „das ist nicht grösser"): Die neuen Nord-Hallen
         // liegen hinter der Nordwand, Spawn + erste Halle sehen
