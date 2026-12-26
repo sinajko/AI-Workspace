@@ -38,6 +38,10 @@ using UnityEditor;
 //   Cyborg-Wächter (Idle + Dialog-Gesten). Held hat kein Rig.
 // - ALP GrassFlowersFREE: nur Texturen/Terrain-Demo, keine
 //   Prefabs – nicht eingebaut (Wiese ist schon echt).
+// Zweite Runde (Janis, 26.12. 16:59 Uhr):
+// - Ghoul / AnkleGrabber: neuer schneller Beißer-Gegner.
+// - 3D Sci-fi Alien Cactus (URP-Prefabs): leuchtende Alien-
+//   Kakteen-Gruppen in beiden Hallen (Ost mehr als West).
 public static class DungeonAssetProps
 {
     // Pfade der Packs nach dem Import.
@@ -166,6 +170,16 @@ public static class DungeonAssetProps
 
     // Neue Packs vom 26.12.2026 (siehe Kopfkommentar).
     public const string MimicPrefab = "Assets/Mimic/Prefabs/Mimic.prefab";
+    public const string GhoulPrefab = "Assets/Ghoul/Assets/Prefabs/AnkleGrabber.prefab";
+    // Alien-Kakteen, nur die URP-Varianten (HDRP/Built-in bleiben
+    // ungenutzt liegen, nichts wird gelöscht).
+    public static readonly string[] AlienCactusPrefabs =
+    {
+        "Assets/3D_Sci-fi_Alien_cactus_01/URP/Prefabs_URP/pcactus_L2_01_URP.prefab",
+        "Assets/3D_Sci-fi_Alien_cactus_01/URP/Prefabs_URP/pcactus_L2_02_URP.prefab",
+        "Assets/3D_Sci-fi_Alien_cactus_01/URP/Prefabs_URP/pcactus_L2_03_URP.prefab",
+        "Assets/3D_Sci-fi_Alien_cactus_01/URP/Prefabs_URP/pcactus_L2_04_URP.prefab",
+    };
     public const string MutantPrefab = "Assets/MonsterMutant 7/Prefab/Base mesh MonsterMutant7 skin1.prefab";
     public const string BirdsPrefab = "Assets/Zacxophone/Birds/URP/Prefabs/05BirdsPrefab.prefab";
     public static readonly string[] VeridianHousePrefabs =
@@ -1516,6 +1530,123 @@ public static class DungeonAssetProps
                 DungeonMaterialFix.FixUnder(house);
             }
             catch { }
+        }
+    }
+
+    // Ghoul / AnkleGrabber als neuer schneller Beißer-Gegner:
+    // echtes animiertes Wesen, gemessen auf Zielhöhe skaliert,
+    // Füße auf Root-Höhe. Das Pack-Demo-Skript (AnkleGrabber-
+    // Example) hört auf Tasten (E/W/Q/Y ...) – deaktivieren,
+    // sonst tanzt der Gegner, wenn Janis läuft/Quest drückt.
+    // Animation steuert GhoulAnimDriver. False = Pack fehlt,
+    // dann Code-Figur (WavesFloors).
+    public static bool TryBuildGhoul(Transform parent, float height)
+    {
+        try
+        {
+            var prefab = LoadPrefab(GhoulPrefab);
+            if (prefab == null) return false;
+            var ghoul = PrefabUtility.InstantiatePrefab(prefab, parent) as GameObject;
+            if (ghoul == null) ghoul = Object.Instantiate(prefab, parent);
+            ghoul.name = "PackGhoul";
+            ghoul.transform.localPosition = Vector3.zero;
+            ghoul.transform.localRotation = Quaternion.identity;
+            Bounds lb = LocalBounds(parent, ghoul);
+            if (lb.size.y > 0.1f)
+            {
+                float u = height / lb.size.y;
+                ghoul.transform.localScale = Vector3.one * u;
+                Bounds lb2 = LocalBounds(parent, ghoul);
+                Vector3 lp = ghoul.transform.localPosition;
+                lp.y = -lb2.min.y;
+                lp.x = -(lb2.center.x - parent.position.x);
+                lp.z = -(lb2.center.z - parent.position.z);
+                ghoul.transform.localPosition = lp;
+            }
+            foreach (var col in ghoul.GetComponentsInChildren<Collider>())
+                DungeonCityVisuals.DestroyObject(col);
+            foreach (var c in ghoul.GetComponentsInChildren<Component>(true))
+            {
+                if (c != null && c.GetType().Name == "AnkleGrabberExample"
+                    && c is Behaviour b) b.enabled = false;
+            }
+            // Skinned Mesh darf in Top-Down/Ego nicht weg-culled
+            // werden (Bounds sind klein, Kamera schaut schräg).
+            foreach (var smr in ghoul.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                smr.updateWhenOffscreen = true;
+            DungeonMaterialFix.FixUnder(ghoul);
+            var animator = ghoul.GetComponentInChildren<Animator>();
+            if (animator != null)
+            {
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var driver = ghoul.AddComponent<GhoulAnimDriver>();
+                driver.Init(animator);
+            }
+            return true;
+        }
+        catch { return false; }
+    }
+
+    // Leuchtende Alien-Kakteen (3D Sci-fi Alien Cactus, URP):
+    // Gruppen abseits von Wegen/Flüssen, Ost-Halle (Wildnis) mehr
+    // als West (Stadt). Gemessen auf 1,1–2,3 m skaliert, Füße auf
+    // y=0, kleiner fester Collider (Pfadfinder läuft drumherum).
+    public static void PlaceAlienCacti(Transform parent, bool east, int seed)
+    {
+        var spots = east
+            ? new[]
+              {
+                  new Vector3(4f, 0f, 52f),  new Vector3(52f, 0f, 52f),
+                  new Vector3(52f, 0f, 4f),  new Vector3(4f, 0f, 4f),
+                  new Vector3(20f, 0f, 52f), new Vector3(40f, 0f, 4f),
+                  new Vector3(20f, 0f, 4f),  new Vector3(40f, 0f, 52f),
+              }
+            : new[]
+              {
+                  new Vector3(52f, 0f, 52f), new Vector3(52f, 0f, 6f),
+                  new Vector3(4f, 0f, 52f),  new Vector3(16f, 0f, 52f),
+                  new Vector3(44f, 0f, 6f),
+              };
+        var rng = new System.Random(seed + (east ? 777 : 333));
+        foreach (var spot in spots)
+        {
+            int count = 2 + rng.Next(2); // 2-3 pro Gruppe
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 pos = spot + new Vector3(
+                    (float)(rng.NextDouble() * 2.4 - 1.2), 0f,
+                    (float)(rng.NextDouble() * 2.4 - 1.2));
+                if (DungeonPaths.IsOnPath(pos, 1.2f)) continue;
+                if (ReturnalBiome.IsInRiver(pos, 1.2f)) continue;
+                try
+                {
+                    string path = AlienCactusPrefabs[rng.Next(AlienCactusPrefabs.Length)];
+                    var cactus = InstantiateProp(parent, path, pos,
+                        (float)rng.NextDouble() * 360f, 1f);
+                    if (cactus == null) return; // Pack fehlt -> gar nichts
+                    cactus.name = "PackAlienKaktus";
+                    Bounds lb = LocalBounds(parent, cactus);
+                    if (lb.size.y > 0.05f)
+                    {
+                        float targetH = 1.1f + (float)rng.NextDouble() * 1.2f;
+                        float u = targetH / lb.size.y;
+                        cactus.transform.localScale = Vector3.one * u;
+                        Bounds lb2 = LocalBounds(parent, cactus);
+                        Vector3 lp = cactus.transform.localPosition;
+                        lp.y = -lb2.min.y;
+                        cactus.transform.localPosition = lp;
+                        // Fester Collider am Stamm (lokale Maße,
+                        // Skalierung wirkt mit -> durch u teilen).
+                        var cap = cactus.AddComponent<CapsuleCollider>();
+                        cap.center = new Vector3(0f, lb2.size.y * 0.4f / u, 0f);
+                        cap.height = lb2.size.y * 0.8f / u;
+                        cap.radius = Mathf.Min(0.30f, lb2.size.x * 0.22f) / u;
+                    }
+                    DungeonMaterialFix.FixUnder(cactus);
+                }
+                catch { }
+            }
         }
     }
 

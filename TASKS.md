@@ -176,3 +176,9 @@ Janis: „Guck mal ich habe ein paar Assets reingeladen guck mal, ob du damit wa
 
 - [ ] Play, START: (1) Fallen-Truhen (2 pro Halle, abseits der Wege) – nah rangehen, Truhe wackelt, Mimic-Wesen bricht raus, jagt dich, beißt, Loot (Item + Gold) nach Kill? (2) Schwere Gegner sind jetzt echte MonsterMutant-Monster mit Lauf-/Angriffs-/Treffer-Animation statt Code-Ghul? (3) Vogelschwärme kreisen über beiden Hallen? (4) Echte Veridian-Häuser an der West-Stadt-Kante (fest, nicht auf Wegen)? (5) Cyborg-Wächter im Safe Room mit RPG-Idle + Dialog-Gesten (DoubleL)? (6) Nichts pink, keine roten Console-Fehler, FPS ok?
 - [ ] ALP GrassFlowersFREE ist nur Texturen/Terrain-Demo ohne Prefabs – nicht eingebaut, Wiese bleibt wie sie ist. DoubleL-Clips gehen nicht auf den Helden (Code-Figur ohne Skelett, Key-Art-Look bliebe sonst nicht) – sie laufen auf dem Cyborg.
+
+## Nächster Schritt – Ghoul + Alien-Kakteen prüfen (26.12.2026, 16:59 Uhr)
+
+Janis: „Ich habe noch mehr importiert." Gefunden: Ghoul (AnkleGrabber) + 3D Sci-fi Alien Cactus. Eingebaut, Details in STATUS.md.
+
+- [ ] Play, START: (1) Kleiner schneller Ghoul-Beißer taucht in den Wellen auf, rennt/beißt/animiert richtig, Füße auf Boden, nicht pink? (2) Leuchtende Alien-Kakteen-Gruppen an den Rändern (Ost mehr als West), nicht auf Wegen, fest (nicht durchlaufen)? (3) Keine roten Console-Fehler, FPS ok?

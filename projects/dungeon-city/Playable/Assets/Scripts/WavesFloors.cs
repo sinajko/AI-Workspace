@@ -230,7 +230,7 @@ public class WaveManager : MonoBehaviour
             float roll = Random.value;
             float height;
             float radius;
-            if (roll < 0.35f)
+            if (roll < 0.30f)
             {
                 // Fast chameleon: small, quick, less health. Haut: grüne
                 // Schuppen statt flachem Dunkelgrün.
@@ -240,7 +240,7 @@ public class WaveManager : MonoBehaviour
                     new Color(0.10f, 0.25f, 0.15f), new Color(0.2f, 1f, 0.6f),
                     2, false, true, false, default(Color), EnemySkinTextures.GetChameleon());
             }
-            else if (roll < 0.65f)
+            else if (roll < 0.55f)
             {
                 // Heavy ghoul: big, slow, lots of health. Seit
                 // 26.12. echtes animiertes Monster (MonsterMutant
@@ -259,6 +259,26 @@ public class WaveManager : MonoBehaviour
                         new Color(0.25f, 0.08f, 0.12f), new Color(1f, 0.2f, 0.6f),
                         2, false, true, false, default(Color), EnemySkinTextures.GetGhoul());
                     ghoul.transform.SetParent(enemy.transform, false);
+                }
+            }
+            else if (roll < 0.75f)
+            {
+                // Ghoul / AnkleGrabber (Janis-Asset 26.12. 16:59):
+                // kleines, schnelles Beißer-Wesen, wenig Leben.
+                // Ohne Pack kleine dunkle Code-Figur.
+                height = 1.05f; radius = 0.35f;
+                typeSpeed = 3.9f; typeHP = 0.55f;
+                enemy = new GameObject("Enemy_AnkleGhoul");
+                bool ghoulPack = false;
+#if UNITY_EDITOR
+                ghoulPack = DungeonAssetProps.TryBuildGhoul(enemy.transform, height);
+#endif
+                if (!ghoulPack)
+                {
+                    var small = HumanoidBuilder.Build("GhoulVisual", height,
+                        new Color(0.30f, 0.10f, 0.10f), new Color(1f, 0.3f, 0.2f),
+                        2, false, true, false, default(Color), EnemySkinTextures.GetGhoul());
+                    small.transform.SetParent(enemy.transform, false);
                 }
             }
             else
@@ -677,6 +697,8 @@ public class FloorController : MonoBehaviour
         DungeonAssetProps.PlaceMimicTraps(parent, openWest);
         DungeonAssetProps.PlaceBirdFlocks(parent, openWest);
         DungeonAssetProps.PlaceVeridianHouses(parent, openWest);
+        // Zweite Asset-Runde (16:59): Alien-Kakteen-Gruppen.
+        DungeonAssetProps.PlaceAlienCacti(parent, openWest, seed);
 #else
         // Player-Build ohne Packs: Fallen-Truhen als Code-Variante.
         MimicTrap.PlaceAll(parent, openWest);

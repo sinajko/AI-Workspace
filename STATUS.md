@@ -327,3 +327,13 @@ Eingebaut:
 - **ALP GrassFlowersFREE nicht eingebaut**: nur Texturen + Terrain-Demo-Szene, keine Prefabs/Meshes. Wiese ist bereits echt (Idyllic + Boden-Textur).
 
 Geänderte Dateien: DungeonNewAssets.cs (neu), DungeonAssetProps.cs, WavesFloors.cs, LevelBuilderEditor.cs, TASKS.md, STATUS.md. Nichts gelöscht, Janis_Level unberührt, Balance unverändert (Ghul-Werte gleich, Mimic fair gedeckelt). Statisch geprüft (Klammern/Referenzen/State-Namen im Mutant-Controller verifiziert) – Play-Test durch Janis steht aus, auch der zum vorherigen Batch (Auto/Quest/Loot/Blut/Schlag/Felsen, Commit 5268518).
+
+## Dungeon City – Noch mehr Assets eingebaut (26.12.2026, 16:59 Uhr)
+
+Janis: „So, guck nochmal nach. Ich habe noch mehr importiert." Assets-Ordner gesichtet (nur gelesen): neu seit 16:54 Uhr sind **Ghoul (AnkleGrabber)** und **3D Sci-fi Alien Cactus 01**. Editor.log geprüft: keine Compile-Fehler durch die neuen Packs (die CS-Fehler im Log waren transient vom vorherigen Datei-Kopieren, vor dem Import).
+
+Eingebaut:
+- **Ghoul / AnkleGrabber als neuer Gegner-Typ** (`DungeonAssetProps.TryBuildGhoul` + `GhoulAnimDriver` in DungeonNewAssets): kleines, schnelles Beißer-Wesen (1,05 m, Tempo 3,9, HP-Faktor 0,55), 20 % der Nahkampf-Spawns (Verteilung jetzt Chamäleon 30 / Mutant 25 / Ghoul 20 / Brute 25). Animation gezielt: IdleOne/IdleAlert/Run/AnkleBite/CrochBite/Hit per Bool + CrossFade, Lauf-Tempo an echte Bewegung gekoppelt. Pack-Demo-Skript (hört auf Tasten E/W/Q/Y ...) wird deaktiviert, Skinned Mesh `updateWhenOffscreen`, Material-Fix beim Spawn (kein Pink), Füße auf Boden. Ohne Pack: kleine dunkle Code-Figur.
+- **Alien-Kakteen** (`PlaceAlienCacti`, nur URP-Prefabs pcactus_L2_01–04): leuchtende Gruppen (2–3 Stück, 1,1–2,3 m) an den Hallen-Rändern, Ost (Wildnis) 8 Gruppen, West (Stadt) 5 Gruppen, Wege/Flüsse per IsOnPath/IsInRiver geprüft frei, Füße y=0, kleiner fester Stamm-Collider. HDRP-/Built-in-Varianten und Demo-Szenen bleiben ungenutzt liegen (nichts gelöscht).
+
+Geänderte Dateien: DungeonNewAssets.cs, DungeonAssetProps.cs, WavesFloors.cs, LevelBuilderEditor.cs, TASKS.md, STATUS.md. Nichts gelöscht, Janis_Level unberührt. Statisch geprüft (Klammern/Referenzen/State-Namen im Ghoul-Controller + Demo-Skript verifiziert) – Play-Test durch Janis steht aus, auch die zu den vorherigen Batches (5268518, 616722a).

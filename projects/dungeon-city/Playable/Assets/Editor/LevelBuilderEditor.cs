@@ -222,6 +222,7 @@ public static class LevelBuilderEditor
         DungeonAssetProps.PlaceMimicTraps(parent, openWest);
         DungeonAssetProps.PlaceBirdFlocks(parent, openWest);
         DungeonAssetProps.PlaceVeridianHouses(parent, openWest);
+        DungeonAssetProps.PlaceAlienCacti(parent, openWest, seed);
 
         if (withSafeRoomAndCyborg)
         {

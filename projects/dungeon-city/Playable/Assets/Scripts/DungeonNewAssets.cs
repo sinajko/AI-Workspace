@@ -19,6 +19,14 @@ using UnityEngine.Playables;
 //   auf den Helden zu legen hieße, sein Key-Art-Aussehen durch
 //   eine graue Mannequin-Figur zu ersetzen. Deshalb Cyborg.
 //
+// Zweite Runde (Janis, 26.12. 16:59 Uhr: „Ich habe noch mehr
+// importiert."):
+// - Ghoul / AnkleGrabber: kleines animiertes Beißer-Wesen, neuer
+//   schneller Gegner-Typ (GhoulAnimDriver unten). Das Pack-
+//   Demo-Skript hört auf Tasten (E/W/Q ...) und wird deaktiviert.
+// - 3D Sci-fi Alien Cactus (URP): leuchtende Alien-Kakteen als
+//   Deko-Gruppen in beiden Hallen (DungeonAssetProps).
+//
 // Wichtig: Diese Datei referenziert KEINE Typen aus den Packs
 // (MimicSpace usw.), damit der Code auch ohne die Packs und im
 // Player-Build kompiliert. Pack-Komponenten werden über den
@@ -389,6 +397,81 @@ public class MutantAnimDriver : MonoBehaviour
                 current = want;
             }
         }
+    }
+}
+
+// ----------------------------------------------------------------
+// Ghoul-AnkleGrabber-Animation: Der Pack-Controller hat Bool-
+// Parameter pro State (IdleOne/IdleAlert/Run/AnkleBite/Hit ...),
+// das Demo-Skript schaltet sie per Tastendruck. Dieser Treiber
+// setzt stattdessen genau den Bool, der zur Lage passt (Idle /
+// Rennen / Beißen / Treffer), und crossfaded direkt in den State.
+// ----------------------------------------------------------------
+public class GhoulAnimDriver : MonoBehaviour
+{
+    Animator animator;
+    Health health;
+    Vector3 lastPos;
+    string current = "";
+    float nextBiteAt;
+    int lastHP = -1;
+    float hitUntil;
+
+    static readonly string[] AllStates =
+        { "IdleOne", "IdleAlert", "Sleeps", "AngryReaction", "Hit",
+          "AnkleBite", "CrochBite", "Dies", "HushLittleBaby", "Run" };
+
+    public void Init(Animator anim)
+    {
+        animator = anim;
+        health = GetComponentInParent<Health>();
+        lastPos = transform.position;
+        if (health != null) lastHP = health.currentHP;
+    }
+
+    void Update()
+    {
+        if (animator == null || !Application.isPlaying) return;
+        Vector3 delta = transform.position - lastPos;
+        delta.y = 0f;
+        float speed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        lastPos = transform.position;
+
+        if (health == null) health = GetComponentInParent<Health>();
+        if (health != null)
+        {
+            if (lastHP > 0 && health.currentHP < lastHP)
+                hitUntil = Time.time + 0.4f;
+            lastHP = health.currentHP;
+        }
+
+        var p = GameObject.FindGameObjectWithTag("Player");
+        float dist = p != null
+            ? Vector3.Distance(transform.position, p.transform.position)
+            : 99f;
+
+        string want;
+        if (Time.time < hitUntil) want = "Hit";
+        else if (dist < 1.6f && Time.time >= nextBiteAt)
+        {
+            want = Random.value < 0.5f ? "AnkleBite" : "CrochBite";
+            nextBiteAt = Time.time + Random.Range(0.9f, 1.5f);
+        }
+        else if (speed > 0.25f) want = "Run";
+        else if (dist < 9f) want = "IdleAlert";
+        else want = "IdleOne";
+
+        // Lauf-Tempo an echte Bewegung koppeln (kein Bein-Rutschen).
+        animator.speed = want == "Run" ? Mathf.Clamp(speed / 3.4f, 0.6f, 1.5f) : 1f;
+
+        if (want == current && animator.GetCurrentAnimatorStateInfo(0).IsName(want))
+            return;
+        // Genau einen Bool setzen, damit die Controller-Übergänge
+        // nicht gegen den CrossFade arbeiten.
+        foreach (string s in AllStates)
+            animator.SetBool(s, s == want);
+        animator.CrossFadeInFixedTime(want, 0.12f);
+        current = want;
     }
 }
 
