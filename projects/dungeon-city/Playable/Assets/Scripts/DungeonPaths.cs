@@ -211,8 +211,15 @@ public static class DungeonPaths
         strip.transform.position = mid;
         strip.transform.rotation = rot;
         strip.transform.localScale = new Vector3(width / 10f, 1f, len / 10f);
-        var stripMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone",
-            new Vector2(width / PathWidth, Mathf.Max(1f, len / 2f)));
+        // Pflaster-Variante je Segment (Yughues 01..13), sonst
+        // floor_stone wie bisher (Player-Build ohne Editor).
+        int segSeed = (int)(a.x * 31f + a.z * 7f + b.x * 3f + b.z);
+        var stripMat = DungeonAssetProps.CobbleMaterial(segSeed,
+            new Vector2(width / PathWidth, Mathf.Max(1f, len / 2f)),
+            new Color(0.80f, 0.78f, 0.75f));
+        if (stripMat == null)
+            stripMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone",
+                new Vector2(width / PathWidth, Mathf.Max(1f, len / 2f)));
         if (stripMat != null)
         {
             if (stripMat.HasProperty("_BaseColor")) stripMat.SetColor("_BaseColor", new Color(0.75f, 0.75f, 0.75f));
@@ -220,7 +227,10 @@ public static class DungeonPaths
             strip.GetComponent<Renderer>().material = stripMat;
         }
 
-        BuildCodeCurbs(parent, mid, rot, perp, len, width, curbMat);
+        Material curbCobble = DungeonAssetProps.CobbleMaterial(segSeed + 4,
+            new Vector2(1f, Mathf.Max(1f, len / 2f)), new Color(0.62f, 0.60f, 0.58f));
+        BuildCodeCurbs(parent, mid, rot, perp, len, width,
+            curbCobble != null ? curbCobble : curbMat);
         BuildPathPolish(parent, a, b, mid, rot, dir, perp, len, width);
 
         Segments.Add(new Segment(a, b, width));

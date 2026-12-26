@@ -349,8 +349,21 @@ public static class ArenaRooms
         wall.transform.localScale = new Vector3(size.x, h, size.z);
         bool alongX = size.x > size.z;
         float length = alongX ? size.x : size.z;
-        var mat = DungeonCityVisuals.CreateTexturedMaterial("ground_dark",
+        // Mauern abwechselnd mit Janis' Texturen (21:25): meist
+        // ground_dark-Fels, dazwischen wall_facade als alte
+        // Stadtmauer und neon_veins als Alien-Adern-Akzent.
+        int wallPick = Mathf.Abs((int)(center.x * 5f + center.z * 3f)) % 5;
+        string wallTex = wallPick == 3 ? "wall_facade"
+            : wallPick == 4 ? "neon_veins" : "ground_dark";
+        var mat = DungeonCityVisuals.CreateTexturedMaterial(wallTex,
             alongX ? new Vector2(Mathf.Max(1f, length / 3f), 1f) : new Vector2(1f, Mathf.Max(1f, length / 3f)));
+        if (mat != null && wallTex != "ground_dark")
+        {
+            Color tint = wallTex == "neon_veins"
+                ? new Color(0.55f, 0.75f, 0.85f) : new Color(0.50f, 0.48f, 0.50f);
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", tint);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", tint);
+        }
         if (mat != null) wall.GetComponent<Renderer>().material = mat;
 
         // Rocky top ridge: irregular boulders along the long axis.

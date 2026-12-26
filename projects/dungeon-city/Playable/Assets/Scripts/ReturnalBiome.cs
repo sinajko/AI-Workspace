@@ -3747,7 +3747,30 @@ public static class ReturnalBiome
                 false, new Vector2(1f, 0.6f));
             if (ruined)
                 slab.transform.localRotation = Quaternion.Euler(0f, (i - 1) * 14f, 0f);
+            Material cobble = DungeonAssetProps.CobbleMaterial(i * 5 + 2,
+                new Vector2(1f, 0.6f), new Color(0.85f, 0.82f, 0.78f));
+            if (cobble != null) slab.GetComponent<Renderer>().material = cobble;
         }
+        // Janis' Fassaden-Texturen als Laden-/Alt-Schild ueber
+        // der Tuer (21:25 vervielfaeltigt statt ungenutzt):
+        // intakt building_facade als Shop-Schild, Ruine
+        // wall_facade als verwitterter Rest, dunkel getoent.
+        var signPanel = Part(t, PrimitiveType.Cube, "HouseFacadeSign",
+            new Vector3(0f, 2.72f, frontSign * (d * 0.5f + 0.10f)),
+            new Vector3(2.1f, 0.62f, 0.08f),
+            new Color(0.5f, 0.5f, 0.5f), false);
+        Material facadeMat = DungeonCityVisuals.CreateTexturedMaterial(
+            ruined ? "wall_facade" : "building_facade", new Vector2(1f, 1f));
+        if (facadeMat != null)
+        {
+            Color ft = ruined ? new Color(0.38f, 0.36f, 0.38f)
+                              : new Color(0.72f, 0.68f, 0.64f);
+            if (facadeMat.HasProperty("_BaseColor")) facadeMat.SetColor("_BaseColor", ft);
+            if (facadeMat.HasProperty("_Color")) facadeMat.SetColor("_Color", ft);
+            signPanel.GetComponent<Renderer>().material = facadeMat;
+        }
+        if (ruined)
+            signPanel.transform.localRotation = Quaternion.Euler(0f, 0f, -7f);
         // Moos-Sockel an der Front (Returnal-Bewuchs).
         Part(t, PrimitiveType.Cube, "HouseMossBase",
             new Vector3(0f, 0.16f, frontSign * (d * 0.5f + 0.05f)),

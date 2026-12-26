@@ -420,3 +420,18 @@ Janis: „bau die wege geiler .. und denk an die häuser alle.."
 - **Wege (DungeonPaths.BuildPathPolish, ArenaRooms setzt EastHallPaths):** Jedes Segment (Pack-Platten wie Plane-Fallback, Hauptstraße, Nebenwege, Verbinder, Tor-Plätze) bekommt Trailer-Details: leuchtende Runen-Linien knapp innerhalb der Bordsteine (Cyan West-Stadt, Magenta Ost-Crimson) mit Runen-Strichen, dunkle Querfugen alle ~3,1 m für Platten-Gefühl, glänzende Pfützen (deterministisch, versetzt zur Mitte) und Kanaldeckel mit Ring nur auf der Hauptstraße. Alles flach ohne Collider – befahrbar, Pfadfinder merkt nichts, keine Deko im Weg, Materialien gecacht, keine neuen Lichter.
 - **Alle Häuser (ReturnalBiome.HousePolish + DungeonAssetProps.PackHousePolish):** Gemeinsamer Finish-Pass für Türme, Block-/Süd-Häuser und große Häuser in allen 4 Hallen: Neon-Traufkante an der Front (dezent flackernd), zwei warme Türlaternen, Steinplatten vom Gartentor zur Tür, Moos-Sockel, Hängekörbe mit Blumen an den Front-Ecken. Ruinen: Neon dunkel, Laternen aus, Platten verrutscht. Veridian-Häuser und Holzhütte bekommen denselben Pass (Laternen, Platten, Körbe). Eine Haus-Textur bleibt, Fronten zur Straße, keine neuen Collider/Lichter.
 - Balance unverändert, Janis_Level unberührt, nichts pink. Nur statische Checks (Klammern/Referenzen), kein Unity-Lauf.
+
+## Dungeon City – Texturen vervielfältigt (26.12.2026, 21:25 Uhr)
+
+Janis: „du hast einzelne textuzrenb nur einla verwendet. vervielfälltige sie und bau sie ein wo sie passen"
+
+Gesichtet auf dem PC: Resources/DungeonCity (floor_stone, floor_blood, ground_dark, wall_metal, neon_veins, wall_facade, building_facade, building_facade2 – die drei Fassaden waren ungenutzt) plus YughuesFreeCobbleMaterials mit 13 Kopfsteinpflaster-Materialien M_YFCM_01..13 (Diffuse+Normal+Spec, komplett ungenutzt).
+
+Jetzt verwendet:
+- **Yughues-Pflaster 01–13** (DungeonAssetProps.CobbleMaterial, je Seed andere Variante, Klon mit Tiling/Tint, Originale unverändert): Weg-Streifen und Bordsteine im Fallback (je Segment andere Variante), Tor-/Nordtor-/Marktplatz-Scheiben, Steinplatten vor allen Häusern (Code- und Pack-Häuser). Nur Editor; Player-Build fällt auf floor_stone zurück.
+- **building_facade / wall_facade:** als Laden-Schild über jeder Haustür (intakt) bzw. verwitterter Rest an Ruinen, dunkel getönt; wall_facade zusätzlich an Außenmauern (alte Stadtmauer) und Ruinen-Mauern.
+- **building_facade2 + wall_metal:** Ruinen-Mauern im Wechsel mit ground_dark.
+- **neon_veins:** Außenmauer-Abschnitte als Alien-Adern (zusätzlich zum Portal).
+- **floor_blood:** Friedhofsboden dunkel getönt (zusätzlich zu Safe/Treasure Room).
+- **ground_dark / floor_stone:** bleiben Basis an Mauern/Wegen/Plätzen, jetzt im Wechsel statt überall gleich.
+- Eine Haus-Textur (Atlas) bleibt, Balance/Janis_Level unberührt, nichts pink, keine neuen Dateien. Nur statische Checks, kein Unity-Lauf.

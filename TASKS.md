@@ -263,3 +263,9 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 Janis: „bau die wege geiler .. und denk an die häuser alle.." Details in STATUS.md „Dungeon City – Wege geiler + alle Häuser (26.12.2026)".
 
 - [ ] Play → START (kein Level-Neubau nötig): (1) Hauptstraße abfahren – leuchtende Runen-Linien am Rand (Cyan West, Magenta Ost), Fugen, Pfützen mit Glanz, Kanaldeckel? (2) Nebenwege/Verbinder/Tor-Plätze gleicher Look, alles befahrbar, nichts steht im Weg? (3) Häuser in allen 4 Hallen: Neon-Traufkante, Türlaternen, Steinplatten zur Tür, Moos-Sockel, Hängekörbe – auch Veridian + Holzhütte, Ruinen dunkel/kaputt aber lesbar? (4) Nichts pink, keine schwebenden Teile, FPS/Konsole ok?
+
+## Nächster Schritt – Texturen vervielfältigt im Play Mode prüfen (26.12.2026, 21:25 Uhr)
+
+Janis: „du hast einzelne textuzrenb nur einla verwendet. vervielfälltige sie und bau sie ein wo sie passen" Details in STATUS.md „Dungeon City – Texturen vervielfältigt (26.12.2026)".
+
+- [ ] Play → START: (1) Wege/Plätze mit wechselndem Kopfsteinpflaster (Yughues-Varianten) statt überall gleich? (2) Häuser mit Fassaden-Schild über der Tür, Ruinen mit verwittertem Rest? (3) Außenmauern abwechselnd Fels/alte Stadtmauer/Neon-Adern, Ruinen-Mauern mit Fassaden-Texturen, Friedhof dunkler Blut-Boden? (4) Nichts pink, FPS ok?

@@ -419,6 +419,40 @@ public static class DungeonAssetProps
     // liegen – egal, wie gross das Pack-Modell wirklich ist.
     // Gibt false zurück, wenn kein Pack da ist oder etwas schiefgeht –
     // dann baut DungeonPaths den Plane-Streifen (Fallback).
+
+    // Texturen vervielfaeltigen (Janis, 26.12. 21:25: "du hast
+    // einzelne texturen nur einmal verwendet. vervielfaeltige sie
+    // und bau sie ein wo sie passen"): Die 13 Yughues-Kopfstein-
+    // pflaster-Materialien (M_YFCM_01..13, Diffuse+Normal+Spec)
+    // lagen ungenutzt im Projekt. CobbleMaterial liefert je Seed
+    // eine andere Variante als Klon mit Tiling/Tint – Wege,
+    // Plaetze, Hausplatten und Sockel sehen dadurch abwechs-
+    // lungsreich aus statt ueberall gleich. Nur Editor (Asset-
+    // Database), im Player-Build null -> Aufrufer faellt auf die
+    // bisherige Textur zurueck. Original-Assets unveraendert.
+    public static Material CobbleMaterial(int seed, Vector2 tiling, Color tint)
+    {
+#if UNITY_EDITOR
+        try
+        {
+            int idx = 1 + Mathf.Abs(seed) % 13;
+            string path = "Assets/YughuesFreeCobbleMaterials/Materials/M_YFCM_"
+                + idx.ToString("00") + ".mat";
+            var src = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (src == null) return null;
+            var clone = new Material(src);
+            clone.name = src.name + " (DungeonCity)";
+            clone.mainTextureScale = tiling;
+            if (clone.HasProperty("_BaseColor")) clone.SetColor("_BaseColor", tint);
+            if (clone.HasProperty("_Color")) clone.SetColor("_Color", tint);
+            return clone;
+        }
+        catch { return null; }
+#else
+        return null;
+#endif
+    }
+
     public static bool TryBuildPath(Transform parent, Vector3 a, Vector3 b, Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp, float len, float width, Material curbMat)
     {
         try
@@ -1747,7 +1781,9 @@ public static class DungeonAssetProps
                     + front * (0.85f + i * 0.78f) + new Vector3(0f, 0.045f, 0f);
                 slab.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
                 slab.transform.localScale = new Vector3(1.15f, 0.09f, 0.62f);
-                if (stone != null) slab.GetComponent<Renderer>().material = stone;
+                Material cobble = CobbleMaterial(i * 3 + 5, new Vector2(1f, 0.6f),
+                    new Color(0.85f, 0.82f, 0.78f));
+                slab.GetComponent<Renderer>().material = cobble != null ? cobble : stone;
             }
         }
         catch { }

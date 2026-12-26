@@ -103,7 +103,10 @@ public static class DungeonWorld
         var disc = Part(t, PrimitiveType.Cylinder, "WorldGatePlaza",
             new Vector3(57f, 0.025f, 30f), new Vector3(8.4f, 0.05f, 8.4f),
             new Color(0.30f, 0.27f, 0.24f), false);
-        var discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
+        var discMat = DungeonAssetProps.CobbleMaterial(3, new Vector2(3f, 3f),
+            new Color(0.88f, 0.82f, 0.72f));
+        if (discMat == null)
+            discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
         if (discMat != null)
         {
             if (discMat.HasProperty("_BaseColor")) discMat.SetColor("_BaseColor", new Color(0.85f, 0.78f, 0.68f));
@@ -165,7 +168,10 @@ public static class DungeonWorld
         var disc = Part(t, PrimitiveType.Cylinder, "WorldNorthGatePlaza",
             new Vector3(gateX, 0.025f, gz), new Vector3(8.4f, 0.05f, 8.4f),
             new Color(0.30f, 0.27f, 0.24f), false);
-        var discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
+        var discMat = DungeonAssetProps.CobbleMaterial(7, new Vector2(3f, 3f),
+            new Color(0.88f, 0.82f, 0.72f));
+        if (discMat == null)
+            discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
         if (discMat != null)
         {
             if (discMat.HasProperty("_BaseColor")) discMat.SetColor("_BaseColor", new Color(0.85f, 0.78f, 0.68f));
@@ -537,7 +543,10 @@ public static class DungeonWorld
         var disc = Part(parent, PrimitiveType.Cylinder, "WorldMarketPlaza",
             new Vector3(27f, 0.035f, 25f), new Vector3(6.4f, 0.07f, 6.4f),
             new Color(0.32f, 0.28f, 0.24f), false);
-        var discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
+        var discMat = DungeonAssetProps.CobbleMaterial(11, new Vector2(3f, 3f),
+            new Color(0.88f, 0.82f, 0.72f));
+        if (discMat == null)
+            discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
         if (discMat != null)
         {
             if (discMat.HasProperty("_BaseColor")) discMat.SetColor("_BaseColor", new Color(0.9f, 0.82f, 0.7f));
@@ -756,9 +765,19 @@ public static class DungeonWorld
     static void Graveyard(Transform parent, System.Random rng)
     {
         Vector3 c = new Vector3(45.5f, 0f, 6.5f);
-        Part(parent, PrimitiveType.Cylinder, "WorldGraveyardGround",
+        var graveGround = Part(parent, PrimitiveType.Cylinder, "WorldGraveyardGround",
             c + new Vector3(0f, 0.03f, 0f), new Vector3(6.4f, 0.06f, 6.4f),
             new Color(0.07f, 0.08f, 0.07f), false);
+        // floor_blood vervielfaeltigt (21:25): dunkler Friedhofs-
+        // boden statt flacher Farbe.
+        Material bloodMat = DungeonCityVisuals.CreateTexturedMaterial(
+            "floor_blood", new Vector2(2f, 2f));
+        if (bloodMat != null)
+        {
+            if (bloodMat.HasProperty("_BaseColor")) bloodMat.SetColor("_BaseColor", new Color(0.45f, 0.42f, 0.45f));
+            if (bloodMat.HasProperty("_Color")) bloodMat.SetColor("_Color", new Color(0.45f, 0.42f, 0.45f));
+            graveGround.GetComponent<Renderer>().material = bloodMat;
+        }
         Vector3[] stones =
         {
             new Vector3(44f, 0f, 5.2f), new Vector3(45.2f, 0f, 4.9f),
@@ -882,8 +901,18 @@ public static class DungeonWorld
             pos + new Vector3(0f, height * 0.5f, 0f), new Vector3(len, height, 0.45f),
             StoneGrey, true);
         wall.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
-        var mat = DungeonCityVisuals.CreateTexturedMaterial("ground_dark",
+        // Ruinen-Mauern abwechselnd mit Janis' Texturen statt
+        // immer ground_dark: wall_facade / building_facade2 als
+        // verwitterte alte Fassade, dunkel getoent.
+        string[] ruinTex = { "ground_dark", "wall_facade", "building_facade2", "wall_metal" };
+        string texName = ruinTex[Mathf.Abs((int)(pos.x * 3f + pos.z)) % ruinTex.Length];
+        var mat = DungeonCityVisuals.CreateTexturedMaterial(texName,
             new Vector2(Mathf.Max(1f, len / 2f), 1f));
+        if (mat != null && texName != "ground_dark")
+        {
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", new Color(0.42f, 0.40f, 0.42f));
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", new Color(0.42f, 0.40f, 0.42f));
+        }
         if (mat != null) wall.GetComponent<Renderer>().material = mat;
     }
 
