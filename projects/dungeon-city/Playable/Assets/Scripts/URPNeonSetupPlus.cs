@@ -108,6 +108,7 @@ public class URPNeonSetupPlus : MonoBehaviour
             AddToProfile(profileType, prof, bloomType, bloom);
             SetFloat(bloom, "intensity", intensity);
             SetFloat(bloom, "threshold", threshold);
+            SetFloat(bloom, "scatter", 0.72f);
         }
         if (colorAdjType != null && enableColor)
         {
@@ -116,6 +117,9 @@ public class URPNeonSetupPlus : MonoBehaviour
             SetFloat(ca, "postExposure", postExposure);
             SetFloat(ca, "contrast", contrast);
             SetColor(ca, "colorFilter", colorFilter);
+            // Sättigung rauf (Polish 26.12.): Neon-Farben knallen
+            // wie im Trailer, ohne dass Schatten absaufen.
+            SetFloat(ca, "saturation", 14f);
         }
         // Tonemapping Neutral (Licht-Pass 26.12.): Lichter und Neon
         // brennen nicht mehr hart auf Weiss aus, Farben bleiben
@@ -128,7 +132,40 @@ public class URPNeonSetupPlus : MonoBehaviour
             SetEnum(tm, "mode", "Neutral");
         }
 
+        // Vignette + dezente chromatische Aberration + Filmkorn
+        // (Polish 26.12.): Kino-Rand wie Returnal/Trailer, Werte
+        // klein, damit nichts matschig wird. Fehlt ein Typ in
+        // der URP-Version, wird er einfach übersprungen.
+        AddEffect(profileType, prof, "Vignette", new System.Collections.Generic.Dictionary<string, float>
+        {
+            { "intensity", 0.34f }, { "smoothness", 0.55f }
+        });
+        AddEffect(profileType, prof, "ChromaticAberration", new System.Collections.Generic.Dictionary<string, float>
+        {
+            { "intensity", 0.16f }
+        });
+        AddEffect(profileType, prof, "FilmGrain", new System.Collections.Generic.Dictionary<string, float>
+        {
+            { "intensity", 0.22f }, { "response", 0.65f }
+        });
+
         go.transform.SetParent(transform);
+    }
+
+    void AddEffect(System.Type profileType, object profile, string typeName,
+        System.Collections.Generic.Dictionary<string, float> values)
+    {
+        try
+        {
+            var type = System.Type.GetType(
+                "UnityEngine.Rendering.Universal." + typeName +
+                ", Unity.RenderPipelines.Universal.Runtime");
+            if (type == null) return;
+            var comp = ScriptableObject.CreateInstance(type);
+            AddToProfile(profileType, profile, type, comp);
+            foreach (var kv in values) SetFloat(comp, kv.Key, kv.Value);
+        }
+        catch { }
     }
 
     // VolumeProfile.Add<T> ist generisch: GetMethod("Add", new[]{ T })

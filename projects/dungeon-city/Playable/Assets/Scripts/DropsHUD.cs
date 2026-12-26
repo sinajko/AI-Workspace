@@ -109,6 +109,21 @@ public class EnemyDropEmitter : MonoBehaviour
         visual.transform.SetParent(pickup.transform, false);
         BuildLootVisual(visual, kind, item, color, gold);
         BuildGlowRing(pickup.transform, color, kind == PickupKind.Item ? 0.72f : 0.55f);
+        // Lichtsäule über wichtigem Loot (Polish 26.12.): von
+        // weitem sichtbar, Farbe = Seltenheit/Art.
+        if (kind == PickupKind.Item || kind == PickupKind.Heal)
+        {
+            var pillar = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            pillar.name = "LootPillar";
+            Object.Destroy(pillar.GetComponent<Collider>());
+            pillar.transform.SetParent(pickup.transform, false);
+            pillar.transform.localPosition = new Vector3(0f, 1.55f, 0f);
+            pillar.transform.localScale = new Vector3(0.34f, 2.1f, 0.34f);
+            Material pm = ShotFX.GlowMaterial(color, 1.1f, 0.20f);
+            if (pm != null) pillar.GetComponent<Renderer>().sharedMaterial = pm;
+            pillar.GetComponent<Renderer>().shadowCastingMode =
+                UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
 
         DungeonPickup collectable = pickup.AddComponent<DungeonPickup>();
         collectable.kind = kind;
@@ -480,9 +495,25 @@ public class DungeonHUD : MonoBehaviour
         float y = 18f;
         float width = Mathf.Min(300f, Screen.width * 0.42f);
 
-        GUI.color = new Color(0f, 0f, 0f, 0.72f);
+        // Panel mit Neon-Rand (Polish 26.12.).
+        GUI.color = new Color(0.10f, 0.75f, 0.95f, 0.85f);
+        GUI.Box(new Rect(x - 2f, y - 2f, width + 4f, 116f), GUIContent.none);
+        GUI.color = new Color(0.02f, 0.03f, 0.07f, 0.88f);
         GUI.Box(new Rect(x, y, width, 112f), GUIContent.none);
         GUI.color = Color.white;
+        // Niedrig-HP: pulsierende rote Vignette am Bildschirmrand.
+        float hpFrac = health.maxHP > 0 ? (float)health.currentHP / health.maxHP : 1f;
+        if (hpFrac < 0.32f)
+        {
+            float pulse = 0.16f + Mathf.Sin(Time.time * 5.5f) * 0.07f;
+            GUI.color = new Color(0.85f, 0.05f, 0.08f, pulse);
+            float edge = 46f;
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, edge), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0, Screen.height - edge, Screen.width, edge), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(0, 0, edge, Screen.height), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(Screen.width - edge, 0, edge, Screen.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+        }
 
         // Hero portrait from the key art, left of the bars.
         float tx = x + 12f;
@@ -557,6 +588,16 @@ public class DungeonHUD : MonoBehaviour
         rect.height -= 4f;
         GUI.color = fillColor;
         GUI.Box(rect, GUIContent.none);
+        // Glanzstreifen oben + Segment-Trenner (Polish 26.12.).
+        GUI.color = new Color(1f, 1f, 1f, 0.35f);
+        GUI.Box(new Rect(rect.x, rect.y, rect.width, Mathf.Max(2f, rect.height * 0.38f)), GUIContent.none);
+        GUI.color = new Color(0f, 0f, 0f, 0.55f);
+        for (int i = 1; i < 10; i++)
+        {
+            float sx = rect.x + rect.width * i / 10f;
+            if (sx < rect.x + rect.width - 2f)
+                GUI.Box(new Rect(sx, rect.y, 2f, rect.height), GUIContent.none);
+        }
         GUI.color = Color.white;
     }
 }

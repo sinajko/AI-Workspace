@@ -247,3 +247,9 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [x] Sichtung: neu importiert nur Free_Rocks (20:02 Uhr) + Skybox (20:12 Uhr), kein Waffen-Asset; Editor.log ohne neue Compile-Fehler (nur CS0618-Warnungen der alten ImageEffects).
 - [x] Neuer gemeinsamer Axt-Bau `DungeonAxe.cs`: Sichel-Doppelklinge in Schichten (Stahl/Pink-Energie/Cyan-Schneide), Energie-Adern am Stiel, Kern-Orb in rotierendem Ring, schwebende Runen-Splitter, Klingen-Trails, Partikel. Held + Ego-Viewmodel + Loot-Axt (Seltenheitsfarbe) nutzen denselben Bau.
 - [ ] Janis-Test: Play → START, schlagen (Top-Down), V Ego und schlagen, Loot-Axt ansehen – Axt geil genug, Trails sichtbar, FPS/Konsole ok?
+
+## Visual-Polish-Pass (Janis, 2026-12-26 20:20 Uhr)
+- [x] Himmel: Janis' Skybox (Sunset, dunkel getönt) im Editor, prozeduraler Nachthimmel als Fallback; Mond + Halo, Sterne, schwebende Sporen um den Spieler (`DungeonPolish.cs`).
+- [x] Post: Bloom-Scatter, Sättigung +14, Vignette, dezente chromatische Aberration + Filmkorn.
+- [x] Held Boden-Glow-Ring, Gegner-Visor größer, Schuss-Glow/Trail dicker, Loot-Lichtsäulen, HUD Neon-Rand/Segment-Balken/Niedrig-HP-Vignette, Titel Neon-Glow + Alpha-Zeile.
+- [ ] Janis-Test: Play → START: Himmel/Mond/Sterne/Sporen sichtbar? Look wie Trailer? HUD/Titel geil? FPS/Konsole ok?

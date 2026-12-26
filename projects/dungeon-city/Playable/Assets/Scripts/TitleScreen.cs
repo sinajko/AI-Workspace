@@ -52,7 +52,15 @@ public class TitleScreen : MonoBehaviour
         GUI.DrawTexture(new Rect(0, Screen.height * 0.55f, Screen.width, Screen.height * 0.45f), Texture2D.whiteTexture);
         GUI.color = Color.white;
         float cx = Screen.width * 0.5f;
+        // Neon-Glow-Titel: Schatten-Schichten + Puls (Polish).
+        float pulse = 0.75f + Mathf.Sin(Time.time * 2.4f) * 0.25f;
+        GUI.color = new Color(0.15f, 0.85f, 1f, 0.55f * pulse);
+        GUI.Label(new Rect(cx - 403, Screen.height * 0.6f - 37, 800, 80), "DUNGEON CITY", titleStyle);
+        GUI.Label(new Rect(cx - 397, Screen.height * 0.6f - 43, 800, 80), "DUNGEON CITY", titleStyle);
+        GUI.color = Color.white;
         GUI.Label(new Rect(cx - 400, Screen.height * 0.6f - 40, 800, 80), "DUNGEON CITY", titleStyle);
+        GUI.Label(new Rect(cx - 400, Screen.height * 0.6f + 34, 800, 26),
+            "ALPHA 0.002  •  EIN SPIEL VON SINAJKO", hintStyle);
         if (GUI.Button(new Rect(cx - 160, Screen.height * 0.6f + 60, 320, 70), "START GAME", buttonStyle))
         {
             started = true;

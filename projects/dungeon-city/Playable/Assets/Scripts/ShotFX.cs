@@ -189,10 +189,10 @@ public class ShotFXRunner : MonoBehaviour
         GlowPart(go.transform, "Core", PrimitiveType.Sphere, Vector3.zero,
             new Vector3(0.17f, 0.17f, 0.95f), color, 3.2f, 1f);
         GlowPart(go.transform, "Glow", PrimitiveType.Sphere, Vector3.zero,
-            new Vector3(0.42f, 0.42f, 1.25f), color, 1.6f, 0.32f);
+            new Vector3(0.52f, 0.52f, 1.45f), color, 1.9f, 0.36f);
         var trail = go.AddComponent<TrailRenderer>();
-        trail.time = 0.16f;
-        trail.startWidth = 0.30f;
+        trail.time = 0.22f;
+        trail.startWidth = 0.38f;
         trail.endWidth = 0.02f;
         trail.minVertexDistance = 0.05f;
         trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

@@ -38,7 +38,7 @@ public static class HumanoidBuilder
         Part(root, PrimitiveType.Sphere, "Head", new Vector3(0, 1.62f * s, 0), new Vector3(0.36f * s, 0.36f * s, 0.36f * s), body, bodyMaterial);
         Material glow = DungeonCityVisuals.CreateMaterial(accent, true);
         Material visorGlow = DungeonCityVisuals.CreateMaterial(visorCol, true);
-        GameObject visor = Part(root, PrimitiveType.Sphere, "Visor", new Vector3(0, 1.64f * s, 0.15f * s), new Vector3(0.28f * s, 0.09f * s, 0.12f * s), visorCol);
+        GameObject visor = Part(root, PrimitiveType.Sphere, "Visor", new Vector3(0, 1.64f * s, 0.15f * s), new Vector3(0.32f * s, 0.11f * s, 0.13f * s), visorCol);
         if (visorGlow != null) visor.GetComponent<Renderer>().material = visorGlow;
 
         // Round shoulder pads (Diablo/Returnal look)
@@ -232,6 +232,24 @@ public static class HumanoidBuilder
         // Beine: Hose, Knieschützer, Schienbeinpanzer, schwere Stiefel.
         Transform legL = BuildHeroLeg(root, -1, s, pants, gunmetal, gunmetalDark);
         Transform legR = BuildHeroLeg(root, 1, s, pants, gunmetal, gunmetalDark);
+
+        // Boden-Glow-Ring unter dem Helden (Polish 26.12.):
+        // Cyan-Ring + weiche Pink-Scheibe, liest sich von oben
+        // wie die Ziel-Markierung im Trailer.
+        for (int i = 0; i < 28; i++)
+        {
+            float a = i * Mathf.PI * 2f / 28f;
+            var seg = Part(root, PrimitiveType.Sphere, "HeroGlowRing",
+                new Vector3(Mathf.Cos(a) * 0.62f * s, 0.035f * s, Mathf.Sin(a) * 0.62f * s),
+                new Vector3(0.09f * s, 0.035f * s, 0.09f * s), visorCol);
+            if (cyanGlow != null) seg.GetComponent<Renderer>().material = cyanGlow;
+            seg.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+        var glowDisc = Part(root, PrimitiveType.Cylinder, "HeroGlowDisc",
+            new Vector3(0, 0.02f * s, 0), new Vector3(1.05f * s, 0.015f * s, 1.05f * s), accent);
+        Material discMat = ShotFX.GlowMaterial(accent, 0.8f, 0.20f);
+        if (discMat != null) glowDisc.GetComponent<Renderer>().material = discMat;
+        glowDisc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
         var walk = root.AddComponent<HumanoidWalk>();
         walk.armL = armL; walk.armR = armR; walk.legL = legL; walk.legR = legR;
