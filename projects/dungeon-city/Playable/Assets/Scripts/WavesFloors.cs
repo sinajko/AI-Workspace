@@ -251,9 +251,20 @@ public class WaveManager : MonoBehaviour
                 // Schuppen statt flachem Dunkelgrün.
                 height = 1.6f; radius = 0.35f;
                 typeSpeed = 3.6f; typeHP = 0.7f;
-                enemy = HumanoidBuilder.Build("Enemy_Chameleon", height,
-                    new Color(0.10f, 0.25f, 0.15f), new Color(0.2f, 1f, 0.6f),
-                    2, false, true, false, default(Color), EnemySkinTextures.GetChameleon());
+                // Asset statt Code-Figur (Janis, 26.12. 23:39):
+                // schneller Ghoul-Pack, Code nur Fallback.
+                enemy = new GameObject("Enemy_Chameleon");
+                bool fastPack = false;
+#if UNITY_EDITOR
+                fastPack = DungeonAssetProps.TryBuildGhoul(enemy.transform, height);
+#endif
+                if (!fastPack)
+                {
+                    var fast = HumanoidBuilder.Build("ChameleonVisual", height,
+                        new Color(0.10f, 0.25f, 0.15f), new Color(0.2f, 1f, 0.6f),
+                        2, false, true, false, default(Color), EnemySkinTextures.GetChameleon());
+                    fast.transform.SetParent(enemy.transform, false);
+                }
             }
             else if (roll < 0.55f)
             {
@@ -332,8 +343,19 @@ public class WaveManager : MonoBehaviour
                     new Color(1f, 0.3f, 0.8f),
                     new Color(1f, 0.5f, 0.1f) };
                 int v = Random.Range(0, 3);
-                enemy = HumanoidBuilder.Build("Enemy_Melee", height, bruteBodies[v], bruteAccents[v],
-                    2, false, true, false, default(Color), EnemySkinTextures.GetBrute(v));
+                // Asset statt Code-Figur (Janis, 26.12. 23:39):
+                // MonsterMutant, Code nur Fallback.
+                enemy = new GameObject("Enemy_Melee");
+                bool brutePack = false;
+#if UNITY_EDITOR
+                brutePack = DungeonAssetProps.TryBuildMutant(enemy.transform, height);
+#endif
+                if (!brutePack)
+                {
+                    var brute = HumanoidBuilder.Build("MeleeVisual", height, bruteBodies[v], bruteAccents[v],
+                        2, false, true, false, default(Color), EnemySkinTextures.GetBrute(v));
+                    brute.transform.SetParent(enemy.transform, false);
+                }
             }
             GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             shadow.name = "Shadow";
@@ -842,6 +864,8 @@ public class FloorController : MonoBehaviour
         // Laternen an der Hauptstraße, Flussufer) – Code-Deko läuft
         // auch im Player-Build, Pack-Teile nur im Editor.
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, east);
+        // Nichts mitten im Weg (Janis, 26.12. 23:39).
+        DungeonPaths.ClearPaths(parent);
         return rooms;
     }
 

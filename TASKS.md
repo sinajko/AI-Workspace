@@ -1,3 +1,10 @@
+## Dungeon City – Wege frei + Assets statt Code-Designs (26.12.2026, 23:39 Uhr)
+- Janis: „und dann seh ich ueberall solche sachen mittem im weg stehen.. ersetze alle code basierten designs durch asets die wir haben"
+- Wege frei: IsOnPath haelt jetzt zusaetzlich 0,9 m Abstand zur Wegkante (alle Platzierungen), Ost-Verbinder durchs Tor wird auch freigehalten, und ein Raeum-Sweep nach jedem Hallenbau (DungeonPaths.ClearPaths, Play + Editor) schiebt jede Gruppe, deren Mitte auf einem Weg liegt, seitlich vom Weg (Wege/Bruecken/Haeuser/Tore/Markt bleiben). Console meldet Anzahl.
+- Assets statt Code: schneller Gegner (Chamaeleon) jetzt Ghoul-Pack, Brute jetzt MonsterMutant (Code nur Fallback ohne Pack; Ghoul/Swamper/Mutant/Mimic waren schon Pack, Boss-Krake bleibt Code, kein passendes Asset), Questgeber + Vendor jetzt Warrior-Asset-Modell statt Code-Figur/Kapsel, Stray-Kisten/Tonnen jetzt Pack-Props. Haeuser/Baeume/Felsen waren schon Asset-first mit Code nur als Fallback.
+- Ehrlich: Monolithen/Ruinenwaende/Torbogen/Kristalle/Leuchtpilze bleiben Code-Teile (kein passendes Pack-Modell da), Auto bleibt Code (kein fahrbares Asset), Boss-Krake Code. Nur statische Checks, kein Unity-Lauf.
+- Test: Play -> START, Wege komplett frei befahrbar, Console „Sachen vom Weg gerauemt", Gegner Pack-Modelle, Questgeber/Vendor Modell.
+
 ## Dungeon City – Nur eingezeichnete Wege (26.12.2026, 23:38 Uhr)
 - Janis: „ok jetzt mach die alten wege weg und lass nurnoch die von mir eingezeichneten." Entfernt: alter Ring, alte Hauptstrassen-Avenue (z=22,5), Markt-Abzweig, alte Abzweige (Safe Room/Level-2-Bogen), Tor-Platz-Scheiben (Ost/Nord) und End-Platz-Scheibe.
 - Bleibt nur das Netz je Halle: Sued-/Nord-Querachse (z=12/42), Laengsachsen x=10/17/47, Mittelachse x=27 jetzt durchgehend 12..42 (Safe Room/Questgeber daneben), Diagonalen, D-Schleife Osten. Anschluesse: Ost-Verbinder 47,27 -> 70,27 auf Ost-Laengsachse, Nord-Verbinder ab (27,42), Spawn-Abzweig (1,1)->(7,12) nur Suedwest (Spawn/Auto ans Netz).

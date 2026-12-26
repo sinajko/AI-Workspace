@@ -426,6 +426,11 @@ public static class DungeonWorld
                 int kind = (int)(x + (side > 0 ? 1 : 0)) % 3;
                 if (kind == 0)
                 {
+#if UNITY_EDITOR
+                    // Asset-Kiste statt Code-Wuerfel (Janis 23:39).
+                    if (DungeonAssetProps.TryPlaceCrateAt(parent, edge, (float)rng.NextDouble() * 40f, true))
+                        continue;
+#endif
                     Part(parent, PrimitiveType.Cube, "StrayCrate",
                         edge + new Vector3(0f, 0.35f, 0f),
                         new Vector3(0.7f, 0.7f, 0.7f), Wood, true);
@@ -434,10 +439,16 @@ public static class DungeonWorld
                         new Vector3(0.5f, 0.5f, 0.5f), WoodDark, false);
                 }
                 else if (kind == 1)
+                {
+#if UNITY_EDITOR
+                    if (DungeonAssetProps.TryPlaceBarrelAt(parent, edge, 0f))
+                        continue;
+#endif
                     Part(parent, PrimitiveType.Cylinder, "StrayBarrel",
                         edge + new Vector3(0f, 0.45f, 0f),
                         new Vector3(0.55f, 0.9f, 0.55f),
                         new Color(0.25f, 0.35f, 0.38f), true);
+                }
                 else
                 {
                     Part(parent, PrimitiveType.Cylinder, "StrayPlantPot",

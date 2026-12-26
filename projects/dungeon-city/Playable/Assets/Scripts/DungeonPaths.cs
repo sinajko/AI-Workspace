@@ -141,6 +141,75 @@ public static class DungeonPaths
         new Segment(new Vector3(81.85f, 0f, 70f), new Vector3(87f, 0f, 72f)),
     };
 
+    public static readonly Segment[] EastConnectors =
+    {
+        new Segment(new Vector3(47f, 0f, 27f), new Vector3(57f, 0f, 30f), MainRoadWidth),
+        new Segment(new Vector3(57f, 0f, 30f), new Vector3(70f, 0f, 27f), MainRoadWidth),
+    };
+
+    // Raeum-Sweep nach dem Bau (Janis, 26.12. 23:39: nichts
+    // mitten im Weg): Gruppen direkt unter root, deren Mitte
+    // auf einem Weg liegt, werden seitlich vom Weg geschoben.
+    // Wege/Bruecken/Haeuser/Tore/Waende/Markt bleiben stehen.
+    static readonly string[] SweepKeep =
+    {
+        "StonePath", "MainRoad", "Path", "DungeonGround", "Wall",
+        "Bridge", "River", "Water", "House", "External", "Veridian",
+        "Village", "Safe", "Market", "WorldGate", "WorldNorthGate",
+        "Gate", "Arch", "AlienArch", "Janis", "Player", "Quest",
+        "Vendor", "Mimic", "Chest", "Spawn", "Signpost", "WorldSign",
+        "Torch", "Fountain", "Brunnen", "Campfire", "Lagerfeuer",
+    };
+    public static int ClearPaths(Transform root)
+    {
+        if (root == null || Segments.Count == 0) return 0;
+        int moved = 0;
+        var children = new System.Collections.Generic.List<Transform>();
+        foreach (Transform c in root) children.Add(c);
+        foreach (var c in children)
+        {
+            bool keep = false;
+            foreach (var k in SweepKeep)
+                if (c.name.StartsWith(k)) { keep = true; break; }
+            if (keep) continue;
+            var rends = c.GetComponentsInChildren<Renderer>();
+            if (rends.Length == 0) continue;
+            Bounds b = rends[0].bounds;
+            foreach (var r in rends) b.Encapsulate(r.bounds);
+            if (b.size.x > 7f || b.size.z > 7f) continue; // Gruppen/Haeuser
+            Vector3 center = b.center;
+            // Naechstes Segment + Abstand zur Wegkante.
+            float bestDist = float.MaxValue; Vector3 bestPoint = center; float bestHalf = 1.2f;
+            foreach (var seg in Segments)
+            {
+                Vector2 a = new Vector2(seg.a.x, seg.a.z);
+                Vector2 bb = new Vector2(seg.b.x, seg.b.z);
+                Vector2 p = new Vector2(center.x, center.z);
+                Vector2 ab = bb - a;
+                float t = ab.sqrMagnitude > 0.0001f
+                    ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / ab.sqrMagnitude) : 0f;
+                Vector2 q = a + ab * t;
+                float d = Vector2.Distance(p, q);
+                if (d < bestDist)
+                {
+                    bestDist = d; bestHalf = seg.width * 0.5f;
+                    bestPoint = new Vector3(q.x, center.y, q.y);
+                }
+            }
+            float radius = Mathf.Max(b.extents.x, b.extents.z);
+            if (bestDist >= bestHalf + radius + 0.35f) continue;
+            Vector3 away = center - bestPoint; away.y = 0f;
+            if (away.sqrMagnitude < 0.001f) away = Vector3.right;
+            away.Normalize();
+            float push = bestHalf + radius + 0.7f - bestDist;
+            c.position += away * push;
+            moved++;
+        }
+        if (moved > 0)
+            Debug.Log("Dungeon City: " + moved + " Sachen vom Weg gerauemt.");
+        return moved;
+    }
+
     static bool NearSegment(Vector2 p, Segment s, float extraMargin)
     {
         float half = s.width * 0.5f + extraMargin;
@@ -158,6 +227,11 @@ public static class DungeonPaths
     // Segmente (noch kein Level gebaut) gilt alles als frei.
     public static bool IsOnPath(Vector3 worldPos, float extraMargin = 0f)
     {
+        // Grosszuegiger Abstand (Janis, 26.12. 23:39: Sachen
+        // mitten im Weg): alles mit Margin >= 0 haelt zusaetzlich
+        // 0,9 m Abstand zur Wegkante. Negative Margins (bewusst
+        // am Wegrand) bleiben unveraendert.
+        if (extraMargin >= 0f) extraMargin += 0.9f;
         Vector2 p = new Vector2(worldPos.x, worldPos.z);
         foreach (var s in Segments)
             if (NearSegment(p, s, extraMargin)) return true;
@@ -166,6 +240,16 @@ public static class DungeonPaths
         // vier Hallen-Offsets übersetzt und gegen die Welt-
         // Segmente geprüft. So steht keine Deko auf der Route,
         // egal in welcher Halle sie gerade gebaut wird.
+        // Ost-Verbinder durchs Tor (47,27)-(57,30)-(70,27) und
+        // Nord-Reihe (+60 z): auch freihalten.
+        foreach (var s in EastConnectors)
+        {
+            if (NearSegment(p, s, extraMargin)) return true;
+            if (NearSegment(p + new Vector2(60f, 0f), s, extraMargin)) return true;
+            if (NearSegment(p + new Vector2(0f, 60f), s, extraMargin)) return true;
+            if (NearSegment(p + new Vector2(60f, 60f), s, extraMargin)) return true;
+            if (NearSegment(p - new Vector2(60f, 0f), s, extraMargin)) return true;
+        }
         foreach (var s in NorthConnectors)
         {
             if (NearSegment(p, s, extraMargin)) return true;

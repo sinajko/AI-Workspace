@@ -426,6 +426,7 @@ public static class LevelBuilderEditor
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer).
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, east);
+        DungeonPaths.ClearPaths(parent); // nichts im Weg (Janis 23:39)
 
         // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm,
         // echte Veridian-Häuser in der West-Stadt.

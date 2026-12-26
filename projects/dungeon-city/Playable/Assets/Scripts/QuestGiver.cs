@@ -57,9 +57,16 @@ public class QuestGiver : MonoBehaviour
 
         // The old collector: hooded figure in brown robes with gold trim,
         // no weapon. A golden "!" bobs above his head.
-        var body = HumanoidBuilder.Build("QuestgeberBody", 1.9f,
-            new Color(0.25f, 0.2f, 0.12f), new Color(1f, 0.8f, 0.2f), 2, false, false);
+        // Asset-Modell statt Code-Figur (Janis, 26.12. 23:39).
+        var body = new GameObject("QuestgeberBody");
         body.transform.SetParent(transform, false);
+        if (!DungeonExternalHero.TryBuild(body.transform, 1.9f,
+                new Color(1f, 0.8f, 0.2f), new Color(1f, 0.8f, 0.2f)))
+        {
+            var code = HumanoidBuilder.Build("QuestgeberCode", 1.9f,
+                new Color(0.25f, 0.2f, 0.12f), new Color(1f, 0.8f, 0.2f), 2, false, false);
+            code.transform.SetParent(body.transform, false);
+        }
         // Fuesse exakt auf y=0 (Janis: "Also im Boden steckt der
         // fest"). Humanoid-Fuesse sitzen lokal y=0, der Root steht
         // auf y=0 - das alte -1 versenkte den halben Koerper.
