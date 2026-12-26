@@ -182,3 +182,9 @@ Janis: „Guck mal ich habe ein paar Assets reingeladen guck mal, ob du damit wa
 Janis: „Ich habe noch mehr importiert." Gefunden: Ghoul (AnkleGrabber) + 3D Sci-fi Alien Cactus. Eingebaut, Details in STATUS.md.
 
 - [ ] Play, START: (1) Kleiner schneller Ghoul-Beißer taucht in den Wellen auf, rennt/beißt/animiert richtig, Füße auf Boden, nicht pink? (2) Leuchtende Alien-Kakteen-Gruppen an den Rändern (Ost mehr als West), nicht auf Wegen, fest (nicht durchlaufen)? (3) Keine roten Console-Fehler, FPS ok?
+
+## Nächster Schritt – Hausdesign-Pass prüfen (26.12.2026, 17:02 Uhr)
+
+Janis: „Mach einfach an dem weiter und guck mal wegen dem Hausdesign nochmal, ja?" Einheitlicher Hausstil für West-Stadt (Code-Häuser + Türme + Veridian) und Ost-Ruinen, Details in STATUS.md „Dungeon City – Hausdesign-Pass".
+
+- [ ] Einfach Play drücken (Play baut frisch aus dem Code), durch die West-Stadt laufen und mit dem Auto fahren, dann V für Ego: (1) Code-Häuser, Türme und die 3 Veridian-Häuser wirken wie eine Stadt (Stein/Holz/Putz, Schindeldächer, warme Fenster, Fensterläden/Blumenkästen, Hausnummern, Laternen, Schornsteinrauch)? (2) Vorgärten mit Zaun/Tor vor den Häusern, Tor offen, Zaun fest (nicht durchlaufen/durchfahren), Wege/Brücken/Tor/Spawn/Quest/Auto-Strecke frei? (3) Veridian-Häuser stehen jetzt wirklich da (2 an der Westwand, 1 Südost-Ecke), Front zur Straße, Füße auf dem Boden, nicht im Turm/Weg? (4) Ost-Halle: Ruinen und umgekipptes Gebäude gleiche Bauart wie West, nur kaputt (Trümmer, Brandspuren, kaputte Zäune, Ranken, Leuchtpilze)? (5) Nichts pink, nichts schwebt/sinkt, FPS ok, keine roten Console-Fehler?

@@ -1488,48 +1488,181 @@ public static class DungeonAssetProps
         catch { }
     }
 
-    // Echte Häuser (Veridian BuildingBuilder) an der West-Stadt-
-    // Kante: gemessen auf ~7 m Grundfläche, Füße auf y=0, fester
-    // Collider. Nur West-Halle (Stadt), Ost bleibt Wildnis/Ruinen.
+    // Echte Häuser (Veridian BuildingBuilder) in der West-Stadt.
+    // Hausdesign-Pass (Janis, 26.12. 17:02 Uhr): Die alten Plätze
+    // (6,44)/(6,16)/(48,44) waren falsch – zwei wurden von der
+    // Weg-Prüfung (IsOnPath mit 4,5 m Margin um die Mitte) still
+    // verworfen, das dritte stand im Turm (51,45). Jetzt drei
+    // echte Straßenplätze, geometrisch gegen Wege/Flüsse/Türme/
+    // Süd-Häuser/Sonderstellen geprüft: zwei an der Westwand
+    // (Front nach Osten zum Weg), eins in der Südost-Ecke (Front
+    // nach Norden). Gemessen auf ~6,4–6,8 m Grundfläche, Bounds-
+    // Mitte exakt auf dem Platz, Füße y=0, Pack-Collider bleiben
+    // (kein zweiter Voll-Box-Collider mehr), Materialien auf den
+    // gemeinsamen Hausstil abgestimmt (warme Fenster, Holz-
+    // schindeln), Vorgarten mit Zaun/Tor/Laterne/Hausnummer wie
+    // bei den Code-Häusern. Nur West-Halle, Ost bleibt Ruinen.
     public static void PlaceVeridianHouses(Transform parent, bool east)
     {
         if (east) return;
         var spots = new[]
         {
-            new Vector3(6f, 0f, 44f),
-            new Vector3(6f, 0f, 16f),
-            new Vector3(48f, 0f, 44f),
+            new Vector3(0.2f, 0f, 17f),
+            new Vector3(0.2f, 0f, 25.5f),
+            new Vector3(52f, 0f, 0.2f),
         };
+        var rotations = new[] { 90f, 90f, 0f };
+        var fronts = new[] { Vector3.right, Vector3.right, Vector3.forward };
+        var targets = new[] { 6.4f, 6.4f, 6.8f };
+        var numbers = new[] { 2, 4, 12 };
+        var rng = new System.Random(26012);
         for (int i = 0; i < spots.Length; i++)
         {
-            Vector3 pos = spots[i];
-            if (DungeonPaths.IsOnPath(pos, 4.5f)) continue;
-            if (ReturnalBiome.IsInRiver(pos, 4.5f)) continue;
             try
             {
                 string path = VeridianHousePrefabs[i % VeridianHousePrefabs.Length];
-                var house = InstantiateProp(parent, path, pos, 90f + i * 90f, 1f);
+                var house = InstantiateProp(parent, path, spots[i], rotations[i], 1f);
                 if (house == null) continue;
                 house.name = "PackHaus";
                 Bounds lb = LocalBounds(parent, house);
                 float foot = Mathf.Max(lb.size.x, lb.size.z);
-                if (foot > 0.1f)
+                if (foot <= 0.1f)
                 {
-                    float u = 7f / foot;
-                    house.transform.localScale = Vector3.one * u;
-                    Bounds lb2 = LocalBounds(parent, house);
-                    Vector3 lp = house.transform.localPosition;
-                    lp.y = -lb2.min.y;
-                    house.transform.localPosition = lp;
+                    DungeonCityVisuals.DestroyObject(house);
+                    continue;
+                }
+                float u = targets[i] / foot;
+                house.transform.localScale = Vector3.one * u;
+                Bounds lb2 = LocalBounds(parent, house);
+                Vector3 lp = house.transform.localPosition;
+                lp.x += spots[i].x - lb2.center.x;
+                lp.z += spots[i].z - lb2.center.z;
+                lp.y -= lb2.min.y;
+                house.transform.localPosition = lp;
+                Bounds placed = LocalBounds(parent, house);
+                if (!VeridianPlotFree(placed))
+                {
+                    // Lieber kein Haus als eins im Weg/Turm/Fluss.
+                    DungeonCityVisuals.DestroyObject(house);
+                    continue;
+                }
+                // Pack-Collider behalten; nur falls ein Prefab keine
+                // hat, einen passenden Box-Collider aus den Bounds
+                // in Haus-lokalen Maßen setzen.
+                if (house.GetComponentsInChildren<Collider>().Length == 0)
+                {
+                    Bounds local = LocalBounds(house.transform, house);
                     var box = house.AddComponent<BoxCollider>();
-                    // Collider in Haus-lokalen Maßen (Skalierung
-                    // wirkt mit): gemessene Größe durch u teilen.
-                    box.center = new Vector3(0f, lb2.size.y * 0.5f / u, 0f);
-                    box.size = new Vector3(lb2.size.x / u, lb2.size.y / u, lb2.size.z / u);
+                    box.center = local.center;
+                    box.size = local.size;
                 }
                 DungeonMaterialFix.FixUnder(house);
+                HarmonizeVeridianMaterials(house);
+                // Vorgarten vor der Front (Zaun mit Torluecke,
+                // Blumen, Laterne, Hausnummer) – gleicher Bau wie
+                // bei den Code-Haeusern, Wege/Fluss werden pro
+                // Segment geprueft.
+                Vector3 front = fronts[i];
+                Vector3 right = Vector3.Cross(Vector3.up, front);
+                float halfWidth = Mathf.Abs(right.x) > 0.5f
+                    ? placed.extents.x : placed.extents.z;
+                Vector3 frontCenter = new Vector3(placed.center.x, 0f, placed.center.z)
+                    + front * (Mathf.Abs(front.x) > 0.5f
+                        ? placed.extents.x : placed.extents.z);
+                ReturnalBiome.BuildFrontGarden(parent, frontCenter, front,
+                    halfWidth + 0.25f, i == 2 ? 1.25f : 1.55f, 0f,
+                    false, numbers[i], rng);
             }
             catch { }
+        }
+    }
+
+    // Grundriss-Prüfung für ein Veridian-Haus: Arena-Grenzen,
+    // Wege und Flüsse entlang des ganzen Umrisses (nicht nur die
+    // Mitte), keine Überlappung mit Türmen oder Süd-Häusern.
+    static bool VeridianPlotFree(Bounds b)
+    {
+        if (b.min.x < -2.75f || b.max.x > 56.75f ||
+            b.min.z < -2.75f || b.max.z > 56.75f) return false;
+        for (int i = 0; i <= 8; i++)
+        {
+            float tx = b.min.x + b.size.x * i / 8f;
+            float tz = b.min.z + b.size.z * i / 8f;
+            Vector3[] edge =
+            {
+                new Vector3(tx, 0f, b.min.z), new Vector3(tx, 0f, b.max.z),
+                new Vector3(b.min.x, 0f, tz), new Vector3(b.max.x, 0f, tz),
+            };
+            foreach (var p in edge)
+                if (DungeonPaths.IsOnPath(p, 0.35f) ||
+                    ReturnalBiome.IsInRiver(p, 0.30f)) return false;
+        }
+        foreach (var tower in ReturnalBiome.TowerSpots)
+        {
+            if (Mathf.Abs(b.center.x - tower.x) < b.extents.x + 2.65f &&
+                Mathf.Abs(b.center.z - tower.z) < b.extents.z + 2.65f)
+                return false;
+        }
+        Vector3[] southHouses =
+        {
+            new Vector3(9f, 0f, 2f), new Vector3(18f, 0f, 2f),
+            new Vector3(27f, 0f, 5f), new Vector3(36f, 0f, 2f),
+            new Vector3(45f, 0f, 2f),
+        };
+        foreach (var h in southHouses)
+        {
+            float hx = h.x == 27f ? 3.6f : 2.35f;
+            float hz = h.x == 27f ? 2.6f : 2.1f;
+            if (Mathf.Abs(b.center.x - h.x) < b.extents.x + hx &&
+                Mathf.Abs(b.center.z - h.z) < b.extents.z + hz)
+                return false;
+        }
+        return true;
+    }
+
+    // Veridian-Materialien auf den gemeinsamen Hausstil abstimmen:
+    // Fenster warm bernstein (wie Code-Häuser), Holzschindeln warm
+    // braun, Stein/Holz leicht warm getönt. Original-Assets bleiben
+    // unverändert – es werden nur Klone an der Instanz getönt.
+    static void HarmonizeVeridianMaterials(GameObject house)
+    {
+        foreach (var renderer in house.GetComponentsInChildren<Renderer>())
+        {
+            if (renderer == null) continue;
+            var mats = renderer.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null) continue;
+                string n = mats[i].name.ToLowerInvariant();
+                Color tint;
+                bool emissive = false;
+                if (n.Contains("window"))
+                {
+                    tint = new Color(1.15f, 0.82f, 0.42f);
+                    emissive = true;
+                }
+                else if (n.Contains("shingle") || n.Contains("roof"))
+                    tint = new Color(0.92f, 0.78f, 0.68f);
+                else if (n.Contains("stone") || n.Contains("brick"))
+                    tint = new Color(1.02f, 0.96f, 0.88f);
+                else if (n.Contains("wood") || n.Contains("board") || n.Contains("log"))
+                    tint = new Color(1.00f, 0.90f, 0.80f);
+                else continue;
+                var clone = new Material(mats[i]);
+                clone.name = mats[i].name + " (Hausstil)";
+                if (clone.HasProperty("_BaseColor")) clone.SetColor("_BaseColor", tint);
+                if (clone.HasProperty("_Color")) clone.SetColor("_Color", tint);
+                if (emissive && clone.HasProperty("_EmissionColor"))
+                {
+                    clone.EnableKeyword("_EMISSION");
+                    clone.SetColor("_EmissionColor",
+                        new Color(0.85f, 0.52f, 0.18f));
+                }
+                mats[i] = clone;
+                changed = true;
+            }
+            if (changed) renderer.sharedMaterials = mats;
         }
     }
 
