@@ -1,3 +1,4 @@
+- [ ] Code-Check Log pruefen (Janis 27.12. 00:30): Unity oeffnen, Console keine Missing-Script-Warnungen mehr, Play ohne Fehler. Details STATUS.md oben.
 - [x] Janis Bearbeitung gesichert (27.12. 00:27): Szene 00:27:10 gespeichert (135 MB, Version 2026122702), Backup SampleScene-backup-janis-20261227.unity.bak auf PC, Auto-Backup vor jedem Auto-Neubau eingebaut. Eigene Sachen unter Janis_Level bleiben immer.
 - [ ] Keine fliegenden Objekte pruefen (Janis 27.12. 00:21): Play + Bearbeiten-Ansicht, keine schwebenden Kristalle/Sporen/Gluehwuermchen/Voegel/Staub. Details STATUS.md oben.
 - [ ] Editor-Ansicht = Play-Stand pruefen (Janis 27.12. 00:20 alte Wege in Bearbeiten-Ansicht): Unity-Fenster anklicken, Editor baut Szene selbst neu + speichert, neue saubere Wege auch in Bearbeiten-Ansicht, Janis_Level unveraendert. Details STATUS.md oben.

@@ -1,3 +1,9 @@
+## Dungeon City – Code-Check Log (27.12.2026, 00:30 Uhr)
+- Janis: "chek den code auf fehler hatte einige gesehen in der log". Editor.log komplett geprueft (297 KB, Stand febffae): keine Compile-Fehler, keine Laufzeit-Exceptions/NullReference. Aber 341x "The referenced script (Unknown) on this Behaviour is missing!" (Pack-Prefabs mit geloeschten Demo-Scripts) + 9 Platz-Warnungen (Haus/Wrack weggelassen).
+- Fix: LevelBuilderEditor.RemoveMissingScripts entfernt leere Missing-Script-Komponenten aus allen Level-Roots (Janis_Level unberuehrt), beim Editor-Start/Szenen-Oeffnen + nach Levelbau, speichert Szene. Bau-Version 2026122703 (Szene baut sich neu, Backup vorher). Haus-/Wrack-Platzmeldungen Log statt LogWarning.
+- Nicht unsere Fehler: Unity-Licensing-Client-Signatur + Editor-Update-Check 410 (Unity Hub), abort_threads beim Schliessen.
+- Nur statische Checks. Test: Unity oeffnen (rekompilieren, Szene baut neu), Console ohne Missing-Warnungen, Play ohne Fehler.
+
 ## Dungeon City – Janis Bearbeitung bleibt (27.12.2026, 00:27 Uhr)
 - Janis: "schau mal habe bearbeitet kannst du das sehen? und bleibt das jetzt immer?"
 - Geprueft: Editor-Log zeigt Auto-Neubau auf Version 2026122702 fertig + gespeichert, Play vorher "Level fertig gebaut". SampleScene.unity 00:27:10 gespeichert, 135 MB, Unity danach sauber geschlossen. Welche Objekte er genau bewegt hat, steht nicht im Log (Szene 135 MB, nicht direkt lesbar).

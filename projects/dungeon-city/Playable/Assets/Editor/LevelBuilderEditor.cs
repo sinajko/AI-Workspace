@@ -39,6 +39,7 @@ public static class LevelBuilderEditor
         var scene = EditorSceneManager.GetActiveScene();
         if (!scene.IsValid() || scene.name != "SampleScene") return;
         RemoveSunrayObjects();
+        RemoveMissingScripts();
         bool allThere = GameObject.Find(RootName) != null &&
                         GameObject.Find(RootNameOst) != null &&
                         GameObject.Find(RootNameNordWest) != null &&
@@ -148,6 +149,36 @@ public static class LevelBuilderEditor
             Debug.Log("Dungeon City: " + removed +
                       " alte Sunray-/Lichtstrahl-Objekte aus der Szene " +
                       "entfernt und gespeichert. Keine Strahlen mehr.");
+        }
+    }
+
+
+    // Missing-Script-Cleanup (Janis, 27.12. 00:30: Fehler in
+    // der Log): Pack-Prefabs bringen Komponenten mit, deren
+    // Scripts geloescht/deaktiviert sind (TerrainDemo-Scripts,
+    // BK-Fog, Demo-Scripts) - 341x "The referenced script
+    // (Unknown) on this Behaviour is missing!" in der Log.
+    // Diese leeren Komponenten werden aus den Level-Roots
+    // entfernt und die Szene gespeichert. Janis_Level bleibt
+    // unberuehrt.
+    static void RemoveMissingScripts(bool save = true)
+    {
+        int removed = 0;
+        foreach (string name in new[] { RootName, RootNameOst,
+                                        RootNameNordWest, RootNameNordOst,
+                                        RootName2, EntranceRootName })
+        {
+            var root = GameObject.Find(name);
+            if (root == null) continue;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                removed += GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject);
+        }
+        if (removed > 0 && save && !EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            Debug.Log("Dungeon City: " + removed +
+                      " leere Missing-Script-Komponenten entfernt " +
+                      "und Szene gespeichert. Keine Missing-Warnungen mehr.");
         }
     }
 
@@ -350,6 +381,7 @@ public static class LevelBuilderEditor
         // hinter dem tor sind? so kann ich sie ja garnicht
         // bearbeiten"): Wurzeln aktiv, nichts versteckt, Scene-
         // Ansicht als Uebersicht ueber die ganze 120x120-Map.
+        RemoveMissingScripts(false);
         ShowAllHalls();
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("Dungeon City: Level in die Szene gebaut (" + floorRooms.Length + " Zonen, " +

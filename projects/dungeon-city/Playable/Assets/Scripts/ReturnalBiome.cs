@@ -3857,7 +3857,7 @@ public static class ReturnalBiome
         float halfZ = Mathf.Abs(rotY) == 90f ? 3.8f : 3.1f;
         if (!IsHousePlotFree(center, halfX, halfZ))
         {
-            Debug.LogWarning("Dungeon City: Hausplatz " + center + " ist nicht frei – Haus weggelassen.");
+            Debug.Log("Dungeon City: Hausplatz " + center + " ist nicht frei – Haus weggelassen.");
             return;
         }
         // Grosses Haus als Asset-Modell (22:28), Code-Haus nur
@@ -3889,7 +3889,7 @@ public static class ReturnalBiome
             ClaimPlot(p, 2.5f, 2.5f);
             return;
         }
-        Debug.LogWarning("Dungeon City: Kein freier Randplatz für ein Wrack-Auto gefunden – Auto weggelassen.");
+        Debug.Log("Dungeon City: Kein freier Randplatz für ein Wrack-Auto gefunden – Auto weggelassen.");
     }
 
     // Grosses Haus (7x5 m) im gemeinsamen Stil: Stein/Holz/Putz,
