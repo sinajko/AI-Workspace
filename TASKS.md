@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Deko-Felsen zurueck, Mauer bleibt weg pruefen (26.12.2026, 22:42 Uhr)
+- [ ] Unity-Fenster anklicken (rekompilieren), Play -> START: Felsgruppen in allen 4 Hallen sichtbar (Ecken/Raender/Park/Ruinen, Console „Deko-Felsen je Halle ...“), KEINE Felsmauer/Felsring, Grenze unsichtbar, Tore/Wege/Hauptstrasse/Fluesse frei, grosse Felsen fest (nicht durchlaufen). Details STATUS.md oben.
+
 ## Naechster Schritt – Sunray wirklich weg pruefen (26.12.2026, 22:33 Uhr)
 - [ ] Unity-Fenster anklicken (rekompilieren): Console meldet ggf. entfernte Sunray-Objekte aus der Szene. Play -> START: keine Lichtstrahlen mehr (weder Sonnenstrahlen-Sprites noch Cyan-Strahlen an den Nord-Toren), Hauptstrasse/Haeuser unveraendert. Details STATUS.md oben.
 

@@ -1,3 +1,10 @@
+## Dungeon City – Felsen als Deko zurueck, Mauer bleibt weg (26.12.2026, 22:42 Uhr)
+- Janis: „jetzt sind ja auch die felsen alle weg“ -> gewaehlt: „Felsen als Deko zurueck, Mauer bleibt weg“. Rock-Wall (98b168e) und Sunray-Entfernung (3041691) bleiben.
+- Neu PlaceDecorRocks in DungeonAssetProps.PlaceRockRing (laeuft je Halle): 11 Felsgruppen je Halle an Ecken/Raendern/Park-/Ruinen-Stellen, Hauptfels 1,7-2,8 m + zwei Begleiter (0,55x/0,38x). Idyllic-Pack-Felsen gemessen (PlaceRockAt), Begleiter abwechselnd Holotna Rock01/02, TerrainDemo Rock_D/Rock_Overgrown_A, Ultimate-Nature-Standard-Rock. Grosse Felsen (>1 m) mit Collider, kleine ohne. Plaetze gegen Haeuser/Avenue/Tor-Schneisen ausgespart, IsOnPath (2,0 m) + IsInRiver (1,8 m) pruefen jeden Fels – Wege/Tore/Hauptstrasse/Fluesse/Spawn frei. Keine geschlossene Mauer, unsichtbare Grenze + Berg-Kulisse unveraendert.
+- Ohne Fels-Pack (Player-Build): Code-Felsen-Fallback (gedrueckte graue Kugeln, grosser Fels mit Collider) statt felsloser Hallen – PlaceRockRing bricht nicht mehr frueh ab.
+- Balance/Janis_Level unberuehrt. Nur statische Checks (Klammern/Referenzen), kein Unity-Lauf.
+- Test: Play -> START, Felsen in allen 4 Hallen, keine Mauer, Tore/Wege frei, Console „Deko-Felsen je Halle ...“.
+
 ## Dungeon City – Sunray wirklich entfernt (26.12.2026, 22:33 Uhr)
 - Janis: "sunray ist ja immernoch da". Ursache: Der 22:32-Batch hatte nur den SunRays()-Aufruf entfernt. Sichtbar blieben (1) die 30 m hohen HDR-Cyan-Lichtstrahlen an den Nord-Toren (WorldNorthGateBeamL/R in DungeonWorld.cs, wurden weiter gebaut) und (2) alte SunRay-Sprites in der gespeicherten Szene, die RestoreBiomeScripts sogar per FaceCameraY "geheilt" hat. Editor.log: Unity lief 22:30 neu mit aktuellem Code, kein Compile-Fehler.
 - Fix: Nord-Tor-Lichtstrahlen werden nicht mehr gebaut (Laternen/Wegweiser bleiben). SunRays()-Funktion + SunRay-Textur in ReturnalBiome.cs komplett geloescht. RestoreBiomeScripts loescht alte SunRay-/Beam-Objekte zur Laufzeit statt sie zu heilen. LevelBuilderEditor loescht sie beim Editor-Start aus der gespeicherten Szene und speichert (Log-Meldung mit Anzahl, Janis_Level unberuehrt).

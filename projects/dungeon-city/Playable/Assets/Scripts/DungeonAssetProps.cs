@@ -1006,7 +1006,13 @@ public static class DungeonAssetProps
                                      bool openNorth = false, bool openSouth = false)
     {
         if (parent == null) return;
-        if (LoadPrefab(RockBigPrefabs[0]) == null) return;
+        if (LoadPrefab(RockBigPrefabs[0]) == null)
+        {
+            // Kein Fels-Pack: Code-Felsen als Deko (Player-Build),
+            // damit die Hallen nicht felslos aussehen.
+            PlaceDecorRocks(parent, new System.Random(seed + 90210), true);
+            return;
+        }
         var rng = new System.Random(seed + 90210);
 
         // Fackel-Positionen an den Wänden (ArenaRooms) – dort
@@ -1139,6 +1145,105 @@ public static class DungeonAssetProps
                     solid: true))
                 placed++;
         }
+
+        // Felsen als Deko zurueck (Janis, 26.12. 22:42: „Felsen
+        // als Deko zurueck, Mauer bleibt weg"). Die Rock-Wall
+        // oben bleibt aus, aber einzelne Felsgruppen stehen
+        // wieder sichtbar in jeder Halle.
+        PlaceDecorRocks(parent, rng, false);
+    }
+
+    // Deko-Felsgruppen in jeder Halle: Ecken/Raender/Park-/
+    // Ruinen-Stellen, Hauptfels 1,7-2,8 m + zwei Begleiter.
+    // Keine geschlossene Mauer, nichts auf Wegen/Hauptstrasse/
+    // Toren/Fluessen/Spawn/Haeusern (Plaetze ausgespart +
+    // IsOnPath/IsInRiver-Check je Fels). Grosse Felsen fest
+    // (Collider), kleine Geroll-Begleiter ohne.
+    static void PlaceDecorRocks(Transform parent, System.Random rng,
+                                bool codeOnly)
+    {
+        // (x, z, Hoehe) lokal je Halle (Arena -3..57, Haeuser
+        // x=6/51 + z=2/51 + Avenue z=15,6/29,4 ausgespart,
+        // Tor-Schneisen x/z 21..39 an den Raendern frei).
+        var spots = new[]
+        {
+            (12f, 10f, 2.4f), (44f, 11f, 2.8f), (12f, 40f, 2.6f),
+            (44f, 40f, 2.4f), (18f, 46f, 2.0f), (40f, 46f, 2.2f),
+            (12f, 26f, 1.9f), (46f, 26f, 2.1f), (27f, 10f, 1.7f),
+            (18f, 36f, 1.8f), (38f, 36f, 1.8f),
+        };
+        string[] variety =
+        {
+            "Assets/Holotna/Mountain/Prefabs/Rock01.prefab",
+            "Assets/Holotna/Mountain/Prefabs/Rock02.prefab",
+            "Assets/TerrainDemoScene_URP/Prefabs/Rocks/Rock_D.prefab",
+            "Assets/TerrainDemoScene_URP/Prefabs/Rocks/Rock_Overgrown_A.prefab",
+            NatureRoot + "Rocks/Forest/Prefabs/UNS_Standard_Rock_01.prefab",
+        };
+        int placed = 0;
+        for (int i = 0; i < spots.Length; i++)
+        {
+            var (x, z, h) = spots[i];
+            // Hauptfels + zwei Begleiter versetzt daneben.
+            var rocks = new[]
+            {
+                (new Vector3(x, 0f, z), h),
+                (new Vector3(x + 1.9f, 0f, z + 0.7f), h * 0.55f),
+                (new Vector3(x - 1.6f, 0f, z - 1.1f), h * 0.38f),
+            };
+            for (int r = 0; r < rocks.Length; r++)
+            {
+                var (pos, height) = rocks[r];
+                if (DungeonPaths.IsOnPath(pos, 2.0f)) continue;
+                if (ReturnalBiome.IsInRiver(pos, 1.8f)) continue;
+                bool solid = height > 1.0f;
+                if (codeOnly)
+                {
+                    PlaceCodeRock(parent, pos, height, rng);
+                    placed++;
+                }
+                else if (r == 1 && i % 2 == 0)
+                {
+                    // Abwechslung: Holotna/TerrainDemo/Nature-Fels
+                    // als Begleiter (PlaceMeasured prueft Weg/
+                    // Fluss selbst, Material-Fix inklusive).
+                    PlaceMeasured(parent, variety[i % variety.Length],
+                        pos, (float)rng.NextDouble() * 360f, height,
+                        solid, "PackDekoFels", 1.6f);
+                    placed++;
+                }
+                else if (PlaceRockAt(parent, pos, height, rng,
+                             "PackDekoFels", solid: solid))
+                    placed++;
+            }
+        }
+        Debug.Log("Dungeon City: Deko-Felsen je Halle " + placed +
+                  " (Gruppen an Ecken/Raendern, keine Mauer).");
+    }
+
+    // Code-Fels-Fallback ohne Pack: gedrueckte Kugel, grau,
+    // grosser Fels mit Collider, Unterkante auf y=0.
+    static void PlaceCodeRock(Transform parent, Vector3 pos,
+                              float height, System.Random rng)
+    {
+        var rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        rock.name = "CodeDekoFels";
+        rock.transform.SetParent(parent, false);
+        float w = height * (1.1f + (float)rng.NextDouble() * 0.5f);
+        rock.transform.localScale = new Vector3(w, height,
+            w * (0.8f + (float)rng.NextDouble() * 0.4f));
+        rock.transform.localPosition =
+            new Vector3(pos.x, height * 0.32f, pos.z);
+        rock.transform.localRotation = Quaternion.Euler(
+            (float)rng.NextDouble() * 16f - 8f,
+            (float)rng.NextDouble() * 360f,
+            (float)rng.NextDouble() * 16f - 8f);
+        rock.GetComponent<Renderer>().material =
+            DungeonCityVisuals.CreateMaterial(
+                new Color(0.32f, 0.33f, 0.34f), false);
+        if (height <= 1.0f)
+            DungeonCityVisuals.DestroyObject(
+                rock.GetComponent<Collider>());
     }
 
     // Großer Fels für die Berg-Kulisse außerhalb des Levels
