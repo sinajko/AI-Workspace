@@ -253,3 +253,7 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [x] Post: Bloom-Scatter, Sättigung +14, Vignette, dezente chromatische Aberration + Filmkorn.
 - [x] Held Boden-Glow-Ring, Gegner-Visor größer, Schuss-Glow/Trail dicker, Loot-Lichtsäulen, HUD Neon-Rand/Segment-Balken/Niedrig-HP-Vignette, Titel Neon-Glow + Alpha-Zeile.
 - [ ] Janis-Test: Play → START: Himmel/Mond/Sterne/Sporen sichtbar? Look wie Trailer? HUD/Titel geil? FPS/Konsole ok?
+
+## Axt neu – klassische Streitaxt (Janis, 2026-12-26 20:43 Uhr)
+- [x] Sichel-Doppelklinge/Orbit-Splitter verworfen („sieht nichma aus wie ne axt"). DungeonAxe.cs neu: Holzstiel + Lederwicklung, eine große breite Klinge mit geschwungener Schneide (extrudiertes Profil), Hammer-Rückseite, Auge + Keil, Neon nur Akzent (Cyan-Schneide, Pink-Linie in der Klinge, kleiner Kern im Kopf), Trail dezent, Partikel sparsam. Held/Ego/Loot gleicher Bau, Animation/Balance unverändert.
+- [ ] Janis-Test: Play → START, schlagen (Top-Down), V Ego und schlagen – sieht jetzt aus wie eine Axt?
