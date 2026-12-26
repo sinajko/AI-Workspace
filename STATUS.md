@@ -1,3 +1,8 @@
+## Dungeon City – Hellblau raus, tiefes Teal (26.12.2026, 21:30 Uhr)
+- Janis: "die helblauen sachen sollen bestimmt auch nicht so sein". Ursache: helles Cyan (0.1/0.95/1.0) als Unlit-Material an Kristallen, Glow-Pilzen/Beeren, Neon-Trim, Laternen, Brunnen, Tor-Licht; Runen-Linien sogar HDR 1.5/1.7.
+- Fix: Welt-Cyan durchgehend auf tiefes Returnal-Teal (ca. 0.05/0.42/0.52) in ReturnalBiome (22 Stellen), DungeonWorld, DungeonPolish, WavesFloors; Runen Cyan 0.04/0.50/0.60, Magenta 0.80/0.14/0.60 statt HDR. Hellgruen-Glow ebenfalls gedaempft. HUD/Schuesse/Visier bleiben lesbar hell (Gameplay, keine Welt-Deko).
+- Test: Play, Kristalle/Runen/Laternen/Brunnen ansehen: dunkles Teal statt Hellblau, Glow dezent.
+
 ## Dungeon City – Haeuser wie im Trailer-Video (26.12.2026, 21:30 Uhr)
 - Janis: "und die gebeude sehen auch immernoch komischg aus nich wie im video". Trailer-Bild stadt.webp angesehen: dunkle Stein-/Fachwerkhaeuser, steile dunkle Schieferdaecher, warme Fenster, haengende Pink/Cyan-Laternen, Balkone, Ranken, dichte Gasse.
 - Umbau: Fassaden/Trim deutlich dunkler (keine Pastellfarben mehr), alle Daecher dunkles Schiefer-Blau-Grau. HousePolish-Trailer-Pass fuer alle Code-Haeuser/Tuerme/Sued-Reihen/Ruinen: Stein-Erdgeschoss-Band, Fachwerkbalken (senkrecht/waagerecht/diagonal) im Obergeschoss, Balkon mit Gelaender + Blumenkasten, haengende Neon-Laterne (Cyan West/Magenta Ost, Ruinen dunkel), Ranken an den Ecken. Das gequetschte building_facade-Schildpanel ueber jeder Tuer ist raus (sah komisch aus); die Textur laeuft jetzt in der Ruinenwand-Rotation mit.

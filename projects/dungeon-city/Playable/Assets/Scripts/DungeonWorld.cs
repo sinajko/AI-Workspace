@@ -34,7 +34,7 @@ using UnityEngine;
 public static class DungeonWorld
 {
     static readonly Color WarmGlow = new Color(1f, 0.75f, 0.35f);
-    static readonly Color ColdGlow = new Color(0.35f, 0.9f, 1f);
+    static readonly Color ColdGlow = new Color(0.08f, 0.38f, 0.48f);
     static readonly Color Wood = new Color(0.42f, 0.28f, 0.13f);
     static readonly Color WoodDark = new Color(0.30f, 0.19f, 0.09f);
     static readonly Color StoneGrey = new Color(0.32f, 0.31f, 0.30f);
@@ -728,7 +728,7 @@ public static class DungeonWorld
             var ring = Part(parent, PrimitiveType.Cylinder, "WorldFountainRipple",
                 pos + new Vector3(0f, 0.545f, 0f),
                 new Vector3(0.6f, 0.015f, 0.6f),
-                new Color(0.55f, 0.85f, 1f), false, true);
+                new Color(0.10f, 0.40f, 0.52f), false, true);
             var ripple = ring.AddComponent<RippleRing>();
             ripple.phase = i / 3f;
             ripple.maxScale = 2.75f;
@@ -744,7 +744,7 @@ public static class DungeonWorld
             c + new Vector3(0f, 0.04f, 0f), new Vector3(3.2f, 0.08f, 3.2f),
             new Color(0.05f, 0.20f, 0.06f), false);
         Color[] flowers = { WarmGlow, new Color(1f, 0.55f, 0.2f), new Color(0.9f, 0.9f, 0.8f),
-            new Color(0.3f, 1f, 0.45f) };
+            new Color(0.10f, 0.45f, 0.22f) };
         for (int i = 0; i < 14; i++)
         {
             float ang = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -892,7 +892,7 @@ public static class DungeonWorld
                 (float)rng.NextDouble() * 20f - 10f);
         }
         DungeonLights.AddGlowLight(parent, new Vector3(17f, 2f, 46f),
-            new Color(0.25f, 0.8f, 1f), 10f, 2.8f); // Licht-Pass 26.12.: 1,5 -> 2,8
+            new Color(0.08f, 0.38f, 0.50f), 10f, 2.8f); // Licht-Pass 26.12.: 1,5 -> 2,8
     }
 
     static void RuinWall(Transform parent, Vector3 pos, float rotY, float len, float height)

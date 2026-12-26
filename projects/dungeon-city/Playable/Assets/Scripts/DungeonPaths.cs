@@ -297,8 +297,8 @@ public static class DungeonPaths
         bool east = EastHallPaths || mid.x >= 60f;
         bool main = width > PathWidth + 0.1f;
         Material rune = east
-            ? PolishMat(ref runeMagentaMat, new Color(1.6f, 0.25f, 1.3f), true, 0.2f)
-            : PolishMat(ref runeCyanMat, new Color(0.2f, 1.5f, 1.7f), true, 0.2f);
+            ? PolishMat(ref runeMagentaMat, new Color(0.80f, 0.14f, 0.60f), true, 0.2f)
+            : PolishMat(ref runeCyanMat, new Color(0.04f, 0.50f, 0.60f), true, 0.2f);
         Material joint = PolishMat(ref jointMat, new Color(0.07f, 0.07f, 0.08f), false, 0.25f);
         Material puddle = PolishMat(ref puddleMat, new Color(0.05f, 0.10f, 0.16f), false, 0.95f);
         Material manhole = PolishMat(ref manholeMat, new Color(0.16f, 0.16f, 0.18f), false, 0.7f);

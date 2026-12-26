@@ -142,7 +142,7 @@ public class DungeonPolish : MonoBehaviour
             main.startSize = 0.045f;
             main.maxParticles = 220;
             main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(0.35f, 0.9f, 1f, 0.55f),
+                new Color(0.08f, 0.38f, 0.48f, 0.35f),
                 new Color(1f, 0.45f, 0.85f, 0.55f));
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var emission = dust.emission;

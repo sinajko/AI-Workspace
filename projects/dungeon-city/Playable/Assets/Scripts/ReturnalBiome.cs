@@ -319,8 +319,8 @@ public static class ReturnalBiome
         // Trailer-Look (20:10): Pink + Cyan als Neon-Akzente wie in
         // den Video-Bildern, West dazu warmes Stadt-Orange.
         Color[] neons = east
-            ? new[] { new Color(1f, 0.20f, 0.55f), new Color(0.1f, 0.95f, 1f), new Color(1f, 0.30f, 0.45f), new Color(0.2f, 0.9f, 0.7f) }
-            : new[] { new Color(1f, 0.62f, 0.16f), new Color(1f, 0.22f, 0.55f), new Color(0.15f, 0.90f, 1f), new Color(1f, 0.75f, 0.25f) };
+            ? new[] { new Color(1f, 0.20f, 0.55f), new Color(0.05f, 0.42f, 0.52f), new Color(1f, 0.30f, 0.45f), new Color(0.06f, 0.42f, 0.36f) }
+            : new[] { new Color(1f, 0.62f, 0.16f), new Color(1f, 0.22f, 0.55f), new Color(0.06f, 0.40f, 0.50f), new Color(1f, 0.75f, 0.25f) };
         // Full skyline ring around the edges: smaller high-rises (8-11 m)
         // on the north, east and west sides.
         // Kaputte Gebäude in der Ost-Halle (Janis, 26.12.): ein
@@ -382,8 +382,8 @@ public static class ReturnalBiome
             Vector3 p = new Vector3(-13f + (float)rng.NextDouble() * 26f, 0f, -8f + (float)rng.NextDouble() * 16f);
             MidRise(parent, p, 4f + (float)rng.NextDouble() * 1.5f, rng);
         }
-        Tower(parent, new Vector3(-13f, 0f, 8f), 8f, new Color(0.3f, 1f, 0.45f));
-        Tower(parent, new Vector3(13f, 0f, -8f), 9f, new Color(0.1f, 0.95f, 1f));
+        Tower(parent, new Vector3(-13f, 0f, 8f), 8f, new Color(0.10f, 0.45f, 0.22f));
+        Tower(parent, new Vector3(13f, 0f, -8f), 9f, new Color(0.05f, 0.42f, 0.52f));
         for (int i = 0; i < 6; i++)
             Crystal(parent, new Vector3(-14f + (float)rng.NextDouble() * 28f, 0f, -9f + (float)rng.NextDouble() * 18f), rng);
         for (int i = 0; i < 5; i++)
@@ -502,7 +502,7 @@ public static class ReturnalBiome
                     shutter = new Color(0.46f, 0.20f, 0.16f),
                     door = new Color(0.42f, 0.18f, 0.14f),
                     roof = new Color(0.38f, 0.23f, 0.14f),
-                    sign = new Color(0.45f, 0.90f, 1f) };
+                    sign = new Color(0.08f, 0.42f, 0.52f) };
                 break;
         }
         // Trailer-Look (Janis, 26.12. 21:30 Uhr): Nachtstadt wie
@@ -2167,7 +2167,7 @@ public static class ReturnalBiome
         float s = 0.7f + (float)rng.NextDouble() * 0.7f;
         Part(parent, PrimitiveType.Cylinder, "MushroomStem", pos + new Vector3(0, 0.25f * s, 0),
             new Vector3(0.18f * s, 0.5f * s, 0.18f * s), new Color(0.75f, 0.8f, 0.85f), false);
-        Color glowColor = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
+        Color glowColor = rng.NextDouble() < 0.5f ? new Color(0.05f, 0.42f, 0.52f) : new Color(0.10f, 0.45f, 0.22f);
         Part(parent, PrimitiveType.Sphere, "MushroomCap", pos + new Vector3(0, 0.55f * s, 0),
             new Vector3(0.55f * s, 0.3f * s, 0.55f * s), glowColor, false, true);
     }
@@ -2175,7 +2175,7 @@ public static class ReturnalBiome
     static void AlienPod(Transform parent, Vector3 pos, System.Random rng)
     {
         // Glowing alien egg, half-buried in the ground.
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.05f, 0.42f, 0.52f) : new Color(0.10f, 0.45f, 0.22f);
         float s = 0.6f + (float)rng.NextDouble() * 0.5f;
         Part(parent, PrimitiveType.Sphere, "AlienPod", pos + new Vector3(0, 0.35f * s, 0),
             new Vector3(0.8f * s, 1f * s, 0.8f * s), glow, false, true);
@@ -2268,7 +2268,7 @@ public static class ReturnalBiome
         Part(parent, PrimitiveType.Sphere, "FirTip", pos + new Vector3(0, h * 0.35f + 3.9f, 0),
             new Vector3(0.5f, 0.8f, 0.5f), dark, false);
         // A glowing orb in the branches (Returnal).
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.05f, 0.42f, 0.52f) : new Color(0.10f, 0.45f, 0.22f);
         Part(parent, PrimitiveType.Sphere, "FirGlow", pos + new Vector3(0.8f, h * 0.5f, 0.4f),
             new Vector3(0.35f, 0.35f, 0.35f), glow, false, true);
     }
@@ -2308,7 +2308,7 @@ public static class ReturnalBiome
                 new Vector3(0.06f, vh, 0.06f), new Color(0.05f, 0.3f, 0.1f), false);
         }
         // Glowing orbs in the canopy.
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.3f, 1f, 0.45f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.05f, 0.42f, 0.52f) : new Color(0.10f, 0.45f, 0.22f);
         Part(parent, PrimitiveType.Sphere, "JungleGlow1", pos + new Vector3(1.2f, h + 0.8f, 0.5f),
             new Vector3(0.35f, 0.35f, 0.35f), glow, false, true);
         Part(parent, PrimitiveType.Sphere, "JungleGlow2", pos + new Vector3(-1.1f, h + 1.2f, -0.6f),
@@ -3480,8 +3480,8 @@ public static class ReturnalBiome
             // West warm (Bernstein/Grün, Stadt), Ost kalt (Cyan/
             // Türkis, Wildnis) – kein Pink/Lila mehr.
             Color glow = EastHall
-                ? (roll < 0.5 ? new Color(0.1f, 0.95f, 1f) : new Color(0.2f, 0.9f, 0.7f))
-                : (roll < 0.5 ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.85f, 0.4f));
+                ? (roll < 0.5 ? new Color(0.05f, 0.42f, 0.52f) : new Color(0.06f, 0.42f, 0.36f))
+                : (roll < 0.5 ? new Color(0.10f, 0.45f, 0.22f) : new Color(1f, 0.85f, 0.4f));
             var mote = Part(parent, PrimitiveType.Sphere, "Firefly",
                 p, new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
             var drift = mote.AddComponent<FireflyDrift>();
@@ -3501,8 +3501,8 @@ public static class ReturnalBiome
             // West warmes Bernstein/Grün, Ost kaltes Cyan – kein
             // Pink/Lila mehr.
             Color glow = EastHall
-                ? (rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.2f, 0.9f, 0.7f))
-                : (rng.NextDouble() < 0.5f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.7f, 0.3f));
+                ? (rng.NextDouble() < 0.5f ? new Color(0.05f, 0.42f, 0.52f) : new Color(0.06f, 0.42f, 0.36f))
+                : (rng.NextDouble() < 0.5f ? new Color(0.10f, 0.45f, 0.22f) : new Color(1f, 0.7f, 0.3f));
             float len = 2f + (float)rng.NextDouble() * 1.5f;
             var rune = Part(parent, PrimitiveType.Cube, "GlowRune",
                 p + new Vector3(0, 0.04f, 0), new Vector3(len, 0.05f, 0.16f), glow, false, true);
@@ -4130,8 +4130,8 @@ public static class ReturnalBiome
         Part(t, PrimitiveType.Cylinder, "SwingPostR", new Vector3(2f, 1.25f, 0), new Vector3(0.25f, 2.5f, 0.25f), rust, true);
         var bar = Part(t, PrimitiveType.Cylinder, "SwingBar", new Vector3(0, 2.5f, 0), new Vector3(0.22f, 4.4f, 0.22f), rust, false);
         bar.transform.localRotation = Quaternion.Euler(0, 0, 90f);
-        Part(t, PrimitiveType.Cube, "SwingSeat1", new Vector3(-1f, 1f, 0), new Vector3(0.7f, 0.08f, 0.4f), new Color(0.1f, 0.95f, 1f), false, true);
-        Part(t, PrimitiveType.Cube, "SwingSeat2", new Vector3(1f, 0.7f, 0.3f), new Vector3(0.7f, 0.08f, 0.4f), new Color(0.3f, 1f, 0.45f), false, true);
+        Part(t, PrimitiveType.Cube, "SwingSeat1", new Vector3(-1f, 1f, 0), new Vector3(0.7f, 0.08f, 0.4f), new Color(0.05f, 0.42f, 0.52f), false, true);
+        Part(t, PrimitiveType.Cube, "SwingSeat2", new Vector3(1f, 0.7f, 0.3f), new Vector3(0.7f, 0.08f, 0.4f), new Color(0.10f, 0.45f, 0.22f), false, true);
 
         // Broken slide: slanted slab + small ladder.
         var slide = Part(t, PrimitiveType.Cube, "Slide", new Vector3(4.5f, 1.1f, 1.5f), new Vector3(0.9f, 0.15f, 3.4f), new Color(0.5f, 0.2f, 0.08f), true);
