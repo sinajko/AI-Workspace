@@ -1,3 +1,4 @@
+- 27.12. 00:11 Echtes Moos: DungeonMoss.cs neu, moss_patch.png (CC0) auf PC, RuinWallMoss-Kugel raus, Moos an Ruinen/Klippen/Staemmen/Haus-Sockeln/Ufern, Alien-Farne. Commit folgt.
 ## Dungeon City – StrayPipe + gruene Kreise weg (27.12.2026, 00:10 Uhr)
 - Janis: „loesche mal die 10000 straypipe dinger und entferne diese gruenen runden kreise . ka was das sein soll"
 - StrayPipe komplett entfernt (Rohre an den Hausfronten in DungeonWorld.StrayStreet werden nicht mehr gebaut).

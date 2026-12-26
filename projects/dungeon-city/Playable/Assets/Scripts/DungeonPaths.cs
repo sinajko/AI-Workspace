@@ -254,6 +254,7 @@ public static class DungeonPaths
         "Gate", "Arch", "AlienArch", "Janis", "Player", "Quest",
         "Vendor", "Mimic", "Chest", "Spawn",
         "MountainBackdrop", "DrivableCar", "BoundaryCollider",
+            "MossPatch", "AlienFern",
     };
     // reground=true nur fuer den finalen Sweep NACH
     // DungeonHeight.Apply (Sachen stehen schon auf Terrain-

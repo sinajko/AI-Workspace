@@ -1,0 +1,16 @@
+Moos-Textur Dungeon City (Janis, 27.12.2026 00:11)
+===================================================
+Quelle: Poly Haven "Forest Leaves 02" von Rob Tuytel
+Seite: https://polyhaven.com/a/forest_leaves_02
+Datei: forest_leaves_02_diffuse_4k.jpg (4096x4096)
+Lizenz: CC0 1.0 (Public Domain) - frei nutzbar, auch kommerziell,
+keine Namensnennung noetig (hier freiwillig dokumentiert).
+Bearbeitung: auf 1024x1024 verkleinert, abgedunkelt, Gruen
+betont, unregelmaessige Alpha-Maske aus dem Foto geschnitten
+(Moos-Flecken bleiben, Laub/Erde wird transparent), Raender
+laufen unregelmaessig aus - keine Kreise.
+Ablage: Assets/Resources/DungeonCity/moss_patch.png auf Janis PC
+(Binaerdatei, nicht im Repo - wie externe Gebaeude/Held).
+Einsatz (DungeonMoss.cs): Ruinenwaende, Felswaende,
+Baumstaemme, Haus-Sockel, Flussufer + Alien-Farne (Returnal
+Biom 1 Inspiration, keine Original-Assets).

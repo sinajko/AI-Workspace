@@ -2702,6 +2702,21 @@ public static class ReturnalBiome
             drift.phase = (float)rng.NextDouble() * 4f;
         }
 
+        // Moos an den Flussufern (Janis, 27.12. 00:11): flache
+        // Flecken leicht zum Wasser geneigt, nie auf Wegen.
+        for (int i = 0; i < 3; i++)
+        {
+            float t01 = 0.15f + (float)rng.NextDouble() * 0.7f;
+            float side = rng.Next(2) == 0 ? -1f : 1f;
+            Vector3 bank = a + dir * (len * t01)
+                + perp * (side * (RiverWidth * 0.5f + 0.55f));
+            bank.y = 0.10f;
+            if (!DungeonPaths.IsOnPath(bank, 0.4f))
+                DungeonMoss.Patch(parent, bank,
+                    (Vector3.up - perp * side * 0.45f).normalized,
+                    1.8f + (float)rng.NextDouble() * 1.4f,
+                    1.3f + (float)rng.NextDouble() * 1.0f, rng);
+        }
         BuildRiverBlockers(parent, a, b, crossings);
     }
 
@@ -3382,11 +3397,29 @@ public static class ReturnalBiome
             new Vector3(w * 0.32f, h + 0.55f, 0f),
             new Vector3(w * 0.4f, 0.7f, 0.65f), stone, false);
         broken.transform.localRotation = Quaternion.Euler(0f, 0f, -7f);
-        // Moos-Kappe oben + Ranken an beiden Seiten.
-        Part(t, PrimitiveType.Sphere, "RuinWallMoss",
-            new Vector3(-w * 0.2f, h + 0.45f, 0f),
-            new Vector3(w * 0.55f, 0.35f, 0.95f),
-            new Color(0.030f, 0.160f, 0.060f), false);
+        // Echtes Moos (Janis, 27.12. 00:11): Flecken an Front,
+        // Rueckseite und Oberkante der Ruinenwand statt der
+        // gruenen Kugel-Kappe. Plus Alien-Farn am Fuss
+        // (Returnal Biom 1).
+        for (int i = 0; i < 3; i++)
+            DungeonMoss.Patch(t,
+                new Vector3((float)rng.NextDouble() * w * 0.8f - w * 0.4f,
+                    0.7f + (float)rng.NextDouble() * h * 0.65f, 0.36f),
+                Vector3.forward,
+                2.2f + (float)rng.NextDouble() * 1.6f,
+                1.6f + (float)rng.NextDouble() * 1.4f, rng);
+        for (int i = 0; i < 2; i++)
+            DungeonMoss.Patch(t,
+                new Vector3((float)rng.NextDouble() * w * 0.8f - w * 0.4f,
+                    0.7f + (float)rng.NextDouble() * h * 0.6f, -0.36f),
+                Vector3.back,
+                2.0f + (float)rng.NextDouble() * 1.5f,
+                1.5f + (float)rng.NextDouble() * 1.2f, rng);
+        DungeonMoss.Patch(t,
+            new Vector3(-w * 0.15f, h + 0.42f, 0f), Vector3.up,
+            w * 0.6f, 1.1f, rng);
+        DungeonMoss.FernCluster(t,
+            new Vector3(w * 0.42f, 0f, 0.85f), 1.15f, rng);
         Vines(t, new Vector3(w * 0.5f + 0.05f, 0f, 0.1f), h * 0.9f, rng);
         Vines(t, new Vector3(-w * 0.5f - 0.05f, 0f, -0.1f), h * 0.7f, rng);
         // Zwei Kreis-Loecher in der Front (+z), Teal-Ring.

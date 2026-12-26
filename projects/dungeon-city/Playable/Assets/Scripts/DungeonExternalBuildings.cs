@@ -149,6 +149,24 @@ public static class DungeonExternalBuildings
         Vector3 front = Quaternion.Euler(0f, rotY, 0f) * Vector3.forward;
         Vector3 right = Vector3.Cross(Vector3.up, front);
         float half = Mathf.Max(placed.extents.x, placed.extents.z);
+        // Moos am Haus-Sockel (Janis, 27.12. 00:11), Ruinen
+        // staerker + Alien-Farn davor (Returnal Biom 1).
+        int mossCount = ruined ? 3 : 2;
+        for (int i = 0; i < mossCount; i++)
+        {
+            float sideOff = (float)rng.NextDouble() * half * 1.5f
+                - half * 0.75f;
+            DungeonMoss.Patch(parent,
+                pos + front * (half + 0.05f) + right * sideOff
+                    + new Vector3(0f, 0.55f, 0f),
+                front,
+                1.7f + (float)rng.NextDouble() * 1.3f,
+                1.0f + (float)rng.NextDouble() * 0.7f, rng);
+        }
+        if (ruined)
+            DungeonMoss.FernCluster(parent,
+                pos + front * (half + 0.9f) - right * half * 0.5f,
+                1.1f, rng);
         PlaceDeco(parent, "ExternalBuildings/Kenney/lantern",
             pos + front * (half + 0.7f) + right * 1.4f, rotY, 2.2f);
         if (!ruined)

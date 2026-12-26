@@ -280,6 +280,13 @@ public static class DungeonAssetProps
         tree.name = "PackTree";
         // Baum wiegt sich leicht im Wind (Animationen, 20:10).
         // Amplitude winzig – Krone bewegt sich, Stamm bleibt.
+        // Moos am Baumstamm (Janis, 27.12. 00:11).
+        float mossYaw = (float)rng.NextDouble() * 360f;
+        Vector3 mossDir = Quaternion.Euler(0f, mossYaw, 0f)
+            * Vector3.forward;
+        DungeonMoss.Patch(parent,
+            pos + mossDir * 0.30f + new Vector3(0f, 0.75f, 0f),
+            mossDir, 0.85f, 1.5f, rng);
         var treeSway = tree.AddComponent<WindSway>();
         treeSway.amplitude = 0.7f;
         treeSway.phase = pos.x * 1.1f + pos.z * 0.7f;
@@ -1314,8 +1321,23 @@ public static class DungeonAssetProps
                                      float height, System.Random rng)
     {
         Vector3 foot = pos - outward * 0.6f;
-        // CliffMoss-Huegel entfernt (Janis, 27.12. 00:10:
-        // gruene runde Kreise). Ranken/Pilze bleiben.
+        // Echtes Moos an der Felswand (Janis, 27.12. 00:11):
+        // zwei Flecken an der Front statt CliffMoss-Kreisen,
+        // dazu manchmal Alien-Farn am Fuss (Returnal Biom 1).
+        for (int i = 0; i < 2; i++)
+        {
+            float off = (float)rng.NextDouble() * 3.4f - 1.7f;
+            Vector3 p = foot - outward * 0.15f +
+                (alongX ? new Vector3(off, 0f, 0f)
+                        : new Vector3(0f, 0f, off));
+            p.y = 0.8f + i * (1.1f + (float)rng.NextDouble());
+            DungeonMoss.Patch(parent, p, -outward,
+                2.6f + (float)rng.NextDouble() * 1.8f,
+                1.8f + (float)rng.NextDouble() * 1.4f, rng);
+        }
+        if (rng.NextDouble() < 0.5)
+            DungeonMoss.FernCluster(parent,
+                new Vector3(foot.x, 0f, foot.z), 1.05f, rng);
         // Ranken: schmale dunkelgruene Streifen an der Wandfront.
         for (int i = 0; i < 2; i++)
         {
