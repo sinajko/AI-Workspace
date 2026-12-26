@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Volle doppelte Map sehen (26.12.2026, 22:04 Uhr)
+- [ ] Unity oeffnen: Dialog "Map doppelt so gross" mit "Ja, alle 4 Hallen bauen" bestaetigen (baut + speichert alle 4 Hallen, Janis_Level bleibt). Danach Editor-Uebersicht zeigt 120x120. Play -> START: Banner + Leucht-Saeulen, durch Nord-Tor in Nord-Hallen laufen/fahren. Details STATUS.md oben.
+
 ## Naechster Schritt – Compiler + neue Assets pruefen (26.12.2026, 22:02 Uhr)
 - [ ] Unity oeffnen, Play -> START: kein Compiler-Fehler-Dialog. Neue Assets sichtbar: VillagePack-Haeuser/Brunnen/Zaeune West, Ruine Ost, Holotna-Baeume/Felsen/Gras, Free Tree, Demo-Fichten, Berg-Kulisse hinter Nord-Hallen. Nichts pink, Wege/Tore frei. Details STATUS.md oben.
 

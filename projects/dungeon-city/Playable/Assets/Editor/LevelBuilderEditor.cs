@@ -15,8 +15,66 @@ using UnityEditor.SceneManagement;
 // gemeinsamen Wand) – die bisherige untere Ebene hängt jetzt
 // daneben statt darunter. „Level 2 darunter bauen" ist stillgelegt
 // (Code bleibt, FloorController.OneBigLevel = false holt ihn zurück).
+[InitializeOnLoad]
 public static class LevelBuilderEditor
 {
+    // Auto-Check (Janis, 26.12. 22:04: "ich sehe immernoch nur
+    // die haelfte"): Die Map ist doppelt so gross (120x120,
+    // 4 Hallen), aber die gespeicherte Szene war noch der alte
+    // Stand, weil Compile-Fehler neuen Code blockiert hatten
+    // und "Level in Szene bauen" nie lief. Jetzt prueft der
+    // Editor beim Start/Szenen-Oeffnen selbst: Fehlen Hallen
+    // in der Szene, fragt ein Dialog und baut + speichert alle
+    // 4 Hallen. Janis_Level bleibt immer unberuehrt.
+    static LevelBuilderEditor()
+    {
+        EditorSceneManager.sceneOpened += (scene, mode) =>
+            EditorApplication.delayCall += CheckSceneHalls;
+        EditorApplication.delayCall += CheckSceneHalls;
+    }
+
+    static void CheckSceneHalls()
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        var scene = EditorSceneManager.GetActiveScene();
+        if (!scene.IsValid() || scene.name != "SampleScene") return;
+        bool allThere = GameObject.Find(RootName) != null &&
+                        GameObject.Find(RootNameOst) != null &&
+                        GameObject.Find(RootNameNordWest) != null &&
+                        GameObject.Find(RootNameNordOst) != null;
+        if (allThere)
+        {
+            if (!SessionState.GetBool("DC_HallsShown", false))
+            {
+                SessionState.SetBool("DC_HallsShown", true);
+                ShowAllHalls();
+            }
+            return;
+        }
+        if (SessionState.GetBool("DC_HallsAsked", false)) return;
+        SessionState.SetBool("DC_HallsAsked", true);
+        bool build = EditorUtility.DisplayDialog(
+            "Dungeon City – Map doppelt so groß",
+            "Die Map ist doppelt so groß (120 x 120 m, 4 Hallen), " +
+            "aber in deiner Szene fehlen noch Hallen – du siehst nur die Hälfte.\n\n" +
+            "Jetzt alle 4 Hallen in die Szene bauen und speichern? " +
+            "Deine eigenen Sachen unter Janis_Level bleiben.",
+            "Ja, alle 4 Hallen bauen", "Nein, später");
+        if (build)
+        {
+            BuildLevelInScene();
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            Debug.Log("Dungeon City: Alle 4 Hallen gebaut und Szene gespeichert. " +
+                      "Die Map ist jetzt doppelt so groß (120x120).");
+        }
+        else
+        {
+            Debug.LogWarning("Dungeon City: Szene zeigt nur einen Teil der Map. " +
+                "Menü \"Dungeon City → Level in Szene bauen\", dann Strg+S. " +
+                "Im Play wird immer die volle doppelte Map gebaut.");
+        }
+    }
+
     const string RootName = "DungeonCity_Level";
     const string RootNameOst = "DungeonCity_Level_Ost";
     const string RootNameNordWest = "DungeonCity_Level_NordWest";
@@ -264,7 +322,7 @@ public static class LevelBuilderEditor
         {
             view.pivot = new Vector3(57f, 0f, 57f);
             view.rotation = Quaternion.Euler(55f, 0f, 0f);
-            view.size = 85f;
+            view.size = 95f;
             view.cameraSettings.farClip = 1200f;
             view.cameraSettings.nearClip = 0.1f;
             view.Repaint();
