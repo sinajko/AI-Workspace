@@ -245,21 +245,10 @@ public class EnemyDropEmitter : MonoBehaviour
         visual.transform.localRotation = Quaternion.Euler(-18f, 0f, 24f);
         if (variant == 0)
         {
-            // Neon-Axt wie beim Helden.
-            LootPart(visual, PrimitiveType.Cylinder, "LootAxeHandle",
-                new Vector3(0f, -0.18f, 0f), new Vector3(0.09f, 1.05f, 0.09f), dark);
-            LootPart(visual, PrimitiveType.Sphere, "LootAxeHead",
-                new Vector3(0f, 0.38f, 0f), new Vector3(0.22f, 0.28f, 0.20f), metal);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                var blade = LootPart(visual, PrimitiveType.Sphere, "LootAxeBlade",
-                    new Vector3(side * 0.34f, 0.38f, 0f),
-                    new Vector3(0.46f, 0.62f, 0.09f), color, true);
-                blade.transform.localRotation = Quaternion.Euler(0f, 0f, side * -18f);
-            }
-            LootPart(visual, PrimitiveType.Sphere, "LootAxeCore",
-                new Vector3(0f, 0.38f, 0.10f), new Vector3(0.16f, 0.16f, 0.16f),
-                new Color(0.15f, 0.85f, 1f), true);
+            // Neon-Axt wie beim Helden (DungeonAxe), Klinge in
+            // Seltenheitsfarbe, ohne Trails (schwebt nur).
+            var lootAxe = DungeonAxe.Build(visual.transform, 0.85f, color, trails: false);
+            lootAxe.transform.localPosition = new Vector3(0f, -0.18f, 0f);
         }
         else if (variant == 1)
         {

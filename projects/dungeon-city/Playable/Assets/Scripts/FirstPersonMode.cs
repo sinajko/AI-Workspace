@@ -358,66 +358,14 @@ public class FirstPersonMode : MonoBehaviour
         Material tipGlow = ShotFX.GlowMaterial(pink, 2.6f, 0.95f);
         if (tipGlow != null) tip.GetComponent<Renderer>().material = tipGlow;
 
-        // --- Neon-Axt (Waffe 1, Janis: "geiler machen") ---
-        // Grosse doppelschneidige Klinge, Griffwicklung,
-        // Metallplatten + Runen, pulsierender Kern. Von unten
-        // fett, ohne das Fadenkreuz zu verdecken.
+        // --- Neon-Axt (Waffe 1, Janis 26.12. 20:18) ---
+        // Gleicher Bau wie beim Helden (DungeonAxe), kleiner
+        // skaliert, damit sie das Fadenkreuz nicht verdeckt.
         axeModel = new GameObject("EgoAxe");
         axeModel.transform.SetParent(viewmodel.transform, false);
         axeModel.transform.localPosition = new Vector3(0.05f, -0.10f, 0.08f);
         axeModel.transform.localRotation = Quaternion.Euler(-18f, 0f, -24f);
-        Part(axeModel, PrimitiveType.Cylinder, "Handle",
-            new Vector3(0f, -0.02f, 0f), new Vector3(0.042f, 0.46f, 0.042f), dark);
-        for (int i = 0; i < 5; i++)
-        {
-            GameObject wrap = Part(axeModel, PrimitiveType.Cylinder, "GripWrap",
-                new Vector3(0f, -0.30f + i * 0.075f, 0f),
-                new Vector3(0.052f, 0.034f, 0.052f), i % 2 == 0 ? gunmetal : pink);
-            if (i % 2 == 1)
-            {
-                Material wrapGlow = ShotFX.GlowMaterial(pink, 1.7f, 0.95f);
-                if (wrapGlow != null) wrap.GetComponent<Renderer>().material = wrapGlow;
-            }
-        }
-        Part(axeModel, PrimitiveType.Sphere, "Pommel",
-            new Vector3(0f, -0.42f, 0f), new Vector3(0.065f, 0.065f, 0.065f), gunmetal);
-        GameObject spike = Part(axeModel, PrimitiveType.Cube, "Spike",
-            new Vector3(0f, 0.52f, 0f), new Vector3(0.045f, 0.16f, 0.045f), gunmetal);
-        spike.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-        Part(axeModel, PrimitiveType.Sphere, "Head",
-            new Vector3(0f, 0.34f, 0f), new Vector3(0.13f, 0.19f, 0.12f), gunmetal);
-        Material bladeGlow = ShotFX.GlowMaterial(pink, 2.1f, 0.96f);
-        Material edgeGlow = ShotFX.GlowMaterial(cyan, 2.8f, 0.96f);
-        for (int side = -1; side <= 1; side += 2)
-        {
-            GameObject plate = Part(axeModel, PrimitiveType.Cube, "Plate",
-                new Vector3(side * 0.075f, 0.34f, 0.045f),
-                new Vector3(0.11f, 0.20f, 0.028f), dark);
-            plate.transform.localRotation = Quaternion.Euler(0f, 0f, side * 14f);
-            GameObject rune = Part(axeModel, PrimitiveType.Cube, "Rune",
-                new Vector3(side * 0.075f, 0.34f, 0.065f),
-                new Vector3(0.018f, 0.11f, 0.012f), cyan);
-            rune.transform.localRotation = Quaternion.Euler(0f, 0f, side * 32f);
-            if (edgeGlow != null) rune.GetComponent<Renderer>().material = edgeGlow;
-            for (int i = 0; i < 3; i++)
-            {
-                float t = i / 2f;
-                float bx = side * (0.16f + Mathf.Sin(t * Mathf.PI) * 0.075f);
-                float by = 0.50f - t * 0.34f;
-                GameObject blade = Part(axeModel, PrimitiveType.Sphere, "Blade",
-                    new Vector3(bx, by, 0f), new Vector3(0.20f, 0.24f, 0.038f), pink);
-                if (bladeGlow != null) blade.GetComponent<Renderer>().material = bladeGlow;
-                GameObject edge = Part(axeModel, PrimitiveType.Sphere, "Edge",
-                    new Vector3(bx + side * 0.085f, by, 0f),
-                    new Vector3(0.055f, 0.22f, 0.042f), cyan);
-                if (edgeGlow != null) edge.GetComponent<Renderer>().material = edgeGlow;
-            }
-        }
-        GameObject axeCore = Part(axeModel, PrimitiveType.Sphere, "AxeCore",
-            new Vector3(0f, 0.34f, 0.055f), new Vector3(0.062f, 0.062f, 0.062f), cyan);
-        Material axeCoreGlow = ShotFX.GlowMaterial(cyan, 2.7f, 0.96f);
-        if (axeCoreGlow != null) axeCore.GetComponent<Renderer>().material = axeCoreGlow;
-        axeCore.AddComponent<AxeGlowPulse>();
+        DungeonAxe.Build(axeModel.transform, 0.55f, pink);
     }
 
     private GameObject Part(GameObject parent, PrimitiveType type, string partName,
