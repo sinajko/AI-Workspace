@@ -3303,24 +3303,17 @@ public static class ReturnalBiome
             }
         }
 
-        // Moos-Huegelchen an Weg-/Mauerraendern + Glow-Flora:
-        // der gruene Teppich, der in Biom 1 alles verbindet.
-        Color mossDark = new Color(0.020f, 0.115f, 0.045f);
-        Color mossLight = new Color(0.045f, 0.210f, 0.075f);
-        for (int i = 0; i < 80; i++)
+        // Moos-Huegelchen entfernt (Janis, 27.12. 00:10:
+        // "entferne diese gruenen runden kreise") - die
+        // flachen gruenen Kugeln sahen aus wie Kreise.
+        // Leuchtpilze bleiben, ohne Huegel darunter.
+        for (int i = 0; i < 27; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f,
                                     2f + (float)rng.NextDouble() * 53f);
             if (NearSpecial(p) || NearRiver(p, 0.6f) ||
                 DungeonPaths.IsOnPath(p, 0.9f)) continue;
-            float ms = 1.1f + (float)rng.NextDouble() * 1.8f;
-            var mound = Part(t, PrimitiveType.Sphere, "MossMound",
-                p + new Vector3(0f, 0.10f * ms, 0f),
-                new Vector3(ms, 0.34f * ms, ms * 0.85f),
-                Color.Lerp(mossDark, mossLight, (float)rng.NextDouble()), false);
-            mound.transform.localRotation = Quaternion.Euler(0f,
-                (float)rng.NextDouble() * 360f, 0f);
-            if (i % 3 == 0) Mushroom(t, p + new Vector3(0.5f, 0f, 0.3f), rng);
+            Mushroom(t, p, rng);
         }
         // Kleine Teal-Glow-Spitzen im Gras (dosiert).
         for (int i = 0; i < 48; i++)

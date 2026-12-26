@@ -416,9 +416,7 @@ public static class DungeonWorld
                     new Vector3(x + 1.2f, 2.6f, z),
                     new Vector3(0.9f, 0.7f, 0.35f),
                     new Color(0.42f, 0.44f, 0.46f), false);
-                Part(parent, PrimitiveType.Cylinder, "StrayPipe",
-                    new Vector3(x - 1.4f, 2.2f, z),
-                    new Vector3(0.14f, 4.4f, 0.14f), darkMetal, false);
+                // StrayPipe entfernt (Janis, 27.12. 00:10).
                 var poster = Part(parent, PrimitiveType.Cube,
                     "StrayPoster",
                     new Vector3(x + 0.2f, 1.5f, z - side * 0.15f),

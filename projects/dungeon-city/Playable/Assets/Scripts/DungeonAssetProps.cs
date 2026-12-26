@@ -1314,23 +1314,8 @@ public static class DungeonAssetProps
                                      float height, System.Random rng)
     {
         Vector3 foot = pos - outward * 0.6f;
-        var moss = new Color(0.10f, 0.22f, 0.10f);
-        var vine = new Color(0.07f, 0.16f, 0.08f);
-        for (int i = 0; i < 2; i++)
-        {
-            float off = (float)rng.NextDouble() * 2.4f - 1.2f;
-            Vector3 p = foot + (alongX ? new Vector3(off, 0f, 0f)
-                                       : new Vector3(0f, 0f, off));
-            var mound = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            mound.name = "CliffMoss";
-            mound.transform.SetParent(parent, false);
-            float w = 1.4f + (float)rng.NextDouble() * 1.2f;
-            mound.transform.localScale = new Vector3(w, 0.55f, w * 0.8f);
-            mound.transform.localPosition = new Vector3(p.x, 0.12f, p.z);
-            DungeonCityVisuals.DestroyObject(mound.GetComponent<Collider>());
-            mound.GetComponent<Renderer>().material =
-                DungeonCityVisuals.CreateMaterial(moss, false);
-        }
+        // CliffMoss-Huegel entfernt (Janis, 27.12. 00:10:
+        // gruene runde Kreise). Ranken/Pilze bleiben.
         // Ranken: schmale dunkelgruene Streifen an der Wandfront.
         for (int i = 0; i < 2; i++)
         {

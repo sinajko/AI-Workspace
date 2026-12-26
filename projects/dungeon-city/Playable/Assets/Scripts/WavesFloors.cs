@@ -1107,7 +1107,10 @@ public class FloorController : MonoBehaviour
             }
             else if (t.name == "SunRay" ||
                      t.name == "WorldNorthGateBeamL" ||
-                     t.name == "WorldNorthGateBeamR")
+                     t.name == "WorldNorthGateBeamR" ||
+                     t.name == "StrayPipe" ||
+                     t.name == "MossMound" ||
+                     t.name == "CliffMoss")
             {
                 // Strahlen entfernt (Janis, 26.12. 22:33: „sunray ist
                 // ja immernoch da"): Alte SunRay-Sprites und Nord-Tor-

@@ -1,3 +1,11 @@
+## Dungeon City – StrayPipe + gruene Kreise weg (27.12.2026, 00:10 Uhr)
+- Janis: „loesche mal die 10000 straypipe dinger und entferne diese gruenen runden kreise . ka was das sein soll"
+- StrayPipe komplett entfernt (Rohre an den Hausfronten in DungeonWorld.StrayStreet werden nicht mehr gebaut).
+- Gruene runde Kreise = Moos-Huegelchen (flache gruene Kugeln, 80 je Halle) + CliffMoss an Felswaenden: komplett entfernt, Leuchtpilze/Ranken bleiben.
+- Altlasten in gespeicherter Szene werden beim Play geloescht (RestoreBiomeScripts: StrayPipe/MossMound/CliffMoss wie SunRay-Cleanup).
+- Nur statische Checks, kein Unity-Lauf.
+- Test: Play -> START, keine Rohre an Fronten, keine gruenen Kreise/Huegelchen.
+
 ## Dungeon City – Waldboden-Wege, frei und sauber (26.12.2026, 23:59 Uhr)
 - Janis: „die weege sind nicht frei. und sauber sind sie nicht. mache die wege ohne feste textur. such dir waldboden als textur für den boden des weges"
 - Wege ohne feste Textur: KEINE Pflasterplatten/Bordsteine/Fugen/Pfuetzen/Kanaldeckel mehr. Jedes Segment ist ein weiches Waldboden-Band (Mesh, Vertices alle ~1 m, folgt Terrain pro Vertex) mit Waldboden-Textur Poly Haven „Forest Floor" (CC0, eye-candy.xyz, Quelle/Lizenz in projects/dungeon-city/QUELLEN-WALDBODEN-WEG.txt, Datei forest_path.png auf PC in Assets/Resources/DungeonCity/, Alpha-Auslauf an Raendern eingebacken, transparentes Material). Zeichnungs-Linien unveraendert, Bruecken bleiben.

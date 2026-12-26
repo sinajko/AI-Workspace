@@ -1,3 +1,6 @@
+## Naechster Schritt – StrayPipe/gruene Kreise weg pruefen (27.12.2026, 00:10 Uhr)
+- [ ] Play -> START GAME: keine StrayPipe-Rohre mehr, keine gruenen runden Kreise (Moos-Huegelchen) mehr. Details STATUS.md oben.
+
 ## Naechster Schritt – Waldboden-Wege pruefen (26.12.2026, 23:59 Uhr)
 - [ ] Play -> START GAME: Ladebalken laeuft, Wege sind weicher Waldboden (keine Platten/Bordsteine), Raender laufen weich aus, Wege komplett frei und sauber (auch Gras/Steine/Deko am Rand weg), Bruecken/Tore ok. Details STATUS.md oben.
 
