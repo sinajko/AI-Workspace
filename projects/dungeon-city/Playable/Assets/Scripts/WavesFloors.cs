@@ -399,6 +399,18 @@ public class FloorController : MonoBehaviour
     // bleibt stehen: Flag auf false setzen, dann läuft alles
     // wieder wie vorher.
     public static bool OneBigLevel = true;
+    // Runtime-Selbstheilung (Janis, 26.12.): Play baut das Level
+    // IMMER frisch aus dem Code, statt das in der Szene
+    // gespeicherte Level zu benutzen. Vorher nahm Play das
+    // Szenen-Level 1:1 – stand dort noch ein alter Stand (nicht
+    // neu gebaut), sah Janis alte Flaggen/Bäume/Wiese, obwohl
+    // der Code längst neuer war. Jetzt werden die Szenen-Roots
+    // (DungeonCity_Level / _Ost) beim Play-Start nur zur
+    // Laufzeit entfernt und alles neu gebaut – die gespeicherte
+    // Szene bleibt unverändert, „Janis_Level" (Janis' eigene
+    // Sachen) wird nie angefasst. Auf false setzen, wenn Play
+    // wieder das Szenen-Level wie gespeichert benutzen soll.
+    public static bool AlwaysFreshBuild = true;
     // Breite einer Level-Hälfte; die Ost-Hälfte steht um so viel
     // versetzt neben der West-Hälfte (Arena x = -3..57, Ost-Halle
     // x = 57..117).
@@ -457,13 +469,26 @@ public class FloorController : MonoBehaviour
         }
 
         // Hand-built level in the scene ("Dungeon City / Level in Szene
-        // bauen")? Use it as-is instead of generating a new one, so
-        // everything Janis moved, copied or deleted stays put.
-        LevelData sceneLevel = FindObjectOfType<LevelData>();
-        if (sceneLevel != null)
+        // bauen")? Früher wurde es 1:1 benutzt – dann sah Janis
+        // beim Play den alten gespeicherten Stand (Flaggen,
+        // Bäume, Wiese), wenn er nicht neu gebaut hatte. Jetzt
+        // (AlwaysFreshBuild) wird das Szenen-Level zur Laufzeit
+        // entfernt und frisch aus dem Code gebaut, damit Play
+        // immer den aktuellen Stand zeigt. Die gespeicherte
+        // Szene ändert sich dadurch nicht, und „Janis_Level"
+        // bleibt immer stehen.
+        if (AlwaysFreshBuild)
         {
-            UseSceneLevel(sceneLevel);
-            return;
+            RemoveSceneLevelRoots();
+        }
+        else
+        {
+            LevelData sceneLevel = FindObjectOfType<LevelData>();
+            if (sceneLevel != null)
+            {
+                UseSceneLevel(sceneLevel);
+                return;
+            }
         }
 
         ClearFloorContent();
@@ -551,6 +576,14 @@ public class FloorController : MonoBehaviour
         pathfinder.RebuildGrid();
 
         RestoreBiomeScripts();
+
+        // Pink-Fix für den frischen Runtime-Bau: Pack-Materialien
+        // mit Built-in-Shadern (Gridness-Flaggen, Regal, Waffen)
+        // auf URP umstellen. BootstrapFull.FixScene läuft vor dem
+        // Levelbau (FloorController.Start kommt später), darum
+        // hier nochmal nach dem Bau – sonst wären die frisch
+        // gebauten Pack-Props lila.
+        DungeonMaterialFix.FixScene();
 
         waves.contentRoot = contentRoot;
         waves.rooms = floorRooms;
@@ -673,6 +706,46 @@ public class FloorController : MonoBehaviour
         // Kurze Pause zum Loot-Einsammeln, dann nächste Welle.
         yield return new WaitForSeconds(3f);
         waves.NextWave();
+    }
+
+    // Szenen-Level-Roots zur Laufzeit entfernen (nur Play, die
+    // gespeicherte Szene bleibt unverändert), damit danach frisch
+    // aus dem Code gebaut wird. „Janis_Level" wird bewusst nie
+    // angefasst – dort liegen Janis' eigene Sachen. Objekte
+    // werden erst deaktiviert, damit ihre Collider den
+    // Pfadfinder-Grid-Rebuild nicht mehr sehen (Destroy wirkt
+    // erst am Frame-Ende).
+    private void RemoveSceneLevelRoots()
+    {
+        int removed = 0;
+        foreach (var level in FindObjectsOfType<LevelData>())
+        {
+            if (level == null) continue;
+            GameObject root = level.gameObject;
+            // Nie etwas unter „Janis_Level" anfassen.
+            bool underJanis = false;
+            for (Transform t = level.transform; t != null; t = t.parent)
+                if (t.name == "Janis_Level") { underJanis = true; break; }
+            if (underJanis) continue;
+            root.SetActive(false);
+            Destroy(root);
+            removed++;
+        }
+        foreach (string rootName in new[]
+                 { "DungeonCity_Level", "DungeonCity_Level_Ost" })
+        {
+            var root = GameObject.Find(rootName);
+            if (root != null)
+            {
+                root.SetActive(false);
+                Destroy(root);
+                removed++;
+            }
+        }
+        if (removed > 0)
+            Debug.Log("Dungeon City: Szenen-Level zur Laufzeit entfernt, " +
+                      "Level wird frisch aus dem Code gebaut " +
+                      "(Janis_Level bleibt).");
     }
 
     // Play with a hand-built scene level: floor, walls, rooms, biome,

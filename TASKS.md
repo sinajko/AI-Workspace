@@ -123,3 +123,10 @@ Janis (26.12.2026, 16:02–16:05 Uhr): „Schau auch nochmal nach den Soundeffek
 Janis (26.12.2026, 16:07 Uhr): Unity-Dialog „contains compilation errors", CS1061 receiveShadow. Tippfehler in 5 Dateien gefixt (receiveShadows), Details in STATUS.md „Dungeon City – Compiler-Fehler-Fix receiveShadows (26.12.2026)".
 
 - [ ] Unity neu öffnen: kein Fehler-Dialog mehr, Console ohne rote Fehler? Dann „Level in Szene bauen" + Strg+S, Play: Flaggen klein und sauber, Bäume dunkelgrün, Terrain/SFX/Held/Krake/Janis_Level sichtbar?
+
+## Nächster Schritt – Flaggen/Bäume/Wiese/Returnal-Polish + Play baut immer frisch (26.12.2026)
+
+Janis (26.12.2026, 16:12 Uhr): „Kümmer dich mal um die Flaggen. Und um die Bäume, dass die endlich wieder grün sind. Und um die Wiese. Dass alles voll mit Wiese ist. Und denk an Returnal, ey." Details in STATUS.md „Dungeon City – Flaggen/Bäume/Wiese/Returnal-Polish + Runtime-Selbstheilung (26.12.2026)".
+
+- [ ] Einfach Play drücken (KEIN „Level in Szene bauen" nötig – Play baut jetzt immer frisch aus dem Code, alter Szenen-Stand kann nicht mehr erscheinen; „Janis_Level" bleibt): (1) Flaggen klein (ca. 1,1 m), flach an Felswand/Tor/Markt, nichts hängt in der Luft oder aus dem Level? (2) Bäume klar grün (dunkles Dungeon-Grün), Stämme braun, beide Hallen? (3) Alles voll Wiese – dichtes Gras + Blumen überall außer Wegen/Flüssen/Plätzen? (4) Returnal-Look: Felsen/Berge, Leuchtpilze/Pods/Kristalle, kalter Nebel, warmes Stadtlicht West gegen kaltes Ost? (5) Nichts pink, FPS ok, keine Console-Fehler?
+- [ ] Für den Editor-Stand weiterhin: „Dungeon City → Level in Szene bauen" + Strg+S. Eigene Sachen gehören unter „Janis_Level" – nur die überleben jeden Neuaufbau und erscheinen auch im Play.

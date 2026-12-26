@@ -6,8 +6,10 @@ using UnityEditor.SceneManagement;
 // real, editable GameObjects (floor, walls, rooms, meadow, trees,
 // houses, city, safe room) instead of generating it at Play.
 // Janis can then move, rotate, scale, copy, delete and add anything
-// in the Editor, and it stays. At Play, FloorController finds the
-// LevelData on the root and uses the scene level as-is.
+// in the Editor, and it stays in the scene. At Play the level is
+// always rebuilt fresh from code (FloorController.AlwaysFreshBuild),
+// so Janis never sees a stale saved stand; his own objects belong
+// under „Janis_Level", which Play never touches.
 // Eine große Ebene (Janis, 26.12.): „Level in Szene bauen" baut
 // West- und Ost-Halle nebeneinander auf y=0 (Durchgang in der
 // gemeinsamen Wand) – die bisherige untere Ebene hängt jetzt
@@ -159,7 +161,8 @@ public static class LevelBuilderEditor
                       ? ", Ost-Halle unter " + RootNameOst + " daneben, Durchgang in der gemeinsamen Wand"
                       : "") +
                   "). Jetzt kannst du alles anklicken, verschieben (W), drehen (E), skalieren (R), " +
-                  "kopieren (Strg+D) und löschen. Szene speichern nicht vergessen!");
+                  "kopieren (Strg+D) und löschen. Szene speichern nicht vergessen! " +
+                  "Play baut immer frisch aus dem Code – eigene Sachen unter Janis_Level bleiben.");
     }
 
     // Eine Level-Hälfte in die Szene bauen: Bodentiles, Außenwände

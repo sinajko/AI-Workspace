@@ -182,8 +182,8 @@ public static class DungeonGroundTexture
         // Wie viel Wiese an dieser Stelle: Grundwert je Halle,
         // große Flecken über Macro/Medium, Park-Boost, Erde frisst
         // die Wiese an Wegen/Gebäuden weg.
-        float meadow = Mathf.Lerp(0.92f, 0.72f, east)
-                       + (macro - 0.5f) * 0.42f
+        float meadow = Mathf.Lerp(0.97f, 0.86f, east)
+                       + (macro - 0.5f) * 0.30f
                        + (medium - 0.5f) * 0.24f
                        + boost * 0.35f;
         meadow = Mathf.Clamp01(meadow) * (1f - earth);
@@ -193,11 +193,11 @@ public static class DungeonGroundTexture
             new Color(0.030f, 0.135f, 0.040f),
             new Color(0.018f, 0.095f, 0.052f), east);
         Color grassMid = Color.Lerp(
-            new Color(0.060f, 0.300f, 0.060f),
-            new Color(0.035f, 0.220f, 0.080f), east);
+            new Color(0.055f, 0.340f, 0.060f),
+            new Color(0.032f, 0.255f, 0.080f), east);
         Color grassLight = Color.Lerp(
-            new Color(0.140f, 0.420f, 0.085f),
-            new Color(0.050f, 0.285f, 0.120f), east);
+            new Color(0.130f, 0.470f, 0.085f),
+            new Color(0.045f, 0.330f, 0.120f), east);
         Color dry = Color.Lerp(
             new Color(0.235f, 0.300f, 0.095f),
             new Color(0.120f, 0.210f, 0.085f), east);

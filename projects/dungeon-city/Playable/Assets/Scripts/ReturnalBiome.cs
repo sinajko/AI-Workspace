@@ -154,11 +154,11 @@ public static class ReturnalBiome
             // Scheiben) + glowing mushrooms + glowing bushes.
             // Zonen-Identität: West = Stadt-Wiese (mehr Wiesen),
             // Ost = Wildnis (mehr Leuchtpilze, Pods, Kristalle).
-            int meadows = EastHall ? 10 : 14; // dichter (Janis, 26.12.)
-            int mushrooms = EastHall ? 12 : 6;
-            int bushes = EastHall ? 10 : 8;
-            int pods = EastHall ? 7 : 4;
-            int crystals = EastHall ? 7 : 3;
+            int meadows = EastHall ? 14 : 20; // „alles voll mit Wiese" (Janis, 26.12.)
+            int mushrooms = EastHall ? 16 : 8;
+            int bushes = EastHall ? 13 : 10;
+            int pods = EastHall ? 10 : 6;
+            int crystals = EastHall ? 10 : 5;
             for (int i = 0; i < meadows; i++)
             {
                 Vector3 p = RandomPointInRoom(room, rng, 2.5f);
@@ -201,7 +201,7 @@ public static class ReturnalBiome
         // aus wie grüne Kreise (Janis, 26.12.), die Primitive
         // waren tausende GameObjects. Jetzt: keine Scheiben,
         // Halme als zwei Meshes, Pack-Gras als echte Pflanzen.
-        for (int i = 0; i < (EastHall ? 120 : 175); i++)
+        for (int i = 0; i < (EastHall ? 170 : 240); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -212,7 +212,7 @@ public static class ReturnalBiome
                 0.8f + (float)rng.NextDouble() * 0.5f);
 #endif
         }
-        for (int i = 0; i < (EastHall ? 260 : 370); i++)
+        for (int i = 0; i < (EastHall ? 650 : 900); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -482,8 +482,8 @@ public static class ReturnalBiome
     {
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = new Color(0.03f, 0.035f, 0.07f);
-        RenderSettings.fogDensity = 0.011f;
+        RenderSettings.fogColor = new Color(0.025f, 0.04f, 0.08f);
+        RenderSettings.fogDensity = 0.013f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         // Janis, 26.12.: „Sonne sieht komisch aus, einfach nur ein
         // Fleck auf dem Boden" – die Overhead-Spots malten eine
@@ -608,7 +608,7 @@ public static class ReturnalBiome
     {
         if (NearSpecial(pos) || NearRiver(pos) ||
             DungeonPaths.IsOnPath(pos, 0.4f)) return;
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < 4; i++)
         {
             Vector3 p = pos + new Vector3(
                 (float)rng.NextDouble() * 2.4f - 1.2f, 0f,
@@ -620,7 +620,7 @@ public static class ReturnalBiome
 #endif
         }
         bool flowerPlaced = false;
-        double flowerChance = EastHall ? 0.20 : 0.50;
+        double flowerChance = EastHall ? 0.30 : 0.65;
         if (rng.NextDouble() < flowerChance)
         {
 #if UNITY_EDITOR
@@ -654,7 +654,7 @@ public static class ReturnalBiome
                     petals[rng.Next(petals.Length)], false);
             }
         }
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 9; i++)
         {
             Vector3 p = pos + new Vector3(
                 (float)rng.NextDouble() * 2.6f - 1.3f, 0f,
@@ -854,7 +854,7 @@ public static class ReturnalBiome
 
     static void GrassBlades(Transform parent, Vector3 pos, System.Random rng)
     {
-        int blades = 14 + rng.Next(6);
+        int blades = 18 + rng.Next(8);
         for (int i = 0; i < blades; i++)
         {
             Vector3 basePos = pos + new Vector3(
@@ -864,7 +864,7 @@ public static class ReturnalBiome
             Vector3 side = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
             Vector3 facing = new Vector3(-side.z, 0f, side.x);
             float width = 0.055f + (float)rng.NextDouble() * 0.06f;
-            float height = 0.28f + (float)rng.NextDouble() * 0.24f;
+            float height = 0.32f + (float)rng.NextDouble() * 0.28f;
             float lean = 0.08f + (float)rng.NextDouble() * 0.20f;
             Vector3 left = basePos - side * width;
             Vector3 right = basePos + side * width;
@@ -896,6 +896,8 @@ public static class ReturnalBiome
         go.transform.SetParent(parent, false);
         var mesh = new Mesh();
         mesh.name = name;
+        // Dichte Wiese: mehr als 65.535 Verts pro Mesh möglich.
+        mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
         mesh.SetVertices(verts);
         var tris = new int[verts.Count];
         var normals = new Vector3[verts.Count];

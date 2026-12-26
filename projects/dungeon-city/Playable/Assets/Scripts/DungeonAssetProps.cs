@@ -215,9 +215,20 @@ public static class DungeonAssetProps
             {
                 if (mats[i] == null || !mats[i].HasProperty("_TopColor")) continue;
                 var clone = new Material(mats[i]);
-                clone.SetColor("_TopColor", new Color(0.045f, 0.15f, 0.06f));
+                // Klar grün lesbar (Janis, 26.12.: „Bäume, dass
+                // die endlich wieder grün sind") – dunkles
+                // Dungeon-Grün, aber nicht fast schwarz, nicht
+                // gelb, nicht giftgrün.
+                clone.SetColor("_TopColor", new Color(0.055f, 0.26f, 0.085f));
                 if (clone.HasProperty("_BottomColor"))
-                    clone.SetColor("_BottomColor", new Color(0.025f, 0.08f, 0.04f));
+                    clone.SetColor("_BottomColor", new Color(0.030f, 0.15f, 0.055f));
+                // Falls der Shader zusätzlich _Color/_BaseColor
+                // multipliziert: Weiß dort würde die Blätter
+                // aufhellen/auswaschen – auf Grün setzen.
+                if (clone.HasProperty("_Color"))
+                    clone.SetColor("_Color", new Color(0.70f, 1.00f, 0.70f));
+                if (clone.HasProperty("_BaseColor"))
+                    clone.SetColor("_BaseColor", new Color(0.70f, 1.00f, 0.70f));
                 mats[i] = clone;
                 changed = true;
             }
@@ -931,8 +942,12 @@ public static class DungeonAssetProps
 
         // Kleine Banner flach an Süd- und Nordwand, im Level,
         // nichts ragt durch die Wand (siehe TryPlaceBannerAt).
-        TryPlaceBannerAt(parent, new Vector3(3f, 2.75f, -1.35f), 0f, 0.45f);
-        TryPlaceBannerAt(parent, new Vector3(33f, 2.75f, 55.35f), 180f, 0.45f);
+        // Direkt vor der Felswand (Felsen stehen bei z=-3,35 /
+        // 57,35, Front ca. z=-2 / 56) – vorher hingen sie bei
+        // z=-1,35 / 55,35 frei in der Luft (Janis, 26.12.:
+        // „Die Flaggen hängen auch noch doof da").
+        TryPlaceBannerAt(parent, new Vector3(3f, 2.75f, -2.1f), 0f, 0.45f);
+        TryPlaceBannerAt(parent, new Vector3(33f, 2.75f, 56.1f), 180f, 0.45f);
 
         if (!east)
         {
@@ -1065,7 +1080,46 @@ public static class DungeonAssetProps
         flag.name = "PackBanner";
         DestroyColliders(flag);
         foreach (var r in flag.GetComponentsInChildren<Renderer>())
+        {
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            // Doppelseitig: Die Flagge muss von der Raumseite
+            // sichtbar sein, egal wie das Mesh gedreht ist –
+            // sonst hängt sie „doof" bzw. unsichtbar an der Wand
+            // (Janis, 26.12.). Material klonen, Original bleibt.
+            var mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || !mats[i].HasProperty("_Cull")) continue;
+                var clone = new Material(mats[i]);
+                clone.SetFloat("_Cull", 0f);
+                mats[i] = clone;
+                changed = true;
+            }
+            if (changed) r.sharedMaterials = mats;
+        }
+        // Gemessen statt geraten (Janis, 26.12.: „Die Flaggen
+        // hängen auch noch doof da"): Echte Bounds nehmen, auf
+        // ca. 1,1 m Breite skalieren und so schieben, dass die
+        // Mitte an pos hängt und die Oberkante bei pos.y sitzt.
+        // Damit ist egal, wo der Pivot im Mesh sitzt – nichts
+        // hängt unter dem Boden oder aus dem Level.
+        Bounds b = LocalBounds(parent, flag);
+        float width = Mathf.Max(b.size.x, b.size.z);
+        if (width > 0.01f)
+        {
+            float factor = 1.1f / width;
+            flag.transform.localScale *= factor;
+            b = LocalBounds(parent, flag);
+        }
+        Vector3 shift = new Vector3(
+            pos.x - b.center.x,
+            pos.y - b.max.y,
+            pos.z - b.center.z);
+        // Unterkante nie unter 0,35 m (nicht im Boden/Weg).
+        if (b.min.y + shift.y < 0.35f)
+            shift.y += 0.35f - (b.min.y + shift.y);
+        flag.transform.localPosition += shift;
         return true;
     }
 
