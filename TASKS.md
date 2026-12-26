@@ -237,3 +237,8 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [x] Wasser-Effekt: halbtransparent + Normal-Map-Gegen-Scroll + Glanz, Schaum-Streifen an beiden Ufern, Schaum/Spritzer an Brückenpfeilern und Quelle, Brunnen-Fontäne + Ripple-Ringe, mehr Glitzer mit der Strömung.
 - [x] Animationen: Held Tempo gedeckelt/geglättet, Gegner-Treiber (Mutant/Ghoul/Swamper) Spieler gecacht + Tempo geglättet, Swamper-Füße am Boden, Cyborg-Gesten Crossfade, Vögel Banking, Kraken geglättet + Tentakel über Boden, Banner/Schilder/Bäume/Lichterketten Wind, Neon-Flackern, Auto Räder sauber + Karosserie-Roll/Pitch. Ehrlich: Pack-Todes-Animationen laufen weiter nicht (Health zerstört sofort), Code-Held hat kein echtes Rig (keine Knie), Gras-Wind nur an Bäumen/Bannern (kombiniertes Gras-Mesh, Performance).
 - [ ] Janis-Test: Play → START (kein Neubau nötig): Stadt dichter/größere Häuser? Felsen-Abstand ok, Tore frei? Wasser an Fluss/Brücke/Brunnen ansehen, Animationen (Held/Gegner/Banner/Neon/Auto), Ego V, FPS/Konsole ok?
+
+## Compilation-Fehler gefixt (Janis, 2026-12-26 20:15 Uhr)
+- [x] Fehler aus Editor.log: `DungeonNewAssets.cs(650,23)` + `(656,23)` CS1061 – `AnimationClipPlayable.SetAnimationClip` gibt es in Unity 2022.3.20f1 nicht (Cyborg-Gesten-Crossfade aus dem Leveldesign-Batch 2fb3c33).
+- [x] Fix: freien Mixer-Eingang per Disconnect/DestroyPlayable durch ein neues AnimationClipPlayable mit dem Clip ersetzen + neu verbinden, Blend-Gewichte bleiben. Alle Skripte auf SetAnimationClip gegreppt – keine weiteren Stellen.
+- [ ] Janis-Test: Unity neu öffnen / Play – kein Fehlerdialog mehr, Cyborg-Gesten blenden weich?

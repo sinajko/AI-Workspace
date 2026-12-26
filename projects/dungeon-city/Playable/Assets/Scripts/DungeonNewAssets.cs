@@ -645,16 +645,25 @@ public class CyborgRpgIdle : MonoBehaviour
                 blend = 0f;
                 return;
             }
+            // Unity 2022.3: AnimationClipPlayable hat kein
+            // SetAnimationClip (CS1061) – freien Eingang durch
+            // ein neues Playable mit dem Clip ersetzen.
             if (useB)
             {
-                playA.SetAnimationClip(clip);
-                playA.SetTime(0);
+                graph.Disconnect(mixer, 0);
+                graph.DestroyPlayable(playA);
+                playA = AnimationClipPlayable.Create(graph, clip);
+                graph.Connect(playA, 0, mixer, 0);
+                mixer.SetInputWeight(0, 1f - blend);
                 useB = false;
             }
             else
             {
-                playB.SetAnimationClip(clip);
-                playB.SetTime(0);
+                graph.Disconnect(mixer, 1);
+                graph.DestroyPlayable(playB);
+                playB = AnimationClipPlayable.Create(graph, clip);
+                graph.Connect(playB, 0, mixer, 1);
+                mixer.SetInputWeight(1, blend);
                 useB = true;
             }
         }
