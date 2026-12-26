@@ -82,7 +82,7 @@ public static class DungeonGroundTexture
             if (renderer != null)
             {
                 renderer.sharedMaterial = mat;
-                renderer.receiveShadow = true;
+                renderer.receiveShadows = true;
                 renderer.shadowCastingMode =
                     UnityEngine.Rendering.ShadowCastingMode.Off;
             }

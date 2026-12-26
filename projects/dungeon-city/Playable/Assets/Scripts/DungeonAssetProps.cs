@@ -744,7 +744,7 @@ public static class DungeonAssetProps
         foreach (var r in rock.GetComponentsInChildren<Renderer>())
         {
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadow = true;
+            r.receiveShadows = true;
         }
         return true;
     }

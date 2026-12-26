@@ -919,7 +919,7 @@ public static class ReturnalBiome
         }
         renderer.shadowCastingMode =
             UnityEngine.Rendering.ShadowCastingMode.Off;
-        renderer.receiveShadow = true;
+        renderer.receiveShadows = true;
     }
 
     // Flüsse statt Seen (Janis, 26.12.2026: "Das Wasser sollen

@@ -117,3 +117,9 @@ Janis (26.12.2026, 16:02–16:05 Uhr): „Schau auch nochmal nach den Soundeffek
 
 - [ ] In Unity „Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) Sounds besser/vollständiger – Schritte, Spieler-Treffer, Dash/AOE/Beam, Wellen-Start, Boss-Gebrüll, Regen hörbar, nichts nervt, nichts zu laut? (2) Held sieht aus wie die Konzeptfigur (Mantel, Rüstung, Visor, Neon-Axt, Energie-Ring), Animation flüssig (Laufen, Angriffs-Bogen, Mantel schwingt)? (3) Krake sofort als Krake erkennbar (Dom, Augen, 8 Tentakel mit Saugnäpfen), Tentakel wellen sich, vordere schlagen zu, Boss bedrohlich? (4) „Janis_Level" ist in der Hierarchy da; etwas hineinziehen, Strg+S, neu bauen – es ist noch da? (5) Kein Lichtfleck mehr auf dem Boden, Licht gleichmäßig, Schatten von der Sonne da? (6) Wasser dunkelblau statt grün (Flüsse + Brunnen), Glanz bleibt? (7) Wiese liest sofort als Wiese (dichteres Gras, mehr Blumen), Bäume dunkelgrün statt hell, Stämme braun? (8) Weg/Felsen/Licht/Wasser sonst unverändert gut, FPS ok, keine Console-Fehler?
 - [ ] RPGAnimationsPackFREE ist nur heruntergeladen, NICHT importiert. Wenn echte Animationen gewünscht: Janis importiert das Pack selbst (Package Manager → My Assets → Import), dann wird verdrahtet. Die prozedurale Animation trägt bis dahin.
+
+## Nächster Schritt – Compiler-Fehler-Fix prüfen (26.12.2026)
+
+Janis (26.12.2026, 16:07 Uhr): Unity-Dialog „contains compilation errors", CS1061 receiveShadow. Tippfehler in 5 Dateien gefixt (receiveShadows), Details in STATUS.md „Dungeon City – Compiler-Fehler-Fix receiveShadows (26.12.2026)".
+
+- [ ] Unity neu öffnen: kein Fehler-Dialog mehr, Console ohne rote Fehler? Dann „Level in Szene bauen" + Strg+S, Play: Flaggen klein und sauber, Bäume dunkelgrün, Terrain/SFX/Held/Krake/Janis_Level sichtbar?

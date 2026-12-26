@@ -240,3 +240,8 @@ Stand: 26.12.2026
 - Bäume (DungeonAssetProps.TryPlaceTree): Blatt-Materialien (Shadergraph mit _TopColor/_BottomColor) werden geklont und auf dunkles Dungeon-Grün gestellt (Top 0,045/0,15/0,06, Bottom 0,025/0,08/0,04), in der Szene gespeichert; Stämme bleiben braun. Falls Janis mit „grün" weiß meinte: der Weiß-Fix aus dem Terrain-Batch bleibt aktiv.
 - Geänderte Dateien: DungeonAudio.cs, HumanoidBuilder.cs, KrakenBuilder.cs, Core.cs, Skills.cs, DungeonWeather.cs, Enemies.cs, TitleScreen.cs, WavesFloors.cs, ReturnalBiome.cs, DungeonWorld.cs, DungeonGroundTexture.cs, DungeonAssetProps.cs, LevelBuilderEditor.cs, TASKS.md, STATUS.md. Neue SFX-Dateien nur auf Janis' PC (nicht im Repo).
 - Janis' Schritt: „Level in Szene bauen" + Strg+S, Play – Sounds, Held, Krake, Janis_Level-Test (reinlegen, neu bauen, noch da), kein Lichtfleck, Wasser blau, Wiese dicht, Bäume dunkelgrün, FPS/Console ok? Klang und Aussehen sind Geschmackssache – nur der Play-Test zeigt es.
+
+## Dungeon City – Compiler-Fehler-Fix receiveShadows (26.12.2026)
+- Janis meldete 16:07 Uhr den Unity-Dialog „The project you are opening contains compilation errors" (CS1061: MeshRenderer.receiveShadow existiert nicht) – der neue Code lud nicht, er sah den alten Stand (Flaggen/Bäume unverändert).
+- Ursache: Tippfehler aus dem Terrain-Batch, Unity-API heißt `receiveShadows` (Plural). 6 Stellen in 5 Dateien gefixt: ReturnalBiome.cs:922, DungeonGroundTexture.cs:85, DungeonAssetProps.cs:747, Dungeon.cs:121, DungeonTerrain.cs:82+226. Alle Dateien per grep auf denselben Tippfehler geprüft, keine weiteren Stellen.
+- Janis' Schritt: Unity neu öffnen (kein Fehler-Dialog mehr), „Level in Szene bauen" + Strg+S, Play – Flaggen klein/sauber, Bäume dunkelgrün, alles Neue sichtbar.

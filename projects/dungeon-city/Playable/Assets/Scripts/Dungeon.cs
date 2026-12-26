@@ -118,7 +118,7 @@ public class DungeonGenerator : MonoBehaviour
         var renderer = ground.AddComponent<MeshRenderer>();
         if (theme != null && theme.groundMat != null)
             renderer.sharedMaterial = theme.groundMat;
-        renderer.receiveShadow = true;
+        renderer.receiveShadows = true;
         ground.AddComponent<MeshCollider>().sharedMesh = mesh;
     }
     void BuildCorridors(){ var cells=new HashSet<Vector2Int>(); for(int y=0;y<height;y+=2) for(int x=0;x<width;x++) cells.Add(new Vector2Int(x,y)); for(int x=0;x<width;x+=3) for(int y=0;y<height;y++) if (SeedRNG.Chance(0.4f)) cells.Add(new Vector2Int(x,y)); foreach(var c in cells) PlaceTile(c.x,c.y); }

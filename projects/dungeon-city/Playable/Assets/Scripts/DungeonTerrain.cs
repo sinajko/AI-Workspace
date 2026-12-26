@@ -79,7 +79,7 @@ public static class DungeonTerrain
             if (mat != null) renderer.sharedMaterial = mat;
             renderer.shadowCastingMode =
                 UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadow = false;
+            renderer.receiveShadows = false;
 
 #if UNITY_EDITOR
             // Pack-Felsen am Fuß der nahen Berge (jeder zweite),
@@ -223,7 +223,7 @@ public static class DungeonTerrain
                 if (mat != null) renderer.sharedMaterial = mat;
                 renderer.shadowCastingMode =
                     UnityEngine.Rendering.ShadowCastingMode.Off;
-                renderer.receiveShadow = true;
+                renderer.receiveShadows = true;
             }
         }
     }
