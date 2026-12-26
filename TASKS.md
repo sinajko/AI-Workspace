@@ -136,3 +136,11 @@ Janis (26.12.2026, 16:12 Uhr): „Kümmer dich mal um die Flaggen. Und um die B�
 Janis (26.12.2026, 16:14 Uhr): „Manche Bäume sind jetzt verschwunden unter dem Felsen. Und ich spawne auch im Felsen." + „Ja, die Felsen müssen ein bisschen mehr an die Ecken ran." + „Ich kann auch durch die Felsen laufen." Details in STATUS.md „Dungeon City – Felsen an die Ränder, Spawn/Bäume frei, kein Durchlaufen (26.12.2026)".
 
 - [ ] Einfach Play drücken: (1) Spawn frei auf dem Weg, nicht im Felsen? (2) Kein Baum verschwindet im Felsen, Bäume sichtbar vor der Felswand? (3) Felswand geschlossen an den Rändern/Ecken, frisst keine Spielfläche mehr, Durchgang/Flüsse/Fackeln/Banner frei? (4) Innen-Felsen (Felsgruppen/Geröll) nicht mehr durchlaufbar, Gegner laufen drumherum statt hindurch? (5) FPS ok, keine Console-Fehler?
+
+## Faktensog – Bhopal-Video (Janis' Go vom 26.12.2026)
+
+Janis: „Du könntest jetzt auch weiter an den Videos arbeiten, ne?" – Voiceover, Bilder, Video-Entwurf, Thumbnail und YouTube-Texte sind gebaut (Details: `projects/youtube/bhopal-produktion-2026-12-26.md`).
+
+- [ ] Janis hört/schaut den Entwurf (`your_files/faktensog-bhopal/bhopal-video-entwurf.mp4`, 8:50 Min.): Stimme ok? Tempo ok? Bilder ok?
+- [ ] Optional: Untertitel einbrennen, dezente Hintergrundmusik (lizenzfrei), Feinschnitt.
+- [ ] Upload erst nach Janis' ausdrücklichem Ja. Vorher nichts hochladen.

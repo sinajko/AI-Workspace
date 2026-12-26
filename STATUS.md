@@ -67,7 +67,8 @@ Stand: 26.12.2026
 - Arbeitstitel: **Faktensog**; faceless, deutschsprachiges Storytelling über belegbare außergewöhnliche Ereignisse.
 - Konzept umfasst Zielgruppe, automatisierten Produktionsablauf, Rechte-/Quellenregeln und fünf Videoideen samt Hooks.
 - Status: Konzept steht; erstes Skript fertig: Bhopal-Skript liegt seit 24.12.2026 im Repo (`projects/youtube/bhopal-skript-2026-12-24.md`), von Janis freigegeben. Geschrieben von Lilly, da GPT/Claude das Skript trotz Aufgabe seit 18.12. nicht geliefert haben. Ca. 8–9 Minuten, 5 Hook-Varianten, Titel „Bhopal: Die Nacht, in der eine Stadt zur Giftwolke erwachte", Thumbnail-Text „DAS GIFT KAM NACHTS". Quellengeprüft (Broughton 2005, Britannica, Amnesty 2024, CHEMM/HHS).
-- Nächster Schritt: Voiceover, Bildmaterial, Untertitel, Thumbnail – Janis prüft das fertige Video vor Upload ausdrücklich frei.
+- Stand 26.12.2026: Voiceover (8:50 Min., deutsche tiefe Doku-Stimme), 14 KI-Bilder (16:9, dunkler Doku-Stil, keine echten Personen/Opferfotos), erster Video-Entwurf (1920×1080, Ken-Burns, Überblendungen, noch ohne Untertitel/Musik), Thumbnail „DAS GIFT KAM NACHTS" und YouTube-Titel/Beschreibung/Tags sind fertig. Details: `projects/youtube/bhopal-produktion-2026-12-26.md`. Dateien bei Janis im Workspace (`your_files/faktensog-bhopal/`).
+- Nächster Schritt: Janis hört/schaut rein (Stimme ok?), dann Upload-Entscheidung. Optional vorher: Untertitel, Hintergrundmusik, Feinschnitt.
 - Veröffentlichung bleibt bis zur ausdrücklichen Freigabe durch den Nutzer gesperrt.
 
 ## Ollama-Agent
