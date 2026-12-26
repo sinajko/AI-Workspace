@@ -537,7 +537,7 @@ public static class DungeonWorld
         if (basinMat != null) basin.GetComponent<Renderer>().material = basinMat;
         var water = Part(parent, PrimitiveType.Cylinder, "WorldFountainWater",
             pos + new Vector3(0f, 0.50f, 0f), new Vector3(2.9f, 0.06f, 2.9f),
-            new Color(0.08f, 0.35f, 0.55f), false, true);
+            new Color(0.02f, 0.13f, 0.34f), false, true); // dunkles Blau statt Grün (Janis, 26.12.)
         var ws = water.AddComponent<WaterSurface>();
         ws.scrollX = 0.01f;
         ws.scrollY = 0.02f;

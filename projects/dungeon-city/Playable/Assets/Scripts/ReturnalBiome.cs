@@ -154,7 +154,7 @@ public static class ReturnalBiome
             // Scheiben) + glowing mushrooms + glowing bushes.
             // Zonen-Identität: West = Stadt-Wiese (mehr Wiesen),
             // Ost = Wildnis (mehr Leuchtpilze, Pods, Kristalle).
-            int meadows = EastHall ? 7 : 10;
+            int meadows = EastHall ? 10 : 14; // dichter (Janis, 26.12.)
             int mushrooms = EastHall ? 12 : 6;
             int bushes = EastHall ? 10 : 8;
             int pods = EastHall ? 7 : 4;
@@ -201,7 +201,7 @@ public static class ReturnalBiome
         // aus wie grüne Kreise (Janis, 26.12.), die Primitive
         // waren tausende GameObjects. Jetzt: keine Scheiben,
         // Halme als zwei Meshes, Pack-Gras als echte Pflanzen.
-        for (int i = 0; i < (EastHall ? 75 : 110); i++)
+        for (int i = 0; i < (EastHall ? 120 : 175); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -212,7 +212,7 @@ public static class ReturnalBiome
                 0.8f + (float)rng.NextDouble() * 0.5f);
 #endif
         }
-        for (int i = 0; i < (EastHall ? 170 : 240); i++)
+        for (int i = 0; i < (EastHall ? 260 : 370); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -485,9 +485,14 @@ public static class ReturnalBiome
         RenderSettings.fogColor = new Color(0.03f, 0.035f, 0.07f);
         RenderSettings.fogDensity = 0.011f;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.24f, 0.26f, 0.34f);
-        RenderSettings.ambientEquatorColor = new Color(0.15f, 0.14f, 0.18f);
-        RenderSettings.ambientGroundColor = new Color(0.07f, 0.06f, 0.06f);
+        // Janis, 26.12.: „Sonne sieht komisch aus, einfach nur ein
+        // Fleck auf dem Boden" – die Overhead-Spots malten eine
+        // sichtbare Lichtscheibe mit harter Kante. Spots sind raus;
+        // das Licht kommt jetzt gleichmäßig von Sonne + Ambient
+        // (beide etwas angehoben, damit es gleich hell bleibt).
+        RenderSettings.ambientSkyColor = new Color(0.30f, 0.32f, 0.42f);
+        RenderSettings.ambientEquatorColor = new Color(0.19f, 0.18f, 0.22f);
+        RenderSettings.ambientGroundColor = new Color(0.09f, 0.08f, 0.08f);
         RenderSettings.ambientIntensity = 1f;
 
         // Sonne von oben: vorhandene „Sun" aus der Szene nehmen
@@ -499,25 +504,22 @@ public static class ReturnalBiome
         sunLight.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
         sunLight.color = new Color(1f, 0.96f, 0.88f);
-        sunLight.intensity = 1.15f;
+        sunLight.intensity = 1.35f;
         sunLight.shadows = LightShadows.Soft;
         sunLight.shadowStrength = 0.55f;
         sunLight.shadowBias = 0.05f;
         sunLight.shadowNormalBias = 0.6f;
 
-        // Ein grosser Spot über der Mitte jeder Halle – warm über
-        // dem Westen (Stadt), kalt über dem Osten (Wildnis), damit
-        // sich die Hälften als verschiedene Orte lesen (schöne
-        // Welt). Älteren Spot derselben Halle erst entfernen, damit
-        // ein Level-Neubau keinen zweiten stapelt.
-        string spotName = east ? "OverheadLightOst" : "OverheadLight";
-        var oldSpot = GameObject.Find(spotName);
-        if (oldSpot != null) DungeonCityVisuals.DestroyObject(oldSpot);
-        // Ost-Halle steht um HalfWidth (60 m) versetzt – der Spot
-        // ist Welt-Koordinate, kein Kind der Halle.
-        DungeonLights.AddSpotLight(new Vector3(east ? 88f : 28f, 20f, 28f),
-            east ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.95f, 0.8f),
-            55f, 220f, 100f, spotName);
+        // Keine Overhead-Spots mehr (Janis, 26.12.: sichtbarer
+        // Lichtfleck auf dem Boden). Alte Spots aus früheren
+        // Levelbauten werden entfernt, damit der Fleck auch in
+        // der bestehenden Szene verschwindet. Fackeln/Laternen
+        // bleiben als Akzente, Schatten macht die Sonne.
+        foreach (string spotName in new[] { "OverheadLight", "OverheadLightOst" })
+        {
+            var oldSpot = GameObject.Find(spotName);
+            if (oldSpot != null) DungeonCityVisuals.DestroyObject(oldSpot);
+        }
     }
 
     static Vector3 RoomCenter(ArenaRooms.Room room)
@@ -618,7 +620,7 @@ public static class ReturnalBiome
 #endif
         }
         bool flowerPlaced = false;
-        double flowerChance = EastHall ? 0.14 : 0.38;
+        double flowerChance = EastHall ? 0.20 : 0.50;
         if (rng.NextDouble() < flowerChance)
         {
 #if UNITY_EDITOR
@@ -1334,10 +1336,13 @@ public static class ReturnalBiome
                 }
                 float b = 0.35f + 0.4f * rings + 0.3f * Mathf.Min(1f, blobs);
                 float edge = 0.55f + 0.45f * (1f - Mathf.SmoothStep(0.8f, 1f, r));
+                // Janis, 26.12.: Wasser sah grün aus. Jetzt tiefes
+                // Blau, Grün-Kanal stark runter, Ringe als Cyan-
+                // Glanz statt Türkis-Sumpf.
                 tex.SetPixel(x, y, new Color(
-                    (0.10f + 0.10f * b) * edge,
-                    (0.35f + 0.30f * b) * edge,
-                    (0.65f + 0.25f * b) * edge));
+                    (0.015f + 0.035f * b) * edge,
+                    (0.09f + 0.11f * b) * edge,
+                    (0.30f + 0.32f * b) * edge));
             }
         tex.Apply();
         waterTexture = tex;
@@ -1354,6 +1359,15 @@ public static class ReturnalBiome
         var tex = WaterTexture();
         if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
         if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+        // Glanz/Reflexion behalten (Janis, 26.12.): glatte
+        // Oberfläche, leichtes Cyan-Eigenleuchten gegen Matsch.
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.88f);
+        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.15f);
+        if (mat.HasProperty("_EmissionColor"))
+        {
+            mat.EnableKeyword("_EMISSION");
+            mat.SetColor("_EmissionColor", new Color(0.0f, 0.05f, 0.10f));
+        }
         return mat;
     }
 

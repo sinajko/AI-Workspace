@@ -37,6 +37,7 @@ public class Health : MonoBehaviour
         if (CompareTag("Player"))
         {
             DamageFlash.Show();
+            DungeonAudio.PlayPlayerHurt();
             FloatingText.Spawn(transform.position + Vector3.up * 2.2f, "-" + damage, Color.red);
         }
         if (currentHP <= 0)
@@ -51,6 +52,7 @@ public class Health : MonoBehaviour
                 // unverwundbar. Ein richtiger Game-Over-Screen ist offen.
                 currentHP = maxHP;
                 invulnerableUntil = Time.time + 2f;
+                DungeonAudio.PlayRevive();
                 FloatingText.Spawn(transform.position + Vector3.up * 2.2f, "Wiederbelebt!", Color.green);
                 return;
             }
@@ -156,6 +158,7 @@ public class PlayerController : MonoBehaviour
     public float gravity = -20f;
     public float jumpSpeed = 8f;
     CharacterController cc; Vector3 v;
+    float stepTimer; bool wasGrounded = true;
     void Awake(){ cc = GetComponent<CharacterController>(); }
     void Update(){
         float h = Input.GetAxisRaw("Horizontal"), t = Input.GetAxisRaw("Vertical");
@@ -166,8 +169,17 @@ public class PlayerController : MonoBehaviour
         if (cc.isGrounded)
         {
             if (v.y < 0) v.y = -2f;
-            if (Input.GetKeyDown(KeyCode.Space)) v.y = jumpSpeed;
+            if (Input.GetKeyDown(KeyCode.Space)) { v.y = jumpSpeed; DungeonAudio.PlayJump(); }
+            // Schritte nur beim Laufen auf dem Boden (Janis, 26.12.).
+            if (m.sqrMagnitude > 1f)
+            {
+                stepTimer -= Time.deltaTime;
+                if (stepTimer <= 0f) { stepTimer = 0.34f; DungeonAudio.PlayStep(); }
+            }
+            else stepTimer = 0.1f;
+            if (!wasGrounded) DungeonAudio.PlayLand();
         }
+        wasGrounded = cc.isGrounded;
         v.y += gravity * Time.deltaTime;
         cc.Move((m + new Vector3(0,v.y,0)) * Time.deltaTime);
     }

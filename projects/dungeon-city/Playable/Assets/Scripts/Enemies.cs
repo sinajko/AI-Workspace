@@ -269,6 +269,7 @@ public class BossController : MonoBehaviour
 
     private System.Collections.IEnumerator AOE()
     {
+        DungeonAudio.PlayBossRoar();
         GameObject indicator = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         Object.Destroy(indicator.GetComponent<Collider>());
         indicator.transform.position = transform.position;
@@ -293,6 +294,7 @@ public class BossController : MonoBehaviour
         if (player == null || dashing) yield break;
 
         dashing = true;
+        DungeonAudio.PlayBossRoar();
         pathFollower.StopFollowing();
         Vector3 direction = player.position - transform.position;
         direction.y = 0f;

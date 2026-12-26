@@ -202,6 +202,27 @@ public static class DungeonAssetProps
         var tree = InstantiateProp(parent, path, pos, (float)rng.NextDouble() * 360f, s);
         if (tree == null) return false;
         tree.name = "PackTree";
+        // Blätter dunkles Dungeon-Grün (Janis, 26.12.: „Bäume sind
+        // immer noch grün" – zu hell). Blatt-Materialien (Shadergraph
+        // mit _TopColor/_BottomColor) werden geklont und dunkler/
+        // satter gestellt, damit es in der Szene gespeichert bleibt;
+        // Stamm-Materialien (ohne _TopColor) bleiben braun wie sie sind.
+        foreach (var r in tree.GetComponentsInChildren<Renderer>())
+        {
+            var mats = r.sharedMaterials;
+            bool changed = false;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || !mats[i].HasProperty("_TopColor")) continue;
+                var clone = new Material(mats[i]);
+                clone.SetColor("_TopColor", new Color(0.045f, 0.15f, 0.06f));
+                if (clone.HasProperty("_BottomColor"))
+                    clone.SetColor("_BottomColor", new Color(0.025f, 0.08f, 0.04f));
+                mats[i] = clone;
+                changed = true;
+            }
+            if (changed) r.sharedMaterials = mats;
+        }
         return true;
     }
 

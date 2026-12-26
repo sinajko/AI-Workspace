@@ -3,20 +3,20 @@ using System.Collections.Generic;
 
 // Sound für Dungeon City: echte SFX aus Dateien, wo vorhanden –
 // sonst der bisherige synthetisierte Sound als Fallback.
-// Echte Clips liegen unter Assets/Resources/DungeonCitySFX/ (OGG):
-// swing (Kenney RPG Audio: knifeSlice), shot (Kenney Sci-fi Sounds:
-// laserSmall_000), hit/hitCrit (Kenney Impact Sounds: impactMetal_light_001
-// / impactPlate_heavy_000), death (impactSoft_heavy_001), deathBoss
-// (lowFrequency_explosion_000), levelup (Kenney Digital Audio: powerUp12),
-// portal (phaserUp2), thunder (explosionCrunch_004), growl0-2 (OpenGameArt
-// Zombies Sound Pack: zombie-1/-10/-16, CC0), pickGold (handleCoins),
-// pickXP/pickHeal/pickItem (Kenney Interface Sounds: confirmation_001/002/003).
-// Alle CC0 1.0 (kenney.nl, opengameart.org) – keine Attribution nötig.
-// Fehlt eine Datei, spielt still der synthetisierte Sound (kein Fehler,
-// kein Log-Spam). Die dunkle Hintergrundmusik bleibt synthetisiert
-// (BuildMusic, 48-s-Loop). Call DungeonAudio.Ensure() once at startup
-// (BootstrapFull does it); all Play* methods are safe to call any time
-// after that.
+// Echte Clips liegen unter Assets/Resources/DungeonCitySFX/ (OGG),
+// alle CC0 1.0 (kenney.nl, opengameart.org) – Quellen in
+// SFX-QUELLEN.txt im selben Ordner. Fehlt eine Datei, spielt still
+// der synthetisierte Sound (kein Fehler, kein Log-Spam).
+//
+// Janis, 26.12. (SFX-Check): Wiedergabe über einen Pool von
+// AudioSources, damit jeder Sound eigene Lautstärke + leichte
+// Pitch-Variation bekommt (kein Maschinengewehr-Effekt bei
+// Treffern/Schritten). Neue Sounds: Schritte, Dash, AOE, Beam,
+// Spieler-Treffer, Wiederbelebung, UI-Klick, Boss-Gebrüll,
+// Wellen-Start, Sprung/Landung, Regen-Ambient-Loop. Musik bleibt
+// der dunkle 48-s-Synth-Loop, jetzt ohne Klick an der Loop-Naht.
+// Call DungeonAudio.Ensure() once at startup (BootstrapFull does
+// it); all Play* methods are safe to call any time after that.
 public class DungeonAudio : MonoBehaviour
 {
     const int SampleRate = 22050;
@@ -27,17 +27,36 @@ public class DungeonAudio : MonoBehaviour
     // Einmal als fehlend gemerkte Namen werden nicht erneut gesucht.
     const string SfxFolder = "DungeonCitySFX/";
     static readonly Dictionary<string, AudioClip> realCache = new Dictionary<string, AudioClip>();
-    static readonly System.Collections.Generic.HashSet<string> realMissing = new System.Collections.Generic.HashSet<string>();
-    AudioSource sfx;
+    static readonly HashSet<string> realMissing = new HashSet<string>();
+
+    // Pool statt einer einzigen Quelle: PlayOneShot erbt Pitch und
+    // Lautstärke der Quelle, also bekommt jeder Sound eine eigene
+    // Quelle aus dem Pool (Round-Robin).
+    AudioSource[] pool;
+    int poolNext;
     AudioSource music;
+    AudioSource rainLoop;
+
+    // Drosseln, damit Dauerfeuer-Treffer nicht zu Brei werden.
+    static float lastHurtAt = -10f;
+    static float lastRoarAt = -10f;
+    static float lastStepAt = -10f;
+    static int stepAlt;
+    static int swingAlt;
+    static int shotAlt;
+    static int hitAlt;
 
     public static void Ensure()
     {
         if (instance != null) return;
         var go = new GameObject("DungeonAudio");
         instance = go.AddComponent<DungeonAudio>();
-        instance.sfx = go.AddComponent<AudioSource>();
-        instance.sfx.volume = 0.55f;
+        instance.pool = new AudioSource[10];
+        for (int i = 0; i < instance.pool.Length; i++)
+        {
+            instance.pool[i] = go.AddComponent<AudioSource>();
+            instance.pool[i].playOnAwake = false;
+        }
         instance.music = go.AddComponent<AudioSource>();
         instance.music.loop = true;
         instance.music.volume = 0.2f;
@@ -45,19 +64,22 @@ public class DungeonAudio : MonoBehaviour
         instance.music.Play();
     }
 
-    static void PlayClip(AudioClip clip)
+    static void PlayClip(AudioClip clip, float volume = 0.55f, float pitch = 1f)
     {
         if (clip == null) return;
         Ensure();
-        if (instance != null && instance.sfx != null)
-            instance.sfx.PlayOneShot(clip);
+        if (instance == null || instance.pool == null) return;
+        AudioSource src = instance.pool[instance.poolNext];
+        instance.poolNext = (instance.poolNext + 1) % instance.pool.Length;
+        src.pitch = pitch;
+        src.PlayOneShot(clip, volume);
     }
 
-    // Spielt einen echten Clip aus Resources/DungeonCitySFX/, wenn er da
-    // ist. Gibt true zurück bei Erfolg, sonst false (dann greift der
-    // synthetisierte Fallback). Resources.Load meldet fehlende Dateien
-    // nicht im Log.
-    static bool PlayReal(string name)
+    // Spielt einen echten Clip aus Resources/DungeonCitySFX/, wenn er
+    // da ist. Gibt true zurück bei Erfolg, sonst false (dann greift
+    // der synthetisierte Fallback). Resources.Load meldet fehlende
+    // Dateien nicht im Log.
+    static bool PlayReal(string name, float volume, float pitchMin = 1f, float pitchMax = 1f)
     {
         if (realMissing.Contains(name)) return false;
         if (!realCache.TryGetValue(name, out var clip) || clip == null)
@@ -66,21 +88,152 @@ public class DungeonAudio : MonoBehaviour
             if (clip == null) { realMissing.Add(name); return false; }
             realCache[name] = clip;
         }
-        PlayClip(clip);
+        PlayClip(clip, volume, Random.Range(pitchMin, pitchMax));
         return true;
     }
 
-    public static void PlaySwing() { if (!PlayReal("swing")) PlayClip(GetOrBuild("swing", () => Noise(0.18f, 0.9f))); }
-    public static void PlayShot() { if (!PlayReal("shot")) PlayClip(GetOrBuild("shot", () => Shot())); }
-    public static void PlayHit(bool critical) { if (!PlayReal(critical ? "hitCrit" : "hit")) PlayClip(GetOrBuild(critical ? "hitCrit" : "hit", () => Hit(critical))); }
-    public static void PlayDeath(bool boss) { if (!PlayReal(boss ? "deathBoss" : "death")) PlayClip(GetOrBuild(boss ? "deathBoss" : "death", () => Death(boss))); }
-    public static void PlayLevelUp() { if (!PlayReal("levelup")) PlayClip(GetOrBuild("levelup", () => Arpeggio(new float[] { 523f, 659f, 784f, 1046f }, 0.13f))); }
-    public static void PlayPortal() { if (!PlayReal("portal")) PlayClip(GetOrBuild("portal", () => Shimmer())); }
-    public static void PlayThunder() { if (!PlayReal("thunder")) PlayClip(GetOrBuild("thunder", () => Thunder())); }
+    static void PlaySynth(string key, System.Func<float[]> build, float volume, float pitchMin = 1f, float pitchMax = 1f)
+    {
+        PlayClip(GetOrBuild(key, build), volume, Random.Range(pitchMin, pitchMax));
+    }
+
+    // ---- Kampf ----
+    public static void PlaySwing()
+    {
+        // Zwei Swish-Varianten im Wechsel + Pitch, sonst nervt es.
+        string name = (swingAlt++ % 2 == 0) ? "swing" : "swing2";
+        if (!PlayReal(name, 0.42f, 0.92f, 1.1f))
+            PlaySynth("swing", () => Noise(0.18f, 0.9f), 0.42f, 0.92f, 1.1f);
+    }
+
+    public static void PlayShot()
+    {
+        string name = (shotAlt++ % 2 == 0) ? "shot" : "shot2";
+        if (!PlayReal(name, 0.38f, 0.94f, 1.08f))
+            PlaySynth("shot", () => Shot(), 0.38f, 0.94f, 1.08f);
+    }
+
+    public static void PlayHit(bool critical)
+    {
+        if (critical)
+        {
+            if (!PlayReal("hitCrit", 0.62f, 0.95f, 1.05f))
+                PlaySynth("hitCrit", () => Hit(true), 0.62f, 0.95f, 1.05f);
+            return;
+        }
+        string name = (hitAlt++ % 2 == 0) ? "hit" : "hit2";
+        if (!PlayReal(name, 0.44f, 0.9f, 1.12f))
+            PlaySynth("hit", () => Hit(false), 0.44f, 0.9f, 1.12f);
+    }
+
+    public static void PlayDeath(bool boss)
+    {
+        if (!PlayReal(boss ? "deathBoss" : "death", boss ? 0.85f : 0.5f, 0.94f, 1.04f))
+            PlaySynth(boss ? "deathBoss" : "death", () => Death(boss), boss ? 0.85f : 0.5f, 0.94f, 1.04f);
+    }
+
     public static void PlayGrowl()
     {
         int v = Random.Range(0, 3);
-        if (!PlayReal("growl" + v)) PlayClip(GetOrBuild("growl" + v, () => Growl(v)));
+        if (!PlayReal("growl" + v, 0.4f, 0.85f, 1.05f))
+            PlaySynth("growl" + v, () => Growl(v), 0.4f, 0.85f, 1.05f);
+    }
+
+    // Boss-Gebrüll beim Dash/AOE (Krake): langer Zombie-Groan,
+    // tief gepitcht. Gedrosselt, damit es ein Ereignis bleibt.
+    public static void PlayBossRoar()
+    {
+        if (Time.time - lastRoarAt < 3f) return;
+        lastRoarAt = Time.time;
+        if (!PlayReal("bossRoar", 0.8f, 0.62f, 0.72f))
+            PlaySynth("growl0", () => Growl(0), 0.8f, 0.55f, 0.65f);
+    }
+
+    // ---- Spieler ----
+    public static void PlayStep()
+    {
+        if (Time.time - lastStepAt < 0.16f) return;
+        lastStepAt = Time.time;
+        string name = (stepAlt++ % 2 == 0) ? "step0" : "step1";
+        if (!PlayReal(name, 0.22f, 0.9f, 1.1f))
+            PlaySynth("step", () => Noise(0.07f, 0.5f), 0.16f, 0.9f, 1.1f);
+    }
+
+    public static void PlayJump()
+    {
+        if (!PlayReal("dash", 0.2f, 1.25f, 1.4f))
+            PlaySynth("jump", () => Sweep(300f, 620f, 0.14f), 0.2f);
+    }
+
+    public static void PlayLand()
+    {
+        if (!PlayReal("step1", 0.34f, 0.7f, 0.8f))
+            PlaySynth("land", () => Noise(0.1f, 0.7f), 0.3f, 0.7f, 0.85f);
+    }
+
+    public static void PlayDash()
+    {
+        if (!PlayReal("dash", 0.45f, 0.95f, 1.08f))
+            PlaySynth("dash", () => Sweep(900f, 240f, 0.22f), 0.4f);
+    }
+
+    public static void PlayAOE()
+    {
+        if (!PlayReal("aoe", 0.72f, 0.92f, 1.02f))
+            PlaySynth("aoe", () => Death(true), 0.7f, 0.7f, 0.8f);
+    }
+
+    public static void PlayBeam()
+    {
+        if (!PlayReal("beam", 0.42f, 0.95f, 1.05f))
+            PlaySynth("beam", () => Shimmer(), 0.42f, 0.8f, 0.9f);
+    }
+
+    // Treffer am Spieler: dumpfer Schlag, gedrosselt (sonst Brei
+    // bei vielen Gegnern gleichzeitig).
+    public static void PlayPlayerHurt()
+    {
+        if (Time.time - lastHurtAt < 0.25f) return;
+        lastHurtAt = Time.time;
+        if (!PlayReal("hurt", 0.6f, 0.92f, 1.06f))
+            PlaySynth("hurt", () => Hit(false), 0.6f, 0.65f, 0.75f);
+    }
+
+    public static void PlayRevive()
+    {
+        if (!PlayReal("levelup", 0.55f, 0.8f, 0.85f))
+            PlaySynth("levelup", () => Arpeggio(new float[] { 523f, 659f, 784f, 1046f }, 0.13f), 0.55f, 0.8f, 0.85f);
+    }
+
+    // ---- Welt / UI ----
+    public static void PlayLevelUp()
+    {
+        if (!PlayReal("levelup", 0.55f))
+            PlaySynth("levelup", () => Arpeggio(new float[] { 523f, 659f, 784f, 1046f }, 0.13f), 0.55f);
+    }
+
+    public static void PlayPortal()
+    {
+        if (!PlayReal("portal", 0.45f, 0.95f, 1.05f))
+            PlaySynth("portal", () => Shimmer(), 0.45f, 0.95f, 1.05f);
+    }
+
+    public static void PlayThunder()
+    {
+        if (!PlayReal("thunder", 0.75f, 0.9f, 1.05f))
+            PlaySynth("thunder", () => Thunder(), 0.75f, 0.9f, 1.05f);
+    }
+
+    public static void PlayWaveStart()
+    {
+        if (!PlayReal("wave", 0.55f))
+            PlaySynth("wave", () => Arpeggio(new float[] { 220f, 233f, 311f }, 0.22f), 0.55f);
+    }
+
+    public static void PlayClick()
+    {
+        if (!PlayReal("click", 0.5f, 0.97f, 1.03f))
+            PlaySynth("click", () => Sweep(900f, 700f, 0.05f), 0.4f);
     }
 
     public static void PlayPickup(PickupKind kind)
@@ -93,22 +246,36 @@ public class DungeonAudio : MonoBehaviour
             case PickupKind.Heal: real = "pickHeal"; break;
             default: real = "pickItem"; break;
         }
-        if (PlayReal(real)) return;
+        if (PlayReal(real, 0.4f, 0.96f, 1.08f)) return;
         switch (kind)
         {
             case PickupKind.Gold:
-                PlayClip(GetOrBuild("pickGold", () => Arpeggio(new float[] { 880f, 1318f }, 0.09f)));
+                PlaySynth("pickGold", () => Arpeggio(new float[] { 880f, 1318f }, 0.09f), 0.4f, 0.96f, 1.08f);
                 break;
             case PickupKind.Experience:
-                PlayClip(GetOrBuild("pickXP", () => Sweep(660f, 990f, 0.15f)));
+                PlaySynth("pickXP", () => Sweep(660f, 990f, 0.15f), 0.4f, 0.96f, 1.08f);
                 break;
             case PickupKind.Heal:
-                PlayClip(GetOrBuild("pickHeal", () => Arpeggio(new float[] { 523f, 784f }, 0.14f)));
+                PlaySynth("pickHeal", () => Arpeggio(new float[] { 523f, 784f }, 0.14f), 0.4f, 0.96f, 1.08f);
                 break;
             default:
-                PlayClip(GetOrBuild("pickItem", () => Arpeggio(new float[] { 1046f, 1318f, 1568f }, 0.09f)));
+                PlaySynth("pickItem", () => Arpeggio(new float[] { 1046f, 1318f, 1568f }, 0.09f), 0.4f, 0.96f, 1.08f);
                 break;
         }
+    }
+
+    // Regen-Ambient: leiser, nahtloser Rausch-Loop unter Musik und
+    // SFX, damit das Gewitter-Wetter auch zu hören ist. Wird vom
+    // DungeonWeather gestartet, läuft dann durch.
+    public static void StartRainLoop()
+    {
+        Ensure();
+        if (instance == null || instance.rainLoop != null) return;
+        instance.rainLoop = instance.gameObject.AddComponent<AudioSource>();
+        instance.rainLoop.loop = true;
+        instance.rainLoop.volume = 0.1f;
+        instance.rainLoop.clip = GetOrBuild("rain", BuildRain);
+        instance.rainLoop.Play();
     }
 
     static AudioClip GetOrBuild(string key, System.Func<float[]> build)
@@ -139,11 +306,10 @@ public class DungeonAudio : MonoBehaviour
         return data;
     }
 
-    // Sine with a falling pitch + decay (impact).
+    // Thunder rumble: 3 s of smoothed noise with a slow decay,
+    // plus a low 50 Hz sine underneath.
     static float[] Thunder()
     {
-        // Thunder rumble: 3 s of smoothed noise with a slow decay,
-        // plus a low 50 Hz sine underneath.
         int n = Mathf.RoundToInt(3f * SampleRate);
         float[] data = new float[n];
         float smooth = 0f;
@@ -250,16 +416,42 @@ public class DungeonAudio : MonoBehaviour
         return data;
     }
 
-    // 32 s seamless Returnal-style loop (Bobby Krlic / Haxan Cloak mood):
-    // low detuned C drone with dissonant minor 2nd (Db) and tritone (Gb),
-    // a slow 32 s swell, a heartbeat sub pulse every 4 s, sparse echoing
-    // plucks (one per 8 s) and a dissonant string-like swell at 16 s.
-    // Every LFO completes whole cycles in 32 s, so the loop is seamless.
+    // Regen: 6 s gefiltertes Rauschen, Enden per Crossfade
+    // verschmolzen, damit der Loop nahtlos läuft. Zwei
+    // Rausch-Schichten (tiefes Prasseln + helles Zischen).
+    static float[] BuildRain()
+    {
+        const float dur = 6f;
+        int n = Mathf.RoundToInt(dur * SampleRate);
+        var data = new float[n];
+        var rng = new System.Random(4242);
+        float low = 0f, high = 0f;
+        for (int i = 0; i < n; i++)
+        {
+            float white = (float)rng.NextDouble() * 2f - 1f;
+            low += (white - low) * 0.06f;
+            high += (white - high) * 0.45f;
+            data[i] = low * 0.75f + (high - low) * 0.35f;
+        }
+        // Crossfade der letzten 0,5 s in den Anfang (Loop-Naht).
+        int fade = Mathf.RoundToInt(0.5f * SampleRate);
+        for (int i = 0; i < fade; i++)
+        {
+            float w = (float)i / fade;
+            data[i] = data[i] * w + data[n - fade + i] * (1f - w);
+        }
+        return data;
+    }
+
+    // Dark and nasty: 48 s loop. Deep A1 drone + tritone Eb2 + sub
+    // bass, cold wind, a slow heavy heartbeat, sparse dark bells
+    // (minor 2nd + tritone) and a dissonant cluster swell.
+    // Janis, 26.12.: alle LFOs auf ganze Zyklen in 48 s gebracht
+    // (Tremolo 4, Wind 3, Herzschlag alle 4,8 s = 10 Schläge) und
+    // die Loop-Naht per Crossfade verschmolzen – vorher klickte
+    // es alle 48 s, weil Tremolo/Wind/Herz nicht aufgingen.
     static float[] BuildMusic()
     {
-        // Dark and nasty: 48 s loop. Deep A1 drone + tritone Eb2 + sub
-        // bass, cold wind, a slow heavy heartbeat, sparse dark bells
-        // (minor 2nd + tritone) and a dissonant cluster swell.
         const float dur = 48f;
         int n = Mathf.RoundToInt(dur * SampleRate);
         var data = new float[n];
@@ -271,18 +463,18 @@ public class DungeonAudio : MonoBehaviour
         for (int i = 0; i < n; i++)
         {
             float t = (float)i / SampleRate;
-            // One slow swell per loop + slow tremolo.
+            // One slow swell per loop + slow tremolo (4 whole cycles).
             float swell = 0.55f + 0.45f * Mathf.Sin(2f * Mathf.PI * t / 48f - Mathf.PI * 0.5f);
-            float tremolo = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 0.09f * t);
+            float tremolo = 0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 4f * t / 48f);
             float s = 0f;
             for (int k = 0; k < drone.Length; k++)
                 s += droneAmp[k] * Mathf.Sin(2f * Mathf.PI * drone[k] * t);
             s *= swell * tremolo * 0.55f;
-            // Cold wind: smoothed noise, very quiet.
+            // Cold wind: smoothed noise, very quiet (3 whole cycles).
             wind += (((float)rng.NextDouble() * 2f - 1f) - wind) * 0.02f;
-            s += wind * 0.05f * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * t / 17f));
-            // Heartbeat: two deep thumps every 5 s.
-            float beatPhase = t % 5f;
+            s += wind * 0.05f * (0.7f + 0.3f * Mathf.Sin(2f * Mathf.PI * 3f * t / 48f));
+            // Heartbeat: two deep thumps every 4.8 s (10 per loop).
+            float beatPhase = t % 4.8f;
             if (beatPhase < 0.4f)
                 s += Mathf.Sin(2f * Mathf.PI * 48f * t) * Mathf.Exp(-beatPhase * 12f) * 0.55f;
             else if (beatPhase >= 0.6f && beatPhase < 0.95f)
@@ -309,7 +501,15 @@ public class DungeonAudio : MonoBehaviour
             float shimmerEnv = 0.5f + 0.5f * Mathf.Sin(2f * Mathf.PI * t / 24f);
             s += (Mathf.Sin(2f * Mathf.PI * 1760f * t) + Mathf.Sin(2f * Mathf.PI * 1864f * t))
                 * shimmerEnv * 0.012f;
-            data[i] = s;
+            data[i] = Mathf.Clamp(s * 0.9f, -1f, 1f);
+        }
+        // Loop-Naht: letzte 0,75 s in den Anfang crossfaden
+        // (Rauschen und Glocken-Echos sind nicht periodisch).
+        int fade = Mathf.RoundToInt(0.75f * SampleRate);
+        for (int i = 0; i < fade; i++)
+        {
+            float w = (float)i / fade;
+            data[i] = data[i] * w + data[n - fade + i] * (1f - w);
         }
         return data;
     }

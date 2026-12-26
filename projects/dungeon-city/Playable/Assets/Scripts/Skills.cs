@@ -15,6 +15,7 @@ public class SkillDash : MonoBehaviour
         if (Input.GetKeyDown(key) && cooldownRemaining <= 0f)
         {
             cooldownRemaining = Mathf.Max(0f, cooldown);
+            DungeonAudio.PlayDash();
             StartCoroutine(Dash());
         }
     }
@@ -49,6 +50,7 @@ public class SkillAOE : MonoBehaviour
         if (Input.GetKeyDown(key) && cooldownRemaining <= 0f)
         {
             cooldownRemaining = Mathf.Max(0f, cooldown);
+            DungeonAudio.PlayAOE();
             Vector3 point = GetPoint();
             HashSet<Health> hitTargets = new HashSet<Health>();
 
@@ -127,6 +129,7 @@ public class SkillDoTBeam : MonoBehaviour
         if (Input.GetKeyDown(key) && cooldownRemaining <= 0f)
         {
             cooldownRemaining = Mathf.Max(0f, cooldown);
+            DungeonAudio.PlayBeam();
             StartCoroutine(Beam());
         }
     }

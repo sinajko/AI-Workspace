@@ -56,6 +56,7 @@ public class TitleScreen : MonoBehaviour
         if (GUI.Button(new Rect(cx - 160, Screen.height * 0.6f + 60, 320, 70), "START GAME", buttonStyle))
         {
             started = true;
+            DungeonAudio.PlayClick();
             OnStart?.Invoke();
         }
         GUI.Label(new Rect(cx - 400, Screen.height * 0.6f + 150, 800, 30),

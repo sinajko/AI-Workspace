@@ -193,11 +193,11 @@ public static class DungeonGroundTexture
             new Color(0.030f, 0.135f, 0.040f),
             new Color(0.018f, 0.095f, 0.052f), east);
         Color grassMid = Color.Lerp(
-            new Color(0.065f, 0.265f, 0.065f),
-            new Color(0.038f, 0.195f, 0.088f), east);
+            new Color(0.060f, 0.300f, 0.060f),
+            new Color(0.035f, 0.220f, 0.080f), east);
         Color grassLight = Color.Lerp(
-            new Color(0.150f, 0.375f, 0.095f),
-            new Color(0.055f, 0.250f, 0.135f), east);
+            new Color(0.140f, 0.420f, 0.085f),
+            new Color(0.050f, 0.285f, 0.120f), east);
         Color dry = Color.Lerp(
             new Color(0.235f, 0.300f, 0.095f),
             new Color(0.120f, 0.210f, 0.085f), east);

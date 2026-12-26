@@ -17,6 +17,24 @@ public static class LevelBuilderEditor
 {
     const string RootName = "DungeonCity_Level";
     const string RootNameOst = "DungeonCity_Level_Ost";
+    // Janis' eigener Bereich (26.12.): Alles unter „Janis_Level"
+    // überlebt jeden Neuaufbau. Der Builder legt das Objekt nur an,
+    // falls es fehlt, und löscht/verändert es nie – auch „Level aus
+    // Szene löschen" und der Runtime-Aufbau im Play lassen es in
+    // Ruhe. Nutzung: Objekt in der Hierarchy unter „Janis_Level"
+    // ziehen, Strg+S, fertig.
+    const string JanisRootName = "Janis_Level";
+
+    static void EnsureJanisLevel()
+    {
+        if (GameObject.Find(JanisRootName) != null) return;
+        var janis = new GameObject(JanisRootName);
+        Undo.RegisterCreatedObjectUndo(janis, "Janis_Level anlegen");
+        // Löschbarer Hinweis als Kind – wird nur beim allerersten
+        // Anlegen erzeugt, nie erneut, wenn Janis ihn löscht.
+        var hint = new GameObject("Hier eigene Sachen reinziehen (bleibt beim Neubau)");
+        hint.transform.SetParent(janis.transform, false);
+    }
 
     [MenuItem("Dungeon City/Level in Szene bauen")]
     public static void BuildLevelInScene()
@@ -30,6 +48,8 @@ public static class LevelBuilderEditor
 
         // Alte Level-Roots weg: West, Ost und ein evtl. noch
         // vorhandenes Level 2 unter dem Boden (samt Eingangs-Bogen).
+        // „Janis_Level" bleibt immer stehen (Janis' eigene Sachen).
+        EnsureJanisLevel();
         var old = GameObject.Find(RootName);
         if (old != null) Undo.DestroyObjectImmediate(old);
         var oldOst = GameObject.Find(RootNameOst);
@@ -342,6 +362,7 @@ public static class LevelBuilderEditor
     {
         // Alle Level-Roots weg: West, Ost und ein evtl. altes
         // Level 2 unter dem Boden samt Eingangs-Bogen.
+        // „Janis_Level" wird hier bewusst NICHT gelöscht.
         bool any = false;
         foreach (string name in new[] { RootName, RootNameOst, RootName2, EntranceRootName })
         {

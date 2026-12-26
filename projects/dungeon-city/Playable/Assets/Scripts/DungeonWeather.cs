@@ -34,6 +34,8 @@ public class DungeonWeather : MonoBehaviour
             if (sun != null) baseSunIntensity = sun.intensity;
         }
         BuildRain();
+        // Regen auch hören (Janis, 26.12.): leiser Ambient-Loop.
+        DungeonAudio.StartRainLoop();
         nextStrike = Time.time + Random.Range(8f, 15f);
     }
 

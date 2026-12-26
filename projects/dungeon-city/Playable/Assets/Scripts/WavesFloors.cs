@@ -117,6 +117,10 @@ public class WaveManager : MonoBehaviour
         currentWave++;
         bool bossWave = bossEvery > 0 && currentWave % bossEvery == 0;
         if (bossWave) DungeonHUD.ShowBossCard();
+        // Wellen-Sound (Janis, 26.12.): kurzer dunkler Sting bei
+        // jeder Welle, Boss-Gebrüll statt Sting bei der Boss-Welle.
+        if (bossWave) DungeonAudio.PlayBossRoar();
+        else DungeonAudio.PlayWaveStart();
         int count = bossWave ? 1 : 6 + currentWave * 2;
         alive = count;
         waveKillTarget = count;
