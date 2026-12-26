@@ -235,7 +235,7 @@ public static class DungeonAssetProps
     // liegen – egal, wie gross das Pack-Modell wirklich ist.
     // Gibt false zurück, wenn kein Pack da ist oder etwas schiefgeht –
     // dann baut DungeonPaths den Plane-Streifen (Fallback).
-    public static bool TryBuildPath(Transform parent, Vector3 a, Vector3 b, Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp, float len, Material curbMat)
+    public static bool TryBuildPath(Transform parent, Vector3 a, Vector3 b, Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp, float len, float width, Material curbMat)
     {
         try
         {
@@ -258,7 +258,7 @@ public static class DungeonAssetProps
                 tileRot = rot * Quaternion.Euler(0f, 90f, 0f);
                 float t = across; across = along; along = t;
             }
-            float u = DungeonPaths.PathWidth / across;
+            float u = width / across;
             float tileLen = along * u;
             float tileY = 0.02f - lb.min.y * u;
             int n = Mathf.Max(1, Mathf.RoundToInt(len / tileLen));
@@ -297,8 +297,8 @@ public static class DungeonAssetProps
             }
 
             // Bordsteine: EMBERHOLD-BorderCourse, sonst Code-Kisten.
-            if (!TryBuildPathCurbs(parent, a, b, mid, rot, dir, perp, len))
-                DungeonPaths.BuildCodeCurbs(parent, mid, rot, perp, len, curbMat);
+            if (!TryBuildPathCurbs(parent, a, b, mid, rot, dir, perp, len, width))
+                DungeonPaths.BuildCodeCurbs(parent, mid, rot, perp, len, width, curbMat);
             return true;
         }
         catch
@@ -312,7 +312,7 @@ public static class DungeonAssetProps
     // Bordsteine aus dem EMBERHOLD-PavingBorderCourse, wie die Platten
     // ausgemessen und auf 0,25 m Breite skaliert. Gibt false zurück,
     // wenn das Prefab fehlt – dann Code-Bordsteine (Aufrufer).
-    static bool TryBuildPathCurbs(Transform parent, Vector3 a, Vector3 b, Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp, float len)
+    static bool TryBuildPathCurbs(Transform parent, Vector3 a, Vector3 b, Vector3 mid, Quaternion rot, Vector3 dir, Vector3 perp, float len, float width)
     {
         try
         {
@@ -342,7 +342,7 @@ public static class DungeonAssetProps
             Vector3 lperp = new Vector3(ldir.z, 0f, -ldir.x);
             for (int side = -1; side <= 1; side += 2)
             {
-                Vector3 edge = lperp * (side * (DungeonPaths.PathWidth * 0.5f + 0.125f));
+                Vector3 edge = lperp * (side * (width * 0.5f + 0.125f));
                 for (int i = 0; i < n; i++)
                 {
                     GameObject piece;
@@ -773,6 +773,72 @@ public static class DungeonAssetProps
         if (flag != null) flag.name = "PackFlag";
     }
 
+    // --- Schöne Welt (DungeonWorld): gezielte Prop-Gruppen statt
+    // Zufallsstreuung. Die Positionen kommen aus DungeonWorld
+    // (per Skript geprüft: nicht auf Wegen/Flüssen/Sonderstellen),
+    // deshalb hier kein KeepOut – nur Pack-oder-nichts. ---
+
+    // Banner/Flagge an einem festen Punkt (Marktplatz, Tor).
+    public static bool TryPlaceBannerAt(Transform parent, Vector3 pos, float rotY)
+    {
+        var flag = InstantiateProp(parent, FlagPrefab, pos, rotY, 1f);
+        if (flag == null) return false;
+        flag.name = "PackBanner";
+        return true;
+    }
+
+    // Kiste (mittel oder klein) an einem festen Punkt.
+    public static bool TryPlaceCrateAt(Transform parent, Vector3 pos, float rotY, bool small)
+    {
+        string path = small
+            ? FirstAvailable(EmberCrateSmallPrefab, EmberCrateMediumPrefab)
+            : FirstAvailable(EmberCrateMediumPrefab, EmberCrateSmallPrefab);
+        var crate = InstantiateProp(parent, path, pos, rotY, 1f);
+        if (crate == null) return false;
+        crate.name = "PackCrate";
+        return true;
+    }
+
+    // Fass an einem festen Punkt.
+    public static bool TryPlaceBarrelAt(Transform parent, Vector3 pos, float rotY)
+    {
+        string path = FirstAvailable(EmberBarrelPrefab, BarrelPrefab);
+        var barrel = InstantiateProp(parent, path, pos, rotY, 1f);
+        if (barrel == null) return false;
+        barrel.name = "PackBarrel";
+        return true;
+    }
+
+    // Tisch an einem festen Punkt (Marktstand-Theke).
+    public static bool TryPlaceTableAt(Transform parent, Vector3 pos, float rotY)
+    {
+        string path = FirstAvailable(EmberTablePrefab, TablePrefab);
+        var table = InstantiateProp(parent, path, pos, rotY, 1f);
+        if (table == null) return false;
+        table.name = "PackTable";
+        return true;
+    }
+
+    // Trank (rot/blau) an einem festen Punkt, z.B. auf dem
+    // Marktstand. Nur Gridness hat Tränke.
+    public static bool TryPlacePotionAt(Transform parent, Vector3 pos, float rotY, bool red)
+    {
+        var potion = InstantiateProp(parent, red ? PotionRedPrefab : PotionBluePrefab, pos, rotY, 1f);
+        if (potion == null) return false;
+        potion.name = "PackPotion";
+        return true;
+    }
+
+    // Kohlenbecken mit Feuer an einem festen Punkt (Marktplatz,
+    // Tor, Friedhof).
+    public static bool TryPlaceBrazierAt(Transform parent, Vector3 pos, float rotY)
+    {
+        var brazier = InstantiateProp(parent, EmberBrazierLitPrefab, pos, rotY, 1f);
+        if (brazier == null) return false;
+        brazier.name = "PackBrazier";
+        return true;
+    }
+
     // Zufallspunkt im Raum (eigener RNG, damit der Levelbau
     // deterministisch bleibt) – wie ReturnalBiome.RandomPointInRoom.
     // Nicht auf den Steinwegen: Tische, Fässer, Truhen, Kisten und
@@ -799,6 +865,15 @@ public static class DungeonAssetProps
         if (Vector3.Distance(p, new Vector3(30f, 0f, 34f)) < 4f) return true;
         if (Vector3.Distance(p, new Vector3(24f, 0f, 30f)) < 4f) return true;
         if (Vector3.Distance(p, new Vector3(27f, 0f, 32f)) < 4f) return true;
+        // Welt-Deko-Plätze (DungeonWorld): Marktplatz, Lagerfeuer,
+        // Brunnen, Park/Ruinen, Friedhof, Karren – keine Zufalls-
+        // Tische/Fässer in den Gruppen.
+        if (Vector3.Distance(p, new Vector3(27f, 0f, 25f)) < 4f) return true;
+        if (Vector3.Distance(p, new Vector3(16.5f, 0f, 6.5f)) < 4f) return true;
+        if (Vector3.Distance(p, new Vector3(21.5f, 0f, 34f)) < 4f) return true;
+        if (Vector3.Distance(p, new Vector3(17f, 0f, 46f)) < 4f) return true;
+        if (Vector3.Distance(p, new Vector3(45.5f, 0f, 6.5f)) < 4f) return true;
+        if (Vector3.Distance(p, new Vector3(36f, 0f, 26.8f)) < 4f) return true;
         return false;
     }
 #endif

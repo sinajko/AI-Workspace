@@ -21,7 +21,10 @@ public class LevelData : MonoBehaviour
     // Steinwege (DungeonPaths): Start- und Endpunkte aller Segmente,
     // damit Play sie aus der Szene wieder eintragen kann (ArenaRooms
     // läuft bei einem Szenen-Level nicht, die Wege stehen aber schon
-    // in der Szene – Spawns sollen sie trotzdem meiden).
+    // in der Szene – Spawns sollen sie trotzdem meiden). pathW =
+    // Breite je Segment (Hauptstraße 3,4 m, Nebenwege 2,4 m); bei
+    // alten Szenen ohne pathW gilt überall die normale Breite.
     public Vector3[] pathA;
     public Vector3[] pathB;
+    public float[] pathW;
 }

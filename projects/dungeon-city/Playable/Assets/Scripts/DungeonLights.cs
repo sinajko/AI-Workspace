@@ -29,9 +29,11 @@ public static class DungeonLights
     }
 
     // Warm light shining down from above (skylight / ceiling lamp).
-    public static Light AddSpotLight(Vector3 pos, Color color, float range, float intensity, float angle)
+    // name lets each hall keep its own overhead spot (west warm,
+    // east cold) without stacking duplicates on rebuild.
+    public static Light AddSpotLight(Vector3 pos, Color color, float range, float intensity, float angle, string name = "OverheadLight")
     {
-        var go = new GameObject("OverheadLight");
+        var go = new GameObject(name);
         go.transform.position = pos;
         go.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
         var light = go.AddComponent<Light>();

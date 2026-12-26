@@ -9,6 +9,15 @@ using System.Collections.Generic;
 // (Janis, 26.12.): Die Ost-Halle hat ihren eigenen Ring, ein
 // Verbinder-Steinweg läuft durch den Durchgang in der gemeinsamen
 // Wand (AddSegment unten, Segmente beider Hallen werden gemerged).
+// Schöne Welt + Hauptweg (Janis, 26.12.: "Ein Weg, der von vorne
+// bis hinten durchgeht"): Eine breitere Hauptstraße (MainRoadWidth)
+// läuft vom Spawn durch die West-Halle, durch den Durchgang bis ans
+// hintere Ende der Ost-Halle. Sie nutzt zwei vorhandene Segmente
+// (Spawn-Abzweig + erstes Ring-Segment) in Hauptweg-Breite und legt
+// den Rest als eigene Avenue daneben – Ring und Abzweige sind die
+// Nebenwege, die von ihr abzweigen. Jedes Segment kennt seine
+// Breite (Segment.width), damit IsOnPath, Bordsteine und Brücken
+// (Hauptweg-Brücken sind breiter) stimmen.
 // Die Wege sind aus den Asset-Packs gebaut, nicht aus Code-Primitiven:
 // Im Editor legt DungeonAssetProps.TryBuildPath echte EMBERHOLD-
 // Bodenplatten (Flagstone, mit Worn/Cracked/Cobble als Abwechslung)
@@ -31,11 +40,16 @@ using System.Collections.Generic;
 public static class DungeonPaths
 {
     public const float PathWidth = 2.4f;
+    // Hauptstraße: sichtbar breiter als die Nebenwege (2,4 m),
+    // damit man sie als durchgehende Hauptroute erkennt.
+    public const float MainRoadWidth = 3.4f;
 
     public struct Segment
     {
         public Vector3 a, b;
-        public Segment(Vector3 from, Vector3 to) { a = from; b = to; }
+        public float width;
+        public Segment(Vector3 from, Vector3 to) { a = from; b = to; width = PathWidth; }
+        public Segment(Vector3 from, Vector3 to, float w) { a = from; b = to; width = w; }
     }
 
     // Alle Weg-Segmente des aktuellen Levels (x/z, y ist egal).
@@ -47,74 +61,81 @@ public static class DungeonPaths
     // 0,03). Alte Segmente werden ersetzt.
     public static void BuildPaths(Transform parent, Vector3[] loopWaypoints, params Vector3[][] spurs)
     {
-        Segments.Clear();
-        if (parent == null) return;
-
-        Material curbMat = DungeonCityVisuals.CreateMaterial(new Color(0.16f, 0.15f, 0.14f));
+        var segs = new List<Segment>();
         if (loopWaypoints != null && loopWaypoints.Length >= 2)
-        {
             for (int i = 0; i < loopWaypoints.Length; i++)
-            {
-                Vector3 a = loopWaypoints[i];
-                Vector3 b = loopWaypoints[(i + 1) % loopWaypoints.Length];
-                BuildSegment(parent, a, b, curbMat);
-            }
-        }
+                segs.Add(new Segment(loopWaypoints[i], loopWaypoints[(i + 1) % loopWaypoints.Length]));
         if (spurs != null)
-        {
             foreach (var spur in spurs)
             {
                 if (spur == null || spur.Length < 2) continue;
                 for (int i = 0; i < spur.Length - 1; i++)
-                    BuildSegment(parent, spur[i], spur[i + 1], curbMat);
+                    segs.Add(new Segment(spur[i], spur[i + 1]));
             }
-        }
+        BuildSegmentList(parent, segs);
+    }
+
+    // Segmente mit eigener Breite bauen (Hauptstraße + Nebenwege in
+    // einem Rutsch, ArenaRooms.BuildPaths). Alte Segmente werden
+    // ersetzt.
+    public static void BuildSegmentList(Transform parent, List<Segment> segs)
+    {
+        Segments.Clear();
+        if (parent == null || segs == null) return;
+        Material curbMat = DungeonCityVisuals.CreateMaterial(new Color(0.16f, 0.15f, 0.14f));
+        foreach (var seg in segs)
+            BuildSegment(parent, seg.a, seg.b, seg.width, curbMat);
     }
 
     // Segmente von aussen setzen (LevelData beim Play mit Szenen-Level).
-    public static void SetSegments(Vector3[] a, Vector3[] b)
+    // widths darf null sein (altes Szenen-Level ohne Breiten) – dann
+    // gilt überall die normale Wegbreite.
+    public static void SetSegments(Vector3[] a, Vector3[] b, float[] widths = null)
     {
         Segments.Clear();
         if (a == null || b == null) return;
         int n = Mathf.Min(a.Length, b.Length);
         for (int i = 0; i < n; i++)
-            Segments.Add(new Segment(a[i], b[i]));
+        {
+            float w = widths != null && i < widths.Length && widths[i] > 0.1f ? widths[i] : PathWidth;
+            Segments.Add(new Segment(a[i], b[i], w));
+        }
     }
 
     // Einzelnes Weg-Segment nachträglich bauen und eintragen, ohne
     // die vorhandenen Segmente zu löschen – für den Verbinder
     // zwischen West- und Ost-Halle (eine große Ebene). parent muss
     // auf (0,0,0) stehen, a/b sind Welt-Koordinaten.
-    public static void AddSegment(Transform parent, Vector3 a, Vector3 b)
+    public static void AddSegment(Transform parent, Vector3 a, Vector3 b, float width = PathWidth)
     {
         if (parent == null) return;
         Material curbMat = DungeonCityVisuals.CreateMaterial(new Color(0.16f, 0.15f, 0.14f));
-        BuildSegment(parent, a, b, curbMat);
+        BuildSegment(parent, a, b, width, curbMat);
     }
 
     // Liegt diese Position auf einem Weg (2D, x/z)? extraMargin gibt
-    // zusätzlich Platz (z.B. Baumstamm-Radius). Ohne Segmente (noch
-    // kein Level gebaut) gilt alles als frei.
+    // zusätzlich Platz (z.B. Baumstamm-Radius). Die Hauptstraße ist
+    // breiter – ihre Segmente bringen ihre eigene Breite mit. Ohne
+    // Segmente (noch kein Level gebaut) gilt alles als frei.
     public static bool IsOnPath(Vector3 worldPos, float extraMargin = 0f)
     {
         if (Segments.Count == 0) return false;
-        float half = PathWidth * 0.5f + extraMargin;
-        float half2 = half * half;
         Vector2 p = new Vector2(worldPos.x, worldPos.z);
         foreach (var s in Segments)
         {
+            float half = s.width * 0.5f + extraMargin;
             Vector2 a = new Vector2(s.a.x, s.a.z);
             Vector2 b = new Vector2(s.b.x, s.b.z);
             Vector2 ab = b - a;
             float len2 = ab.sqrMagnitude;
             float t = len2 > 0.0001f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2) : 0f;
             Vector2 closest = a + ab * t;
-            if ((p - closest).sqrMagnitude < half2) return true;
+            if ((p - closest).sqrMagnitude < half * half) return true;
         }
         return false;
     }
 
-    static void BuildSegment(Transform parent, Vector3 a, Vector3 b, Material curbMat)
+    static void BuildSegment(Transform parent, Vector3 a, Vector3 b, float width, Material curbMat)
     {
         Vector3 dir = b - a;
         dir.y = 0f;
@@ -131,9 +152,9 @@ public static class DungeonPaths
         // Pack-Wege zuerst: echte EMBERHOLD-Platten + Bordsteine.
         // Gibt false zurück, wenn kein Pack da ist – dann der
         // bisherige Plane-Streifen (siehe unten).
-        if (DungeonAssetProps.TryBuildPath(parent, a, b, mid, rot, dir, perp, len, curbMat))
+        if (DungeonAssetProps.TryBuildPath(parent, a, b, mid, rot, dir, perp, len, width, curbMat))
         {
-            Segments.Add(new Segment(a, b));
+            Segments.Add(new Segment(a, b, width));
             return;
         }
 #endif
@@ -142,14 +163,14 @@ public static class DungeonPaths
         // als Plane mit floor_stone-Textur, alle 2 m wiederholt
         // (pro Segment eigenes Material wegen Tiling).
         var strip = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        strip.name = "StonePath";
+        strip.name = width > PathWidth + 0.1f ? "MainRoad" : "StonePath";
         DungeonCityVisuals.DestroyObject(strip.GetComponent<Collider>());
         strip.transform.SetParent(parent, false);
         strip.transform.position = mid;
         strip.transform.rotation = rot;
-        strip.transform.localScale = new Vector3(PathWidth / 10f, 1f, len / 10f);
+        strip.transform.localScale = new Vector3(width / 10f, 1f, len / 10f);
         var stripMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone",
-            new Vector2(1f, Mathf.Max(1f, len / 2f)));
+            new Vector2(width / PathWidth, Mathf.Max(1f, len / 2f)));
         if (stripMat != null)
         {
             if (stripMat.HasProperty("_BaseColor")) stripMat.SetColor("_BaseColor", new Color(0.75f, 0.75f, 0.75f));
@@ -157,16 +178,16 @@ public static class DungeonPaths
             strip.GetComponent<Renderer>().material = stripMat;
         }
 
-        BuildCodeCurbs(parent, mid, rot, perp, len, curbMat);
+        BuildCodeCurbs(parent, mid, rot, perp, len, width, curbMat);
 
-        Segments.Add(new Segment(a, b));
+        Segments.Add(new Segment(a, b, width));
     }
 
     // Bordsteine an beiden Seiten: lange, flache Kisten, 0,16 m hoch –
     // der Spieler steigt einfach drüber (kein Collider, blockiert
     // weder Spieler noch Gegner noch Pfadfinder). Fallback, wenn das
     // EMBERHOLD-BorderCourse-Prefab fehlt.
-    public static void BuildCodeCurbs(Transform parent, Vector3 mid, Quaternion rot, Vector3 perp, float len, Material curbMat)
+    public static void BuildCodeCurbs(Transform parent, Vector3 mid, Quaternion rot, Vector3 perp, float len, float width, Material curbMat)
     {
         for (int side = -1; side <= 1; side += 2)
         {
@@ -174,7 +195,7 @@ public static class DungeonPaths
             curb.name = "PathCurb";
             DungeonCityVisuals.DestroyObject(curb.GetComponent<Collider>());
             curb.transform.SetParent(parent, false);
-            curb.transform.position = mid + perp * (side * (PathWidth * 0.5f + 0.125f)) + new Vector3(0f, 0.05f, 0f);
+            curb.transform.position = mid + perp * (side * (width * 0.5f + 0.125f)) + new Vector3(0f, 0.05f, 0f);
             curb.transform.rotation = rot;
             curb.transform.localScale = new Vector3(0.25f, 0.16f, len);
             if (curbMat != null) curb.GetComponent<Renderer>().material = curbMat;

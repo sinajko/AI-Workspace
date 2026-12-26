@@ -73,9 +73,13 @@ public static class LevelBuilderEditor
             eastRoot.transform.position = new Vector3(FloorController.HalfWidth, 0f, 0f);
             floorRooms = FloorController.MergeRooms(westRooms, eastRooms);
             FloorController.MergePathSegments(westSegs);
-            // Verbinder-Steinweg durch den Durchgang.
-            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorA, FloorController.ConnectorMid);
-            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorMid, FloorController.ConnectorB);
+            // Verbinder-Steinweg durch den Durchgang – Teil der
+            // Hauptstraße, also in Hauptweg-Breite. Dazu der
+            // Tor-Platz (Säulen, Banner, Wegweiser) unter dem
+            // West-Root, damit Janis ihn anfassen kann.
+            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorA, FloorController.ConnectorMid, DungeonPaths.MainRoadWidth);
+            DungeonPaths.AddSegment(root.transform, FloorController.ConnectorMid, FloorController.ConnectorB, DungeonPaths.MainRoadWidth);
+            DungeonWorld.BuildPassagePlaza(root.transform);
             maxX += FloorController.HalfWidth;
         }
 
@@ -100,10 +104,12 @@ public static class LevelBuilderEditor
         // plus Verbinder, alles in Welt-Koordinaten.
         levelData.pathA = new Vector3[DungeonPaths.Segments.Count];
         levelData.pathB = new Vector3[DungeonPaths.Segments.Count];
+        levelData.pathW = new float[DungeonPaths.Segments.Count];
         for (int i = 0; i < DungeonPaths.Segments.Count; i++)
         {
             levelData.pathA[i] = DungeonPaths.Segments[i].a;
             levelData.pathB[i] = DungeonPaths.Segments[i].b;
+            levelData.pathW[i] = DungeonPaths.Segments[i].width;
         }
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
@@ -144,8 +150,11 @@ public static class LevelBuilderEditor
         // mehr, der Platz bleibt einfach offen.
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
         ReturnalBiome.SkipEastHouse = skipEastHouse;
+        // Schöne Welt: West = Stadt, Ost = Wildnis (openWest ist
+        // die Ost-Halle mit Durchgang in der Westwand).
+        ReturnalBiome.EastHall = openWest;
         ReturnalBiome.Build(parent, rooms, seed);
-        ReturnalBiome.BuildCity(parent, rooms, seed);
+        ReturnalBiome.BuildCity(parent, rooms, seed, openWest);
 
         // Echte Deko-Props aus EMBERHOLD und dem Lite-Dungeon-Pack
         // (Tische, Fässer, Truhen ...). Fehlt ein Pack, passiert
@@ -156,6 +165,10 @@ public static class LevelBuilderEditor
         // Inferno-Lava im Boss-Bereich. Fehlt ein Pack, passiert
         // still gar nichts.
         DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
+
+        // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
+        // Laternen an der Hauptstraße, Flussufer).
+        DungeonWorld.BuildHalfDeco(parent, rooms, seed, openWest);
 
         if (withSafeRoomAndCyborg)
         {
@@ -229,6 +242,8 @@ public static class LevelBuilderEditor
         ArenaRooms.Room[] floorRooms = ArenaRooms.Build(root2.transform, minX, minZ, maxX, maxZ);
 
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
+        ReturnalBiome.SkipEastHouse = false;
+        ReturnalBiome.EastHall = false;
         ReturnalBiome.Build(root2.transform, floorRooms, floorSeed);
         ReturnalBiome.BuildCity(root2.transform, floorRooms, floorSeed);
 

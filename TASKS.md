@@ -64,6 +64,13 @@ Janis (26.12.2026, 15:40 Uhr): "Kannst du diese Lava Dinger da, diese Riesenteil
 - [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) ein großes Level – Ost-Halle hängt östlich daneben, Durchgang in der gemeinsamen Wand (12 m breit, Licht drin), überall begehbar, kein Loch und kein Portal nach unten? (2) Verbinder-Steinweg durch den Durchgang, Ringe in beiden Hallen, Brücken über die Flüsse in beiden Hallen? (3) Fackeln nur an den echten Außenwänden (je 3 an Süd/Nord/West/Ost des großen Levels, keine an der gemeinsamen Wand)? (4) Lava-Felsen klein (1,0–1,5 m) und an den Rändern neben den Tümpeln, nichts ragt unter den Boden? Lava-Tümpel + Kohlenbecken noch sichtbar und glühend (jetzt in beiden Hallen)? (5) Wellen laufen endlos auf der großen Ebene weiter – "WELLE GESCHAFFT!", nächste Welle nach 3 s, Boss (Krake) alle 5 Wellen, Spawns in beiden Hallen, Gegner finden durch den Durchgang? (6) Questgeber, Safe Room, Cyborg-Wache, Loot/Truhen wie bisher (West-Halle), Quest-Items erreichbar?
 - [ ] "Dungeon City → Level 2 darunter bauen" baut nichts mehr (stillgelegt, nur Log-Hinweis) – die zweite Halle kommt jetzt mit "Level in Szene bauen" daneben. Altes Level 2 unter dem Boden wird beim Neubau und beim Play entfernt.
 
+## Nächster Schritt – Schöne Welt + Hauptweg im Play Mode prüfen (26.12.2026)
+
+Janis (26.12.2026, 15:44 Uhr): "Jetzt nimm das alles und mach eine schöne Welt draus." Zusatz (15:45 Uhr): "Ein Weg, der von vorne bis hinten durchgeht." Details in STATUS.md "Dungeon City – Schöne Welt + Hauptweg (26.12.2026)".
+
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) Hauptstraße erkennbar – breiterer Weg (3,4 m) vom Spawn durch die West-Halle, durchs Tor bis ans hintere Ende der Ost-Halle (End-Platz vor Haus 2), mit Laternen und Randsteinen als Führung? (2) West-Halle = Stadt: Marktplatz am Safe Room (Stände, Bänke, Banner), Lagerfeuer-Platz, Brunnen, Park-Ecke, warmes Licht? (3) Ost-Halle = Wildnis: Friedhof, Ruinen, kaputter Karren, mehr Kristalle/Leuchtpilze, kaltes Cyan-Licht? (4) Durchgang als Tor: Säulen + Balken, Banner, Kohlenbecken, Wegweiser, Runen-Ring? (5) Flussufer mit Steinen/Schilf, Brücken frei (Hauptweg-Brücken breiter)? (6) Nichts blockiert: Hauptstraße/Ring/Abzweige begehbar, Wellen/Boss/Quest/Loot wie bisher, Gegner finden durchs Tor? (7) FPS ok (neue Deko + wenige neue Lichter)?
+- [ ] Falls etwas pink aussieht (Gridness-Banner/Tränke): Edit → Render Pipeline → URP → Upgrade Project Materials. Falls Deko im Weg steht oder eine Laterne im Fluss: Bescheid sagen, wo.
+
 ## Nächste Schritte – Asset-Packs (nicht jetzt, erst nach dem Play-Test oben)
 
 Was nicht sauber passt, wurde NICHT halb eingebaut:

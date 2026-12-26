@@ -148,7 +148,7 @@ public static class ArenaRooms
             doorW1a, doorW1b, doorW2a, doorW2b,
             doorE1a, doorE1b, doorE2a, doorE2b,
             doorS1a, doorS1b, doorS2a, doorS2b,
-            minX, minZ, maxX, maxZ);
+            minX, minZ, maxX, maxZ, openEast, openWest);
         return rooms;
     }
 
@@ -169,12 +169,24 @@ public static class ArenaRooms
     // Brücke liegt darüber.
     // Die alten Teich-Umwege sind raus (keine Seen mehr), die
     // Wegpunkte sind nur noch sanfte Kurven durch die Räume.
+    // Hauptweg (Janis, 26.12.: "Ein Weg, der von vorne bis hinten
+    // durchgeht"): Eine breitere Hauptstraße (3,4 m statt 2,4 m)
+    // läuft vom Spawn durch die Halle bis zum Durchgang bzw. ans
+    // hintere Ende der Ost-Halle. Sie nutzt den Spawn-Abzweig und
+    // das erste Ring-Segment in Hauptweg-Breite (keine doppelte
+    // Strecke) und läuft dann als Avenue bei z=22,5 südlich am
+    // Safe Room vorbei nach Osten – mit Markt-Abzweig zum Safe
+    // Room (West-Halle). Ring und übrige Abzweige sind die
+    // Nebenwege. Avenue-Route per Skript geprüft: Abstand zu
+    // Türmen/Häusern/Lava/Sonderstellen überall > Hauptweg-Halbe,
+    // Fluss-Kreuzungen fast rechtwinklig (Brücken wie beim Ring).
     static void BuildPaths(Transform parent, Room[] rooms,
         float divX1, float divX2, float divZ,
         float doorW1a, float doorW1b, float doorW2a, float doorW2b,
         float doorE1a, float doorE1b, float doorE2a, float doorE2b,
         float doorS1a, float doorS1b, float doorS2a, float doorS2b,
-        float minX, float minZ, float maxX, float maxZ)
+        float minX, float minZ, float maxX, float maxZ,
+        bool openEast, bool openWest)
     {
         if (rooms == null || rooms.Length < 6) return;
         Vector3 c0 = RoomCenter(rooms[0]);
@@ -202,12 +214,59 @@ public static class ArenaRooms
             new Vector3(c3.x - 3f, 0f, c3.z - 8f),
             new Vector3((doorS1a + doorS1b) * 0.5f, 0f, divZ), // ehem. Tür Süd 1 (heute offener Boden)
         };
+        var segs = new System.Collections.Generic.List<DungeonPaths.Segment>();
+        for (int i = 0; i < loop.Length; i++)
+        {
+            // Erstes Ring-Segment (c0 -> West-Türpunkt) ist Teil der
+            // Hauptstraße – breiter gebaut statt doppelt gelegt.
+            float w = i == 0 ? DungeonPaths.MainRoadWidth : DungeonPaths.PathWidth;
+            segs.Add(new DungeonPaths.Segment(loop[i], loop[(i + 1) % loop.Length], w));
+        }
         // Abzweige: Spawn (0,0), Safe Room (Arenamitte + 4 m nach
         // Süden, wie FloorController/LevelBuilderEditor), Level-2-Bogen.
-        Vector3[] spurSpawn = { c0, new Vector3(1f, 0f, 1f) };
-        Vector3[] spurSafe = { c4, new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f + 4f) };
-        Vector3[] spurArch = { c4, new Vector3(CaveLevel.Entrance.x, 0f, CaveLevel.Entrance.z) };
-        DungeonPaths.BuildPaths(parent, loop, spurSpawn, spurSafe, spurArch);
+        // Der Spawn-Abzweig ist der Anfang der Hauptstraße.
+        segs.Add(new DungeonPaths.Segment(c0, new Vector3(1f, 0f, 1f), DungeonPaths.MainRoadWidth));
+        segs.Add(new DungeonPaths.Segment(c4,
+            new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f + 4f)));
+        segs.Add(new DungeonPaths.Segment(c4, new Vector3(CaveLevel.Entrance.x, 0f, CaveLevel.Entrance.z)));
+
+        // Hauptstraßen-Avenue. West-Halle (openEast oder Einzel-
+        // Halle): ab dem West-Türpunkt (Ende des breiten Ring-
+        // Segments) nach Nordosten auf die Avenue-Höhe z=22,5, dann
+        // geradeaus nach Osten, über den Ostfluss (Brücke) bis zum
+        // Verbinder-Anfang (47,27) am Durchgang. Ost-Halle
+        // (openWest): ab dem Verbinder-Ende (7,27) auf die Avenue,
+        // über beide Flüsse (Brücken) bis zum End-Platz (49,5,27,5)
+        // vor Haus 2 an der Ostwand – das hintere Ende der Welt.
+        Vector3[] avenue = openWest
+            ? new Vector3[]
+            {
+                new Vector3((doorS1a + doorS1b) * 0.5f, 0f, divZ), // (7,27) Verbinder-Ende
+                new Vector3(10f, 0f, 21.5f),
+                new Vector3(20f, 0f, 22.5f),
+                new Vector3(34f, 0f, 22.5f),
+                new Vector3(44f, 0f, 24.5f),
+                new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // (47,27) Ring-Knoten
+                new Vector3(49.5f, 0f, 27.5f), // End-Platz vor Haus 2
+            }
+            : new Vector3[]
+            {
+                new Vector3(divX1, 0f, (doorW1a + doorW1b) * 0.5f), // (16,8,11) Ring-Knoten
+                new Vector3(20f, 0f, 22.5f),
+                new Vector3(34f, 0f, 22.5f),
+                new Vector3(44f, 0f, 24.5f),
+                new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // (47,27) Verbinder-Anfang
+            };
+        for (int i = 0; i < avenue.Length - 1; i++)
+            segs.Add(new DungeonPaths.Segment(avenue[i], avenue[i + 1], DungeonPaths.MainRoadWidth));
+        if (!openWest)
+        {
+            // Markt-Abzweig: von der Avenue zum Safe Room (nur
+            // West-Halle – dort stehen Questgeber, Vendor, Wache).
+            segs.Add(new DungeonPaths.Segment(
+                new Vector3(27f, 0f, 22.5f), new Vector3(27f, 0f, 28.5f)));
+        }
+        DungeonPaths.BuildSegmentList(parent, segs);
     }
 
     // Glowing orange torch ember beside a door (Diablo vibe). With

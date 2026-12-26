@@ -487,9 +487,12 @@ public class FloorController : MonoBehaviour
             eastObj.transform.position = new Vector3(HalfWidth, 0f, 0f);
             floorRooms = MergeRooms(floorRooms, eastRooms);
             MergePathSegments(westSegs);
-            // Verbinder-Steinweg durch den Durchgang.
-            DungeonPaths.AddSegment(contentRoot, ConnectorA, ConnectorMid);
-            DungeonPaths.AddSegment(contentRoot, ConnectorMid, ConnectorB);
+            // Verbinder-Steinweg durch den Durchgang – Teil der
+            // Hauptstraße, also in Hauptweg-Breite. Dazu der
+            // Tor-Platz (Säulen, Banner, Wegweiser).
+            DungeonPaths.AddSegment(contentRoot, ConnectorA, ConnectorMid, DungeonPaths.MainRoadWidth);
+            DungeonPaths.AddSegment(contentRoot, ConnectorMid, ConnectorB, DungeonPaths.MainRoadWidth);
+            DungeonWorld.BuildPassagePlaza(contentRoot);
         }
         else
         {
@@ -567,8 +570,11 @@ public class FloorController : MonoBehaviour
 
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
         ReturnalBiome.SkipEastHouse = skipEastHouse;
+        // Schöne Welt: West = Stadt, Ost = Wildnis (openWest ist
+        // die Ost-Halle mit Durchgang in der Westwand).
+        ReturnalBiome.EastHall = openWest;
         ReturnalBiome.Build(parent, rooms, seed);
-        ReturnalBiome.BuildCity(parent, rooms, seed);
+        ReturnalBiome.BuildCity(parent, rooms, seed, openWest);
 
 #if UNITY_EDITOR
         // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
@@ -577,6 +583,10 @@ public class FloorController : MonoBehaviour
         DungeonAssetProps.PlaceRoomProps(parent, rooms, seed);
         DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
 #endif
+        // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
+        // Laternen an der Hauptstraße, Flussufer) – Code-Deko läuft
+        // auch im Player-Build, Pack-Teile nur im Editor.
+        DungeonWorld.BuildHalfDeco(parent, rooms, seed, openWest);
         return rooms;
     }
 
@@ -609,11 +619,12 @@ public class FloorController : MonoBehaviour
         var merged = new System.Collections.Generic.List<DungeonPaths.Segment>(westSegs);
         Vector3 offset = new Vector3(HalfWidth, 0f, 0f);
         foreach (var s in DungeonPaths.Segments)
-            merged.Add(new DungeonPaths.Segment(s.a + offset, s.b + offset));
+            merged.Add(new DungeonPaths.Segment(s.a + offset, s.b + offset, s.width));
         var a = new Vector3[merged.Count];
         var b = new Vector3[merged.Count];
-        for (int i = 0; i < merged.Count; i++) { a[i] = merged[i].a; b[i] = merged[i].b; }
-        DungeonPaths.SetSegments(a, b);
+        var w = new float[merged.Count];
+        for (int i = 0; i < merged.Count; i++) { a[i] = merged[i].a; b[i] = merged[i].b; w[i] = merged[i].width; }
+        DungeonPaths.SetSegments(a, b, w);
     }
 
     // Welle geschafft: Eine große Ebene – kein Portal nach unten,
@@ -652,7 +663,7 @@ public class FloorController : MonoBehaviour
         // Steinwege aus der Szene wieder eintragen (ArenaRooms.Build
         // läuft hier nicht – die Wege stehen aber schon in der Szene,
         // und Spawns sollen sie meiden).
-        DungeonPaths.SetSegments(level.pathA, level.pathB);
+        DungeonPaths.SetSegments(level.pathA, level.pathB, level.pathW);
 
         ArenaRooms.Room[] floorRooms = new ArenaRooms.Room[level.roomMins.Length];
         for (int i = 0; i < floorRooms.Length; i++)

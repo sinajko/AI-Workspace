@@ -18,6 +18,14 @@ public static class ReturnalBiome
     // echten Ostwand). Vor jedem Build neu setzen.
     public static bool SkipEastHouse;
 
+    // Schöne Welt (Janis, 26.12.): West- und Ost-Halle haben je
+    // einen eigenen Charakter – West = bewohnte Stadt (warm, mehr
+    // Wiese/Blumen), Ost = wilde Ruinen-Landschaft (kalt/neon,
+    // mehr Kristalle, Pods und Leuchtpilze, dunkleres Moos). Der
+    // Aufrufer setzt dieses Flag vor Build/BuildCity (Ost-Halle =
+    // true). DungeonWorld baut die festen Deko-Gruppen dazu.
+    public static bool EastHall;
+
     // Außenwände der Arena (aus den Raum-Zonen gerechnet, Zonen haben
     // 1,5 m Abstand zur Wand) – Bäume und Steine stehen nur hier, nicht
     // an den alten Trennlinien in der Hallenmitte. Wird bei jedem Build
@@ -139,15 +147,22 @@ public static class ReturnalBiome
             // Meadow patches (real grass, no flat green circles) +
             // glowing mushrooms + glowing bushes — much more of everything,
             // so the whole arena is full of grass.
-            for (int i = 0; i < 12; i++)
+            // Zonen-Identität: West = Stadt-Wiese (mehr Wiesen),
+            // Ost = Wildnis (mehr Leuchtpilze, Pods, Kristalle).
+            int meadows = EastHall ? 9 : 13;
+            int mushrooms = EastHall ? 12 : 6;
+            int bushes = EastHall ? 10 : 8;
+            int pods = EastHall ? 7 : 4;
+            int crystals = EastHall ? 7 : 3;
+            for (int i = 0; i < meadows; i++)
             {
                 Vector3 p = RandomPointInRoom(room, rng, 2.5f);
                 if (NearRiver(p)) continue;
                 MeadowPatch(parent, p, rng);
             }
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < mushrooms; i++)
                 Mushroom(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < bushes; i++)
                 GlowBush(parent, RandomPointInRoom(room, rng, 2.5f), rng);
             // Bäume NUR an den Wänden, jetzt 6 pro Raum (vorher 2):
             // Die 7-m-Kronen der Pack-Bäume standen vorher mitten in
@@ -167,16 +182,17 @@ public static class ReturnalBiome
                 Tree(parent, tp, rng);
             }
             // Alien pods + crystals (Returnal biome feel).
-            for (int i = 0; i < 5; i++)
+            for (int i = 0; i < pods; i++)
                 AlienPod(parent, RandomPointInRoom(room, rng, 2.5f), rng);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < crystals; i++)
                 Crystal(parent, RandomPointInRoom(room, rng, 2.5f), rng);
         }
 
         // The whole floor is covered in meadow: low, flat grass tufts
         // everywhere, much more than before — the stone floor barely
         // shows any more, and nothing sticks up like a green peg.
-        for (int i = 0; i < 1000; i++)
+        // Ost-Halle etwas kahler (Wildnis statt Stadt-Wiese).
+        for (int i = 0; i < (EastHall ? 800 : 1000); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
             if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
@@ -184,7 +200,7 @@ public static class ReturnalBiome
         }
         // Short, flat grass blades with glowing tips + sun shafts over
         // the meadow: a dense green carpet, no tall stakes any more.
-        for (int i = 0; i < 500; i++)
+        for (int i = 0; i < (EastHall ? 400 : 500); i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
             if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
@@ -207,7 +223,8 @@ public static class ReturnalBiome
         // die Brücken kommt man rüber. Siehe Water() unten.
         Water(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
-        for (int i = 0; i < 12; i++)
+        // Ost-Halle mehr Schrott (Ruinen), West-Halle aufgeräumter.
+        for (int i = 0; i < (EastHall ? 18 : 8); i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 2f + (float)rng.NextDouble() * 53f);
             if (NearSpecial(p) || NearRiver(p)) continue;
@@ -249,11 +266,15 @@ public static class ReturnalBiome
     // south edge: the camera looks from the south, and a tall tower there
     // would hide the player. Mid-rises stay under 6.5 m so they never
     // block the view either.
-    public static void BuildCity(Transform parent, ArenaRooms.Room[] rooms, int seed)
+    public static void BuildCity(Transform parent, ArenaRooms.Room[] rooms, int seed, bool east = false)
     {
         SetArenaBounds(rooms);
         var rng = new System.Random(seed + 777);
-        Color[] neons = { new Color(0.1f, 0.95f, 1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.6f, 0.1f), new Color(0.6f, 1f, 0.3f) };
+        // Neon-Schilder pro Halle: West warm (Stadt: Orange/Grün),
+        // Ost kalt (Wildnis/Ruinen: Cyan/Türkis).
+        Color[] neons = east
+            ? new[] { new Color(0.1f, 0.95f, 1f), new Color(0.2f, 0.9f, 0.7f), new Color(0.3f, 0.8f, 1f), new Color(0.3f, 1f, 0.45f) }
+            : new[] { new Color(1f, 0.6f, 0.1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.75f, 0.25f), new Color(0.6f, 1f, 0.3f) };
         // Full skyline ring around the edges: smaller high-rises (8-11 m)
         // on the north, east and west sides.
         for (int i = 0; i < 6; i++)
@@ -273,7 +294,7 @@ public static class ReturnalBiome
         // dem Steinweg oder mitten in der Sichtachse. Gebäude stehen
         // nur noch an den Rändern – die 4 Süd-Blöcke oben reichen,
         // dazu die 14 Türme und die 2 Häuser aus Build().
-        UndergroundMood();
+        UndergroundMood(east);
     }
 
     static void GrassTuft(Transform parent, Vector3 pos, System.Random rng)
@@ -283,7 +304,8 @@ public static class ReturnalBiome
         // wie ein Pfahl). Jetzt ein flacher grüner Fleck auf dem Boden.
         float s = 0.7f + (float)rng.NextDouble() * 0.7f;
         var tuft = Part(parent, PrimitiveType.Cylinder, "GrassTuft", pos + new Vector3(0, 0.08f * s, 0),
-            new Vector3(1.3f * s, 0.3f * s, 1.3f * s), new Color(0.06f, 0.38f, 0.09f), false);
+            new Vector3(1.3f * s, 0.3f * s, 1.3f * s),
+            EastHall ? new Color(0.04f, 0.30f, 0.12f) : new Color(0.06f, 0.38f, 0.09f), false);
         tuft.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0);
     }
 
@@ -335,6 +357,12 @@ public static class ReturnalBiome
             // – bei Änderung dort auch hier): kein Gras im Feuer.
             new Vector3(37.5f, 0f, 52f), new Vector3(46.5f, 0f, 54f),
             new Vector3(52f, 0f, 12.5f),
+            // Welt-Deko-Plätze (DungeonWorld): Marktplatz,
+            // Lagerfeuer, Brunnen, Park/Ruinen, Friedhof, Karren –
+            // kein Zufalls-Gras/Moos/Schrott in den Gruppen.
+            new Vector3(27f, 0f, 25f), new Vector3(16.5f, 0f, 6.5f),
+            new Vector3(21.5f, 0f, 34f), new Vector3(17f, 0f, 46f),
+            new Vector3(45.5f, 0f, 6.5f), new Vector3(36f, 0f, 26.8f),
             keepClearPoint
         };
         foreach (var k in keepOut)
@@ -425,26 +453,32 @@ public static class ReturnalBiome
         Part(tr, PrimitiveType.Cube, "Window", pos, scale, c, false, lit);
     }
 
-    static void UndergroundMood()
+    static void UndergroundMood(bool east = false)
     {
         RenderSettings.fog = true;
         RenderSettings.fogColor = new Color(0.02f, 0.02f, 0.05f);
         RenderSettings.fogDensity = 0.018f;
         RenderSettings.ambientLight = new Color(0.16f, 0.16f, 0.22f);
         // Much more light from above: the sun shines down bright now,
-        // plus one big warm spotlight over the middle of the arena.
-        // Remove an older spotlight first, so rebuilding the level (or
-        // building level 2) does not stack a second one on the same spot.
+        // plus one big spotlight over the middle of each hall – warm
+        // over the west (city), cold over the east (wilderness), so
+        // the two halves read as different places (schöne Welt).
+        // Remove an older spotlight of the same hall first, so
+        // rebuilding the level does not stack a second one.
         var sun = GameObject.Find("Sun");
         if (sun != null)
         {
             var light = sun.GetComponent<Light>();
             if (light != null) light.intensity = 0.9f;
         }
-        var oldSpot = GameObject.Find("OverheadLight");
+        string spotName = east ? "OverheadLightOst" : "OverheadLight";
+        var oldSpot = GameObject.Find(spotName);
         if (oldSpot != null) DungeonCityVisuals.DestroyObject(oldSpot);
-        DungeonLights.AddSpotLight(new Vector3(28f, 16f, 28f),
-            new Color(1f, 0.95f, 0.8f), 42f, 5f, 80f);
+        // Ost-Halle steht um HalfWidth (60 m) versetzt – der Spot
+        // ist Welt-Koordinate, kein Kind der Halle.
+        DungeonLights.AddSpotLight(new Vector3(east ? 88f : 28f, 16f, 28f),
+            east ? new Color(0.75f, 0.9f, 1f) : new Color(1f, 0.95f, 0.8f),
+            42f, 5f, 80f, spotName);
     }
 
     static Vector3 RoomCenter(ArenaRooms.Room room)
@@ -468,6 +502,9 @@ public static class ReturnalBiome
             // Auch nicht im Fluss: sonst stünde das Zeug im Wasser.
             if (DungeonPaths.IsOnPath(p, 0.4f)) continue;
             if (NearRiver(p, 1.2f)) continue;
+            // Nicht in die Welt-Deko-Gruppen (Markt, Friedhof ...)
+            // und nicht auf Spawn/Safe Room/Questgeber.
+            if (NearSpecial(p)) continue;
             return p;
         }
         return RoomCenter(room);
@@ -824,11 +861,25 @@ public static class ReturnalBiome
 
     static bool NearRiver(Vector3 p, float margin = 0f) { return IsInRiver(p, margin); }
 
+    // Flusslinien für die Ufer-Deko (DungeonWorld): Punkte je Fluss
+    // in lokalen Hallen-Koordinaten, plus Quell-Becken des Ostflusses.
+    public static Vector3[][] RiverPolylines()
+    {
+        var lines = new Vector3[Rivers.Length][];
+        for (int i = 0; i < Rivers.Length; i++) lines[i] = Rivers[i].points;
+        return lines;
+    }
+    public static readonly Vector3 BasinCenter = new Vector3(43f, 0f, 45f);
+    public const float BasinRadius = 2f;
+
     struct RiverCrossing
     {
         public Vector3 point;
         public Vector3 pathDir;
         public float angleSin;
+        // Breite des kreuzenden Weges – Hauptweg-Brücken (3,4 m
+        // Weg) bekommen ein breiteres Deck als Nebenweg-Brücken.
+        public float width;
     }
 
     static void Water(Transform parent, System.Random rng)
@@ -966,7 +1017,11 @@ public static class ReturnalBiome
             if (Vector3.Distance(
                     new Vector3(c.point.x, 0f, c.point.z),
                     new Vector3(closest.x, 0f, closest.z)) > 1.5f) continue;
-            float half = (RiverBridgeWidth * 0.5f + 0.4f) / Mathf.Max(0.35f, c.angleSin);
+            // Lücke so breit wie das Brücken-Deck (Hauptweg-Brücken
+            // sind breiter) + 0,4 m Luft, sonst steht die Sperr-Box
+            // als unsichtbare Wand auf dem Deck-Rand.
+            float deckW = Mathf.Max(RiverBridgeWidth, c.width + 0.4f);
+            float half = (deckW * 0.5f + 0.4f) / Mathf.Max(0.35f, c.angleSin);
             gaps.Add(new Vector2(Mathf.Max(0f, t - half), Mathf.Min(len, t + half)));
         }
         gaps.Sort((x, y) => x.x.CompareTo(y.x));
@@ -1025,7 +1080,7 @@ public static class ReturnalBiome
                                 new Vector3(c.point.x, 0f, c.point.z),
                                 new Vector3(hit.x, 0f, hit.z)) < 3f) { dup = true; break; }
                     if (dup) continue;
-                    result.Add(new RiverCrossing { point = hit, pathDir = pdir, angleSin = sin });
+                    result.Add(new RiverCrossing { point = hit, pathDir = pdir, angleSin = sin, width = seg.width });
                 }
             }
         }
@@ -1068,31 +1123,34 @@ public static class ReturnalBiome
 
         Color wood = new Color(0.42f, 0.28f, 0.13f);
         Color woodDark = new Color(0.30f, 0.19f, 0.09f);
+        // Deck-Breite folgt dem Weg: Nebenweg 2,6 m wie bisher,
+        // Hauptstraße 3,8 m (Weg 3,4 m + Rand).
+        float deckW = Mathf.Max(RiverBridgeWidth, c.width + 0.4f);
         Part(t, PrimitiveType.Cube, "BridgeDeck",
-            new Vector3(0f, 0.23f, 0f), new Vector3(2.6f, 0.14f, 5.6f), wood, true);
+            new Vector3(0f, 0.23f, 0f), new Vector3(deckW, 0.14f, 5.6f), wood, true);
         // Planken quer über das Deck (7 Stück, abwechselnd hell/dunkel).
         for (int i = 0; i < 7; i++)
             Part(t, PrimitiveType.Cube, "BridgePlank",
-                new Vector3(0f, 0.315f, (i - 3) * 0.8f), new Vector3(2.6f, 0.03f, 0.68f),
+                new Vector3(0f, 0.315f, (i - 3) * 0.8f), new Vector3(deckW, 0.03f, 0.68f),
                 i % 2 == 0 ? wood : woodDark, false);
         // Rampen: vom Deck (0,30 m) runter auf den Boden. Neigung
         // 9,5° (0,30 m auf 1,8 m). +Z-Rampe kippt mit +9,5° um die
         // lokale X-Achse (ihr +Z-Ende geht runter), -Z-Rampe mit -9,5°.
         var rampUp = Part(t, PrimitiveType.Cube, "BridgeRamp",
-            new Vector3(0f, 0.15f, 3.7f), new Vector3(2.6f, 0.12f, 2.1f), woodDark, true);
+            new Vector3(0f, 0.15f, 3.7f), new Vector3(deckW, 0.12f, 2.1f), woodDark, true);
         rampUp.transform.localRotation = Quaternion.Euler(9.5f, 0f, 0f);
         var rampDown = Part(t, PrimitiveType.Cube, "BridgeRamp",
-            new Vector3(0f, 0.15f, -3.7f), new Vector3(2.6f, 0.12f, 2.1f), woodDark, true);
+            new Vector3(0f, 0.15f, -3.7f), new Vector3(deckW, 0.12f, 2.1f), woodDark, true);
         rampDown.transform.localRotation = Quaternion.Euler(-9.5f, 0f, 0f);
         // Geländer: Pfosten + obere Leiste an beiden Seiten, Deko.
         for (int side = -1; side <= 1; side += 2)
         {
             for (int i = 0; i < 5; i++)
                 Part(t, PrimitiveType.Cube, "BridgeRailPost",
-                    new Vector3(side * 1.22f, 0.72f, -2.4f + i * 1.2f),
+                    new Vector3(side * (deckW * 0.5f - 0.08f), 0.72f, -2.4f + i * 1.2f),
                     new Vector3(0.09f, 0.85f, 0.09f), woodDark, false);
             Part(t, PrimitiveType.Cube, "BridgeRail",
-                new Vector3(side * 1.22f, 1.12f, 0f), new Vector3(0.09f, 0.09f, 5.6f), woodDark, false);
+                new Vector3(side * (deckW * 0.5f - 0.08f), 1.12f, 0f), new Vector3(0.09f, 0.09f, 5.6f), woodDark, false);
         }
     }
 
@@ -1198,9 +1256,11 @@ public static class ReturnalBiome
                 1f + (float)rng.NextDouble() * 2.5f,
                 1f + (float)rng.NextDouble() * 54f);
             double roll = rng.NextDouble();
-            // Grün oder warmes Bernstein – kein Pink/Lila mehr.
-            Color glow = roll < 0.5 ? new Color(0.3f, 1f, 0.45f)
-                : new Color(1f, 0.85f, 0.4f);
+            // West warm (Bernstein/Grün, Stadt), Ost kalt (Cyan/
+            // Türkis, Wildnis) – kein Pink/Lila mehr.
+            Color glow = EastHall
+                ? (roll < 0.5 ? new Color(0.1f, 0.95f, 1f) : new Color(0.2f, 0.9f, 0.7f))
+                : (roll < 0.5 ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.85f, 0.4f));
             var mote = Part(parent, PrimitiveType.Sphere, "Firefly",
                 p, new Vector3(0.12f, 0.12f, 0.12f), glow, false, true);
             var drift = mote.AddComponent<FireflyDrift>();
@@ -1222,7 +1282,7 @@ public static class ReturnalBiome
             float d = 1.6f + (float)rng.NextDouble() * 2f;
             Part(parent, PrimitiveType.Cylinder, "MossPatch",
                 p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),
-                new Color(0.05f, 0.22f, 0.08f), false);
+                EastHall ? new Color(0.03f, 0.14f, 0.08f) : new Color(0.05f, 0.22f, 0.08f), false);
         }
     }
 
@@ -1234,8 +1294,11 @@ public static class ReturnalBiome
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
             if (NearSpecial(p) || NearRiver(p)) continue;
-            // Grün oder warmes Bernstein – kein Pink/Lila mehr.
-            Color glow = rng.NextDouble() < 0.5f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.7f, 0.3f);
+            // West warmes Bernstein/Grün, Ost kaltes Cyan – kein
+            // Pink/Lila mehr.
+            Color glow = EastHall
+                ? (rng.NextDouble() < 0.5f ? new Color(0.1f, 0.95f, 1f) : new Color(0.2f, 0.9f, 0.7f))
+                : (rng.NextDouble() < 0.5f ? new Color(0.3f, 1f, 0.45f) : new Color(1f, 0.7f, 0.3f));
             float len = 2f + (float)rng.NextDouble() * 1.5f;
             var rune = Part(parent, PrimitiveType.Cube, "GlowRune",
                 p + new Vector3(0, 0.04f, 0), new Vector3(len, 0.05f, 0.16f), glow, false, true);
