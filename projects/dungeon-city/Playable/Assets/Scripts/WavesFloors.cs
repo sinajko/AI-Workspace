@@ -809,6 +809,7 @@ public class FloorController : MonoBehaviour
         // Dritte Asset-Runde (19:55): Natur/Sci-Fi-Deko + Hütte.
         // openSouth = Nord-Halle (Durchgang nach Süden).
         DungeonAssetProps.PlaceNewWorldAssets(parent, east, openSouth, seed);
+        DungeonAssetProps.PlaceJanisAssets4(parent, east, openSouth, seed);
 #else
         // Player-Build ohne Packs: Fallen-Truhen als Code-Variante.
         MimicTrap.PlaceAll(parent, east);

@@ -2200,5 +2200,95 @@ public static class DungeonAssetProps
         }
     }
 
+
+    // Vierte Asset-Runde (Janis, 26.12. 22:02 Uhr: "ich habe
+    // asesets hinzugefuegt. nutze sie"). Neu importiert:
+    // - VillagePack: BigHouse/OldHouse/Well/Fence (echte Haeuser).
+    // - Holotna Mountain: Baeume/Buesche/Gras/Blumen/Felsen/
+    //   Kiesel + Mountain01 als Berg-Kulisse hinter Nord-Hallen.
+    //   Demo-Szene/Lightmaps/Terrain ungenutzt.
+    // - Free Tree 03: ein echter Baum (Showcase-Szene ungenutzt).
+    // - VegetationSpawner: Werkzeug ist Terrain-basiert, unser
+    //   Level ist flacher Code - Tool ungenutzt, aber seine
+    //   Demo-Baeume (Spruce/Broadleaf) stehen in den Hallen.
+    //   Sein TerrainCollider-Compile-Fehler ist durch das
+    //   TerrainPhysics-Modul im Manifest behoben.
+    // Aussortiert (nichts geloescht): Point-Grass-Renderer
+    // (Verteilungs-Tool, Wiese existiert schon), Adaptive
+    // Performance (nur Settings, kein Bild), Post-Processing-
+    // Paket (URP-Volume existiert), Standard Assets/Environment
+    // (keine Prefabs), BK Pure_VolumetricFog (Unity-6-API,
+    // blockierte Compile - Ordner liegt im Papierkorb).
+    public static void PlaceJanisAssets4(Transform parent, bool east, bool north, int seed)
+    {
+        var rng = new System.Random(seed + (east ? 777 : 333) + (north ? 55 : 0));
+        float J() => (float)(rng.NextDouble() * 2.0 - 1.0);
+        Vector3 P(float x, float z) => new Vector3(x + J(), 0f, z + J());
+        float R() => (float)rng.NextDouble() * 360f;
+        const string Holo = "Assets/Holotna/Mountain/Prefabs/";
+
+        if (!east)
+        {
+            // Stadt: VillagePack-Haeuser + Brunnen + Zaeune.
+            PlaceMeasured(parent, "Assets/VillagePack/BigHouse/BigHousePrefab.prefab",
+                          new Vector3(10f, 0f, 48f), 180f, 6.5f, true, "PackVillageBigHouse", 3.5f);
+            var big = parent.Find("PackVillageBigHouse");
+            if (big != null) HarmonizeVeridianMaterials(big.gameObject);
+            PlaceMeasured(parent, "Assets/VillagePack/OldHouse/OldHousePrefab.prefab",
+                          new Vector3(44f, 0f, 48f), 180f, 5.5f, true, "PackVillageOldHouse", 3.2f);
+            var old = parent.Find("PackVillageOldHouse");
+            if (old != null) HarmonizeVeridianMaterials(old.gameObject);
+            PlaceMeasured(parent, "Assets/VillagePack/Well/Well.prefab",
+                          P(18f, 40f), R(), 1.8f, true, "PackBrunnen", 1.2f);
+            PlaceMeasured(parent, "Assets/VillagePack/Fence/FencePrefab.prefab",
+                          new Vector3(5f, 0f, 43f), 0f, 1.1f, true, "PackZaun", 0.8f);
+            PlaceMeasured(parent, "Assets/VillagePack/Fence/FencePrefab.prefab",
+                          new Vector3(9f, 0f, 43f), 0f, 1.1f, true, "PackZaun", 0.8f);
+            // Holotna-Natur + Free Tree + Spawner-Demo-Baeume.
+            PlaceMeasured(parent, Holo + "Tree01A.prefab", P(52f, 52f), R(), 6.0f, true, "PackHolotnaBaum");
+            PlaceMeasured(parent, Holo + "Tree01B.prefab", P(4f, 16f), R(), 5.5f, true, "PackHolotnaBaum");
+            PlaceMeasured(parent, "Assets/Free Tree 03/Pref_Tree_03.prefab", P(30f, 52f), R(), 6.5f, true, "PackFreeTree");
+            PlaceMeasured(parent, "Assets/VegetationSpawner/_Demo/Prefabs/DemoSpruce.prefab", P(16f, 52f), R(), 6.0f, true, "PackDemoFichte");
+            PlaceMeasured(parent, "Assets/VegetationSpawner/_Demo/Prefabs/DemoBroadleaf.prefab", P(48f, 16f), R(), 5.5f, true, "PackDemoBaum");
+            PlaceMeasured(parent, Holo + "Bush01.prefab", P(36f, 52f), R(), 1.1f, false, "PackHolotnaBusch");
+            PlaceMeasured(parent, Holo + "Grass01A.prefab", P(14f, 36f), R(), 0.6f, false, "PackHolotnaGras");
+            PlaceMeasured(parent, Holo + "Grass01B.prefab", P(40f, 36f), R(), 0.6f, false, "PackHolotnaGras");
+            PlaceMeasured(parent, Holo + "Flowers01A.prefab", P(22f, 48f), R(), 0.6f, false, "PackHolotnaBlumen");
+            PlaceMeasured(parent, Holo + "Flower01B.prefab", P(34f, 44f), R(), 0.6f, false, "PackHolotnaBlumen");
+            PlaceMeasured(parent, Holo + "Pebbles01.prefab", P(48f, 36f), R(), 0.5f, true, "PackKiesel");
+            PlaceMeasured(parent, Holo + "Rock01.prefab", P(54f, 44f), R(), 1.8f, true, "PackHolotnaFels");
+        }
+        else
+        {
+            // Crimson: altes Haus als Ruine, Zaeune, Felsen, tote Natur.
+            PlaceMeasured(parent, "Assets/VillagePack/OldHouse/OldHousePrefab.prefab",
+                          new Vector3(10f, 0f, 48f), 195f, 5.5f, true, "PackVillageRuine", 3.2f);
+            PlaceMeasured(parent, "Assets/VillagePack/Fence/FencePrefab.prefab",
+                          new Vector3(15f, 0f, 43f), 8f, 1.1f, true, "PackZaun", 0.8f);
+            PlaceMeasured(parent, "Assets/VillagePack/Fence/FencePrefab.prefab",
+                          new Vector3(19f, 0f, 43f), -6f, 1.1f, true, "PackZaun", 0.8f);
+            PlaceMeasured(parent, "Assets/Free Tree 03/Pref_Tree_03.prefab", P(30f, 52f), R(), 6.5f, true, "PackFreeTree");
+            PlaceMeasured(parent, "Assets/VegetationSpawner/_Demo/Prefabs/DemoSpruce.prefab", P(16f, 16f), R(), 6.0f, true, "PackDemoFichte");
+            PlaceMeasured(parent, Holo + "Tree01B.prefab", P(52f, 16f), R(), 5.5f, true, "PackHolotnaBaum");
+            PlaceMeasured(parent, Holo + "Rock02.prefab", P(52f, 52f), R(), 2.2f, true, "PackHolotnaFels");
+            PlaceMeasured(parent, Holo + "Rock01.prefab", P(6f, 16f), R(), 1.8f, true, "PackHolotnaFels");
+            PlaceMeasured(parent, Holo + "Pebbles01.prefab", P(36f, 44f), R(), 0.5f, true, "PackKiesel");
+            PlaceMeasured(parent, Holo + "Bush01.prefab", P(44f, 36f), R(), 1.1f, false, "PackHolotnaBusch");
+            PlaceMeasured(parent, Holo + "Grass01C.prefab", P(24f, 48f), R(), 0.6f, false, "PackHolotnaGras");
+        }
+
+        // Berg-Kulisse nur hinter den Nord-Hallen (ausserhalb der
+        // Arena, kein Collider, verdeckt keine Wege/Tore).
+        if (north)
+        {
+            PlaceMeasured(parent, Holo + "Mountain01.prefab",
+                          new Vector3(27f, 0f, 70f), 20f, 16f, false, "PackBergKulisse", 0f);
+            PlaceMeasured(parent, Holo + "Mountain01.prefab",
+                          new Vector3(2f, 0f, 72f), 140f, 12f, false, "PackBergKulisse", 0f);
+            PlaceMeasured(parent, Holo + "Mountain01.prefab",
+                          new Vector3(52f, 0f, 72f), 260f, 13f, false, "PackBergKulisse", 0f);
+        }
+    }
+
 #endif
 }
