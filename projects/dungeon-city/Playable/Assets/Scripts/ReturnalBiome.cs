@@ -1844,7 +1844,7 @@ public static class ReturnalBiome
         // Nebel/Ambient sind global – BiomeMoodZone blendet
         // am Tor (x = 57) sanft zwischen beiden Stimmungen um,
         // je nachdem, wo der Spieler steht. Hier nur Startwert.
-        RenderSettings.fog = true;
+        RenderSettings.fog = BiomeMoodZone.FogEnabled;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = BiomeMoodZone.WestFog;
         RenderSettings.fogDensity = BiomeMoodZone.WestDensity;
@@ -1862,7 +1862,9 @@ public static class ReturnalBiome
         RenderSettings.ambientSkyColor = BiomeMoodZone.WestSky;
         RenderSettings.ambientEquatorColor = new Color(0.075f, 0.085f, 0.105f);
         RenderSettings.ambientGroundColor = new Color(0.030f, 0.035f, 0.042f);
-        RenderSettings.ambientIntensity = 0.85f;
+        // Ohne Nebel (FogEnabled=false) wirkt die Ferne heller:
+        // Ambient leicht runter, damit es nicht grell/flach wird.
+        RenderSettings.ambientIntensity = BiomeMoodZone.FogEnabled ? 0.85f : 0.78f;
 
         // Sonne von oben: vorhandene „Sun" aus der Szene nehmen
         // oder anlegen, damit es immer ein Hauptlicht gibt.
@@ -1873,7 +1875,7 @@ public static class ReturnalBiome
         sunLight.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
         sunLight.color = BiomeMoodZone.WestSun;
-        sunLight.intensity = 0.95f;
+        sunLight.intensity = BiomeMoodZone.FogEnabled ? 0.95f : 0.88f;
         sunLight.shadows = LightShadows.Soft;
         sunLight.shadowStrength = 0.55f;
         sunLight.shadowBias = 0.05f;
@@ -3204,7 +3206,7 @@ public static class ReturnalBiome
         // Neutrales Grau-Blau, drei flache Schichten pro Bank mit
         // sinkendem Alpha (weiche Kanten statt harter Kugel),
         // langsames Driften, Wege bleiben lesbar.
-        for (int i = 0; i < 22; i++)
+        for (int i = 0; BiomeMoodZone.FogEnabled && i < 22; i++)
         {
             Vector3 p = new Vector3(3f + (float)rng.NextDouble() * 51f, 0f,
                                     3f + (float)rng.NextDouble() * 51f);
@@ -4511,6 +4513,14 @@ public class RiverSparkle : MonoBehaviour
 // Spieler steht. Ego-Modus behält seinen dünneren Nebel.
 public class BiomeMoodZone : MonoBehaviour
 {
+    // Nebel-Schalter (Janis, 26.12. 22:27: "mach den nebel
+    // erst mal weg, wir muessen das lvl design angehen").
+    // false = kein Fog, keine Boden-Nebel-Baenke, klare Sicht
+    // auf die ganze 120x120-Map, damit man das Level-Design
+    // beurteilen kann. Zum Wiedereinschalten nur hier true
+    // setzen - alle Fog-Werte unten bleiben erhalten.
+    public const bool FogEnabled = false;
+
     // Nebel richtig (Janis, 26.12. 22:22): vorher dunkelgruen
     // (0,012/0,045/0,038) bei Dichte 0,020 = gruene Suppe,
     // Stadt kaum lesbar. Jetzt neutrales dunkles Blau-Grau,
@@ -4556,7 +4566,7 @@ public class BiomeMoodZone : MonoBehaviour
 
     void Apply()
     {
-        RenderSettings.fog = true;
+        RenderSettings.fog = FogEnabled;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = Color.Lerp(WestFog, EastFog, blend);
         float density = Mathf.Lerp(WestDensity, EastDensity, blend);
@@ -4570,7 +4580,7 @@ public class BiomeMoodZone : MonoBehaviour
         if (sun != null)
         {
             sun.color = Color.Lerp(WestSun, EastSun, blend);
-            sun.intensity = Mathf.Lerp(0.95f, 0.90f, blend);
+            sun.intensity = FogEnabled ? Mathf.Lerp(0.95f, 0.90f, blend) : Mathf.Lerp(0.88f, 0.84f, blend);
         }
     }
 }

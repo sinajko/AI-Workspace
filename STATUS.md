@@ -1,3 +1,10 @@
+## Dungeon City – Nebel erst mal weg (26.12.2026, 22:27 Uhr)
+- Janis: "mach den nebel erst mal weg.. wir muessen das lvl design angehen". Nur Nebel, sonst nichts am Level geaendert.
+- Zentraler Schalter BiomeMoodZone.FogEnabled = false (ReturnalBiome.cs). Alle Fog-Stellen fragen ihn ab: UndergroundMood, BiomeMoodZone.Apply, ThemeProfile.Apply (Dungeon.cs). Boden-Nebel-Baenke werden gar nicht erst gebaut (BuildOvergrowth-Schleife aus). Fog-Farben/Dichten bleiben im Code - Wiedereinschalten = nur Schalter auf true. Ego-Modus aendert nur Dichte, bleibt wirkungslos solange Fog aus.
+- Ohne Nebel Licht/Himmel leicht abgedunkelt, damit Ferne nicht grell/flach wirkt: Sonne 0.95/0.90 -> 0.88/0.84 (West/Ost), AmbientIntensity 0.85 -> 0.78, Skybox-Exposure Sunset 0.32 -> 0.29, prozedural 0.55 -> 0.50. Banner bleibt. Balance/Janis_Level unberuehrt. Nur statische Checks, kein Unity-Lauf.
+- Hinweis Editor: alte Boden-Nebel-Baenke in gespeicherter Szene verschwinden erst nach "Level in Szene bauen" + Strg+S; Play baut frisch, dort sofort weg.
+- Test: Play -> START, kein Nebel, klare Sicht alle 4 Hallen, nicht grell, FPS/Konsole ok.
+
 ## Dungeon City – Durch Boden fallen + Monster-Audio (26.12.2026, 22:24 Uhr)
 - Janis: "ja steht ja jetzt. aber ich starte und falle durch den boden. doof auch das man alle monster au einmal hoert". Editor-prev.log geprueft: Map 120x120 gebaut, keine Compile-/Laufzeitfehler zum Fallen.
 - Boden-Ursache: CharacterController-Center war (0,0,0) bei Hoehe 2,2 und Root 1 m ueber den Fuessen - Capsule-Boden steckte 0,1 m im Boden, dazu nur duenne Mesh-Flaeche als Boden-Collider. Fix: Center (0,0.1,0), Spawn Root 1,05 m (Fuesse 5 cm ueber Boden, setzt weich auf), SkinWidth 0,08, StepOffset 0,35, SlopeLimit 55, Teleport zum Spawn mit Controller kurz aus, Fallgeschwindigkeit auf -16 gedeckelt, Failsafe zurueck zum Spawn wenn Root unter 0,55 m (deckt y < -5 ab, nur grosse Ebene). Boden jetzt 1 m dicker BoxCollider pro Halle (Oberkante y=0), vier Hallen = fester Boden unter ganzer 120x120-Map, auch an Naehten/Toren/Bruecken/Plateau.

@@ -51,7 +51,7 @@ public class ThemeProfile
         if (p.groundMatStone != null) p.groundMatStone.color = greenGround ? new Color(0.50f, 0.66f, 0.50f) : new Color(0.6f, 0.6f, 0.6f);
         return p;
     }
-    public void Apply(){ RenderSettings.fog=true; RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=fogDensity; RenderSettings.fogColor=fogColor; RenderSettings.ambientLight=ambient; }
+    public void Apply(){ RenderSettings.fog=BiomeMoodZone.FogEnabled; RenderSettings.fogMode=FogMode.ExponentialSquared; RenderSettings.fogDensity=fogDensity; RenderSettings.fogColor=fogColor; RenderSettings.ambientLight=ambient; }
 }
 
 public class DungeonGenerator : MonoBehaviour

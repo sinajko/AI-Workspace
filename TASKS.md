@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Nebel aus, klare Sicht (26.12.2026, 22:27 Uhr)
+- [ ] Play -> START: kein Nebel, keine Boden-Nebel-Schwaden, klare Sicht auf ganze Map (Level-Design beurteilen). Banner "BIOM 1: OVERGROWN RUINS" bleibt. Licht/Himmel leicht abgedunkelt, nicht grell/flach. Nebel spaeter: Schalter FogEnabled in BiomeMoodZone (ReturnalBiome.cs) auf true. Details STATUS.md oben.
+
 ## Naechster Schritt – Boden + Monster-Audio pruefen (26.12.2026, 22:24 Uhr)
 - [ ] Play -> START: Held steht auf dem Boden, faellt nicht durch. Stehen bleiben, laufen, springen, ueber Bruecke/Plateau/Tore. Monster erst hoeren, wenn sie nah sind, nicht alle auf einmal am Spawn. Details STATUS.md oben.
 

@@ -41,7 +41,7 @@ public class DungeonPolish : MonoBehaviour
             if (pack != null)
             {
                 sky = new Material(pack);
-                if (sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", 0.32f);
+                if (sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", BiomeMoodZone.FogEnabled ? 0.32f : 0.29f);
                 if (sky.HasProperty("_Tint")) sky.SetColor("_Tint", new Color(0.38f, 0.44f, 0.52f));
                 if (sky.HasProperty("_Rotation")) sky.SetFloat("_Rotation", 140f);
             }
@@ -54,7 +54,7 @@ public class DungeonPolish : MonoBehaviour
                     sky = new Material(sh);
                     sky.SetColor("_SkyTint", new Color(0.045f, 0.065f, 0.095f));
                     sky.SetColor("_GroundColor", new Color(0.025f, 0.032f, 0.040f));
-                    sky.SetFloat("_Exposure", 0.55f);
+                    sky.SetFloat("_Exposure", BiomeMoodZone.FogEnabled ? 0.55f : 0.50f);
                     sky.SetFloat("_AtmosphereThickness", 1.35f);
                     sky.SetFloat("_SunSize", 0.035f);
                     sky.SetFloat("_SunSizeConvergence", 6f);
