@@ -35,8 +35,7 @@ public class WeaponMeleeX : MonoBehaviour
     private void Swing()
     {
         DungeonAudio.PlaySwing();
-        // No more thin cyan slash line: the hit effect is now the blood
-        // burst (BloodHit.Spawn in CombatApply.Deal).
+        ShowSlash(); // sichtbarer Schwertbogen (Janis, 26.12.)
         int damage = baseDamage
             + (inventory != null ? inventory.damageBonus : 0)
             + (gear != null ? gear.DamageBonusTotal() : 0);
@@ -84,8 +83,8 @@ public class WeaponMeleeX : MonoBehaviour
         slash.name = "SlashFX";
         slash.transform.position = transform.position + transform.forward * 1.4f + Vector3.up * 1.1f;
         slash.transform.rotation = Quaternion.LookRotation(transform.forward, Vector3.up);
-        slash.transform.localScale = new Vector3(0.12f, 0.06f, 2.6f);
-        var m = DungeonCityVisuals.CreateMaterial(new Color(0.4f, 1f, 1f), true);
+        slash.transform.localScale = new Vector3(0.22f, 0.10f, 3.0f);
+        var m = ShotFX.GlowMaterial(ShotFX.PlayerColor, 2.4f, 0.85f);
         if (m != null) slash.GetComponent<Renderer>().material = m;
         slash.AddComponent<SlashFX>();
     }
@@ -182,7 +181,28 @@ public class WeaponRangedX : MonoBehaviour
             }
         }
 
+        // Sichtbarer Energie-Bolzen statt unsichtbarem Hitscan
+        // (Janis, 26.12.): Schaden landet, wenn der Bolzen ankommt.
+        Vector3 origin = transform.position + Vector3.up * 1.25f + transform.forward * 0.55f;
+        Vector3 direction = transform.forward;
+        direction.y = 0f;
+        direction.Normalize();
         if (nearestTarget != null && nearestDistance < nearestBlocker)
-            CombatApply.Deal(nearestTarget.gameObject, damage, damageType, critChance);
+        {
+            Health target = nearestTarget;
+            Vector3 targetPoint = target.transform.position + Vector3.up * 1.0f;
+            float distance = Vector3.Distance(origin, targetPoint);
+            ShotFX.FirePlayer(origin, direction, distance, _ =>
+            {
+                if (target != null)
+                    CombatApply.Deal(target.gameObject, damage, damageType, critChance);
+            });
+        }
+        else
+        {
+            float distance = nearestBlocker < float.PositiveInfinity
+                ? Mathf.Max(1f, nearestBlocker) : 34f;
+            ShotFX.FirePlayer(origin, direction, distance, null);
+        }
     }
 }

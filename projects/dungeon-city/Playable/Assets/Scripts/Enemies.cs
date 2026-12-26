@@ -209,6 +209,7 @@ public class BossController : MonoBehaviour
     private bool dashing;
     private float nextAoeTime;
     private float nextDashTime;
+    private float nextSpitTime;
 
     private void Awake()
     {
@@ -264,6 +265,14 @@ public class BossController : MonoBehaviour
                 nextDashTime = Time.time + 8f;
                 StartCoroutine(Dash());
             }
+            // Sichtbarer Energie-Bolzen (Janis, 26.12.): Gegner-Schüsse
+            // gab es vorher gar nicht. Rot/Orange, langsam genug zum
+            // Ausweichen, mit Ankündigung (Glow) vor dem Schuss.
+            if (Time.time >= nextSpitTime && distance > 6f && distance < 24f)
+            {
+                nextSpitTime = Time.time + 3.6f;
+                StartCoroutine(Spit());
+            }
         }
     }
 
@@ -287,6 +296,19 @@ public class BossController : MonoBehaviour
             health.Take(20);
 
         Object.Destroy(indicator);
+    }
+
+    private System.Collections.IEnumerator Spit()
+    {
+        Vector3 mouth = transform.position + Vector3.up * 1.6f;
+        ShotFX.MuzzleFlash(mouth, ShotFX.EnemyColor); // Ankündigung
+        yield return new WaitForSeconds(0.4f);
+        if (player == null) yield break;
+        mouth = transform.position + Vector3.up * 1.6f;
+        Vector3 direction = player.position + Vector3.up * 1.0f - mouth;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.01f) yield break;
+        ShotFX.FireEnemy(mouth, direction.normalized, 10);
     }
 
     private System.Collections.IEnumerator Dash()

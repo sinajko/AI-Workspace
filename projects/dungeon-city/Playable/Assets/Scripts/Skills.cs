@@ -52,6 +52,8 @@ public class SkillAOE : MonoBehaviour
             cooldownRemaining = Mathf.Max(0f, cooldown);
             DungeonAudio.PlayAOE();
             Vector3 point = GetPoint();
+            ShotFX.Shockwave(point, radius, ShotFX.PlayerAccent);
+            ShotFX.Impact(point + Vector3.up * 0.6f, ShotFX.PlayerAccent, true);
             HashSet<Health> hitTargets = new HashSet<Health>();
 
             foreach (Collider hit in Physics.OverlapSphere(point, radius, ~0, QueryTriggerInteraction.Collide))
@@ -130,6 +132,7 @@ public class SkillDoTBeam : MonoBehaviour
         {
             cooldownRemaining = Mathf.Max(0f, cooldown);
             DungeonAudio.PlayBeam();
+            ShotFX.Beam(transform, range, duration);
             StartCoroutine(Beam());
         }
     }

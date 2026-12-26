@@ -109,21 +109,30 @@ public class DungeonAudio : MonoBehaviour
     public static void PlayShot()
     {
         string name = (shotAlt++ % 2 == 0) ? "shot" : "shot2";
-        if (!PlayReal(name, 0.38f, 0.94f, 1.08f))
-            PlaySynth("shot", () => Shot(), 0.38f, 0.94f, 1.08f);
+        if (!PlayReal(name, 0.5f, 0.95f, 1.06f))
+            PlaySynth("shot", () => Shot(), 0.5f, 0.95f, 1.06f);
     }
 
     public static void PlayHit(bool critical)
     {
         if (critical)
         {
-            if (!PlayReal("hitCrit", 0.62f, 0.95f, 1.05f))
+            if (!PlayReal("hitCrit", 0.66f, 0.95f, 1.05f))
                 PlaySynth("hitCrit", () => Hit(true), 0.62f, 0.95f, 1.05f);
             return;
         }
-        string name = (hitAlt++ % 2 == 0) ? "hit" : "hit2";
-        if (!PlayReal(name, 0.44f, 0.9f, 1.12f))
-            PlaySynth("hit", () => Hit(false), 0.44f, 0.9f, 1.12f);
+        // Drei fleischige Varianten im Wechsel (26.12.: die alten
+        // Metall-„Pling"-Clips klangen komisch, jetzt satt + Sub).
+        string name = new[] { "hit", "hit2", "hit3" }[hitAlt++ % 3];
+        if (!PlayReal(name, 0.52f, 0.92f, 1.08f))
+            PlaySynth("hit", () => Hit(false), 0.52f, 0.92f, 1.08f);
+    }
+
+    // Gegner-Bolzen: tiefer, dreckiger als der Spieler-Schuss.
+    public static void PlayEnemyShot()
+    {
+        if (!PlayReal("enemyShot", 0.5f, 0.94f, 1.05f))
+            PlaySynth("shot", () => Shot(), 0.5f, 0.62f, 0.7f);
     }
 
     public static void PlayDeath(bool boss)
@@ -145,7 +154,7 @@ public class DungeonAudio : MonoBehaviour
     {
         if (Time.time - lastRoarAt < 3f) return;
         lastRoarAt = Time.time;
-        if (!PlayReal("bossRoar", 0.8f, 0.62f, 0.72f))
+        if (!PlayReal("bossRoar", 0.82f, 0.92f, 1.0f))
             PlaySynth("growl0", () => Growl(0), 0.8f, 0.55f, 0.65f);
     }
 
@@ -155,7 +164,7 @@ public class DungeonAudio : MonoBehaviour
         if (Time.time - lastStepAt < 0.16f) return;
         lastStepAt = Time.time;
         string name = (stepAlt++ % 2 == 0) ? "step0" : "step1";
-        if (!PlayReal(name, 0.22f, 0.9f, 1.1f))
+        if (!PlayReal(name, 0.34f, 0.92f, 1.08f))
             PlaySynth("step", () => Noise(0.07f, 0.5f), 0.16f, 0.9f, 1.1f);
     }
 
@@ -195,7 +204,7 @@ public class DungeonAudio : MonoBehaviour
     {
         if (Time.time - lastHurtAt < 0.25f) return;
         lastHurtAt = Time.time;
-        if (!PlayReal("hurt", 0.6f, 0.92f, 1.06f))
+        if (!PlayReal("hurt", 0.58f, 0.94f, 1.05f))
             PlaySynth("hurt", () => Hit(false), 0.6f, 0.65f, 0.75f);
     }
 
@@ -220,7 +229,7 @@ public class DungeonAudio : MonoBehaviour
 
     public static void PlayThunder()
     {
-        if (!PlayReal("thunder", 0.75f, 0.9f, 1.05f))
+        if (!PlayReal("thunder", 0.68f, 0.94f, 1.03f))
             PlaySynth("thunder", () => Thunder(), 0.75f, 0.9f, 1.05f);
     }
 
@@ -246,7 +255,7 @@ public class DungeonAudio : MonoBehaviour
             case PickupKind.Heal: real = "pickHeal"; break;
             default: real = "pickItem"; break;
         }
-        if (PlayReal(real, 0.4f, 0.96f, 1.08f)) return;
+        if (PlayReal(real, 0.46f, 0.97f, 1.06f)) return;
         switch (kind)
         {
             case PickupKind.Gold:
@@ -335,7 +344,8 @@ public class DungeonAudio : MonoBehaviour
             float t = (float)i / SampleRate;
             float f = f0 + (90f - f0) * (i / (float)n);
             float env = Mathf.Exp(-t * 28f);
-            data[i] = Mathf.Sin(2f * Mathf.PI * f * t) * env * 0.9f;
+            data[i] = Mathf.Sin(2f * Mathf.PI * f * t) * env * 0.9f
+                + Mathf.Sin(2f * Mathf.PI * 55f * t) * Mathf.Exp(-t * 20f) * 0.7f;
         }
         return data;
     }

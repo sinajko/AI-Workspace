@@ -145,8 +145,8 @@ Janis: „Du könntest jetzt auch weiter an den Videos arbeiten, ne?" – Voiceo
 - [ ] Optional: Untertitel einbrennen, dezente Hintergrundmusik (lizenzfrei), Feinschnitt.
 - [ ] Upload erst nach Janis' ausdrücklichem Ja. Vorher nichts hochladen.
 
-## Nächster Schritt – Häuser wie echte Häuser + kaputte/umgekippte Gebäude prüfen (26.12.2026)
+## Nächster Schritt – Sichtbare Schüsse + alle SFX überarbeitet prüfen (26.12.2026)
 
-Janis (26.12.2026, 16:19 Uhr): „Können wir auch so machen, dass die Häuser aussehen wie richtige Häuser. Und dass es auch so kaputte Gebäude gibt, die auch umgekippt sind oder die halt aussehen wie echte Gebäude." Details in STATUS.md „Dungeon City – Häuser wie echte Häuser + kaputte/umgekippte Gebäude (26.12.2026)".
+Janis (26.12.2026, 16:18 Uhr): „Kannst du auch gucken, dass man sieht, wenn man schießt?" + „Und die Treffer müssen sich nicht anhören wie so komische. Bearbeite mal die Soundeffekte, ohne Scheiß, alle." Details in STATUS.md „Dungeon City – Sichtbare Schüsse + SFX-Overhaul (26.12.2026)".
 
-- [ ] Einfach Play drücken: (1) West-Halle: Häuser wie echte Häuser – Satteldach, Tür mit Vordach + Laterne, warm leuchtende Fenster mit Rahmen/Läden, Schornstein, Fundament? Süd-Haus + kleine Süd-Häuser bewohnt wirkend? (2) Ost-Halle: kaputte Gebäude – eingestürzte Front, halbes Dach, dunkle/vernagelte Fenster, Trümmer, Ranken/Leuchtpilze, ein paar Türme abgebrochen/schief? (3) Umgekipptes Gebäude an der Südkante der Ost-Halle (x=36) liegt auf der Front, Dach zur Halle, nichts schwebt/versinkt? (4) Ost-Haus am End-Platz zeigt jetzt mit Tür/Fenstern zur Halle statt in die Wand? (5) Nichts blockiert Hauptweg/Brücken/Tor/Spawn/Quest, Gegner laufen um Häuser drumherum, FPS ok, keine Console-Fehler?
+- [ ] Einfach Play drücken und kämpfen: (1) Schüsse als dicke Cyan-Bolzen mit Schweif + Mündungsblitz + Einschlag-Funken klar sichtbar? (2) Boss (Krake) schießt rote Bolzen – Ankündigung + Ausweichen geht? (3) Beam (R) als sichtbarer Strahl, AOE (F) mit Schockwelle, Schwertbogen sichtbar? (4) Treffer klingen satt/fleischig statt Metall-„Pling", kein Sound komisch/schrill/zu laut oder zu leise, Schritte gleichmäßig? (5) FPS ok, keine Console-Fehler?
