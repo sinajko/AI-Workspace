@@ -1,3 +1,10 @@
+## Dungeon City – Wege aufgeraeumt + Code-Check (26.12.2026, 23:48 Uhr)
+- Janis: „schau das nichts im weg rum steht auf den wegen raeume mal ein bischen auf. und chek den code auf fehler"
+- Editor.log geprueft (Stand 1c857f8, Play lief): keine Compile-Fehler, keine Laufzeit-Exceptions, keine Warnungen aus eigenen Scripts (nur CS0618 aus Free_Rocks-ImageEffects). Zeichnungs-Wege gebaut (61/68/76/53 Stuecke), Asset-Haeuser 84, Code-Fallbacks 0, Held Mann mit Ruestung, Hoehen-Terrain aktiv. Aber: „1508 Sachen vom Weg gerauemt" – Sweep musste sehr viel schieben.
+- Fehler gefunden: (1) Editor-Levelbau raeumte VOR Mimic/Veridian/Kakteen/NewWorld/JanisAssets4/SafeRoom – danach platzierte Sachen standen wieder auf Wegen. Sweep ans Ende von BuildHalf verlegt. (2) Sonderraeume/Kulisse werden nach dem Hallen-Sweep gebaut – finaler Sweep mit Welt-Segmenten + Hoehen-Korrektur (reground) ueber alle Hallen-Roots, Play + Editor. (3) Geschobenes konnte auf dem naechsten Wegstueck landen (Kurven/Kreuzungen) – ClearPaths jetzt 3 Durchlaeufe. Keep-Liste um MountainBackdrop/DrivableCar/MeadowGrass/BoundaryCollider ergaenzt.
+- Statischer Check: Klammern aller Scripts balanciert, keine doppelten Klassennamen, Questgeber (24,30) 2,0 m neben Wegmitte, Auto/Spawn/Cyborg/SafeRoom frei. Nur statische Checks, kein Unity-Lauf.
+- Test: Play -> START, Wege komplett frei, Console „Sachen vom Weg gerauemt", keine Fehler. Editor: Level in Szene bauen + Strg+S, Wege frei.
+
 ## Dungeon City – Wege frei + Assets statt Code-Designs (26.12.2026, 23:39 Uhr)
 - Janis: „und dann seh ich ueberall solche sachen mittem im weg stehen.. ersetze alle code basierten designs durch asets die wir haben"
 - Wege frei: IsOnPath haelt jetzt zusaetzlich 0,9 m Abstand zur Wegkante (alle Platzierungen), Ost-Verbinder durchs Tor wird auch freigehalten, und ein Raeum-Sweep nach jedem Hallenbau (DungeonPaths.ClearPaths, Play + Editor) schiebt jede Gruppe, deren Mitte auf einem Weg liegt, seitlich vom Weg (Wege/Bruecken/Haeuser/Tore/Markt bleiben). Console meldet Anzahl.

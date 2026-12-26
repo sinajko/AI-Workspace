@@ -722,6 +722,16 @@ public class FloorController : MonoBehaviour
         else
             specialRooms.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
 
+        // Finaler Weg-Sweep (Janis 23:48: nichts auf den
+        // Wegen): Sonderraeume + Kulisse werden erst nach
+        // dem Hallen-Sweep gebaut, darum hier nochmal mit
+        // Welt-Segmenten und Hoehen-Korrektur ueber alle
+        // Hallen-Roots.
+        DungeonPaths.ClearPaths(contentRoot, true);
+        if (eastRoot != null) DungeonPaths.ClearPaths(eastRoot, true);
+        if (northWestRoot != null) DungeonPaths.ClearPaths(northWestRoot, true);
+        if (northEastRoot != null) DungeonPaths.ClearPaths(northEastRoot, true);
+
         float mapWidth = generator.width * generator.tileSize * (OneBigLevel ? 2f : 1f);
         float mapHeight = generator.height * generator.tileSize * (OneBigLevel ? 2f : 1f);
         Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;

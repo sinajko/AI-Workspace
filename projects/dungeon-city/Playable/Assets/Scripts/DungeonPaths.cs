@@ -247,13 +247,23 @@ public static class DungeonPaths
         "Gate", "Arch", "AlienArch", "Janis", "Player", "Quest",
         "Vendor", "Mimic", "Chest", "Spawn", "Signpost", "WorldSign",
         "Torch", "Fountain", "Brunnen", "Campfire", "Lagerfeuer",
+        "MountainBackdrop", "DrivableCar", "MeadowGrass", "BoundaryCollider",
     };
-    public static int ClearPaths(Transform root)
+    // reground=true nur fuer den finalen Sweep NACH
+    // DungeonHeight.Apply (Sachen stehen schon auf Terrain-
+    // hoehe, y wird um die Hoehendifferenz korrigiert).
+    // Beim Hallenbau (vor Apply) bleibt y unveraendert,
+    // sonst wuerde Apply doppelt heben.
+    public static int ClearPaths(Transform root, bool reground = false)
     {
         if (root == null || Segments.Count == 0) return 0;
         int moved = 0;
         var children = new System.Collections.Generic.List<Transform>();
         foreach (Transform c in root) children.Add(c);
+        // Drei Durchlaeufe: Geschobenes darf nicht auf dem
+        // naechsten Wegstueck landen (Kurven/Kreuzungen der
+        // Zeichnungs-Wege).
+        for (int pass = 0; pass < 3; pass++)
         foreach (var c in children)
         {
             bool keep = false;
@@ -290,8 +300,16 @@ public static class DungeonPaths
             if (away.sqrMagnitude < 0.001f) away = Vector3.right;
             away.Normalize();
             float push = bestHalf + radius + 0.7f - bestDist;
+            Vector3 before = c.position;
             c.position += away * push;
-            moved++;
+            if (reground)
+            {
+                Vector3 after = c.position;
+                float dy = DungeonHeight.HeightAtWorld(after.x, after.z)
+                         - DungeonHeight.HeightAtWorld(before.x, before.z);
+                c.position = after + Vector3.up * dy;
+            }
+            if (pass == 0) moved++;
         }
         if (moved > 0)
             Debug.Log("Dungeon City: " + moved + " Sachen vom Weg gerauemt.");

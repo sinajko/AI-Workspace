@@ -253,6 +253,13 @@ public static class LevelBuilderEditor
         // außerhalb der Felswand, Level steht in einer Landschaft.
         DungeonTerrain.BuildMountainBackdrop(root.transform, floorSeed);
 
+        // Finaler Weg-Sweep mit Welt-Segmenten + Hoehen-
+        // Korrektur (Janis 23:48: nichts auf den Wegen).
+        DungeonPaths.ClearPaths(root.transform, true);
+        if (eastRoot != null) DungeonPaths.ClearPaths(eastRoot.transform, true);
+        if (northWestRoot != null) DungeonPaths.ClearPaths(northWestRoot.transform, true);
+        if (northEastRoot != null) DungeonPaths.ClearPaths(northEastRoot.transform, true);
+
         // LevelData: rooms + grid bounds, so Play can use the scene level.
         levelData.roomMins = new Vector2[floorRooms.Length];
         levelData.roomMaxs = new Vector2[floorRooms.Length];
@@ -411,7 +418,6 @@ public static class LevelBuilderEditor
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer).
         DungeonWorld.BuildHalfDeco(parent, rooms, seed, east, openSouth);
-        DungeonPaths.ClearPaths(parent); // nichts im Weg (Janis 23:39)
 
         // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm,
         // echte Veridian-Häuser in der West-Stadt.
@@ -434,6 +440,12 @@ public static class LevelBuilderEditor
                                          generator.height * generator.tileSize * 0.5f);
             special.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
         }
+        // Nichts im Weg (Janis 23:39/23:48): Sweep erst am
+        // Ende, NACH allen Pack-Platzierungen (Mimic/
+        // Veridian/Kakteen/NewWorld/JanisAssets4/SafeRoom) –
+        // vorher standen die danach platzierten Sachen
+        // wieder auf den Wegen (Editor-Szene).
+        DungeonPaths.ClearPaths(parent);
         return rooms;
     }
 
