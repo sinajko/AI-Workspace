@@ -38,6 +38,7 @@ public static class LevelBuilderEditor
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
         var scene = EditorSceneManager.GetActiveScene();
         if (!scene.IsValid() || scene.name != "SampleScene") return;
+        RemoveSunrayObjects();
         bool allThere = GameObject.Find(RootName) != null &&
                         GameObject.Find(RootNameOst) != null &&
                         GameObject.Find(RootNameNordWest) != null &&
@@ -72,6 +73,36 @@ public static class LevelBuilderEditor
             Debug.LogWarning("Dungeon City: Szene zeigt nur einen Teil der Map. " +
                 "Menü \"Dungeon City → Level in Szene bauen\", dann Strg+S. " +
                 "Im Play wird immer die volle doppelte Map gebaut.");
+        }
+    }
+
+    // Strahlen-Cleanup (Janis, 26.12. 22:33: „sunray ist ja
+    // immernoch da"): Die SunRays-Funktion ist gelöscht, aber in
+    // der gespeicherten Szene standen noch alte SunRay-Sprites und
+    // Nord-Tor-Lichtstrahlen. Die löscht der Editor jetzt selbst
+    // und speichert – Janis_Level bleibt unberührt.
+    static void RemoveSunrayObjects()
+    {
+        int removed = 0;
+        foreach (var t in Object.FindObjectsOfType<Transform>(true))
+        {
+            if (t == null) continue;
+            if (t.name != "SunRay" &&
+                t.name != "WorldNorthGateBeamL" &&
+                t.name != "WorldNorthGateBeamR") continue;
+            bool underJanis = false;
+            for (Transform a = t; a != null; a = a.parent)
+                if (a.name == JanisRootName) { underJanis = true; break; }
+            if (underJanis) continue;
+            Undo.DestroyObjectImmediate(t.gameObject);
+            removed++;
+        }
+        if (removed > 0)
+        {
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            Debug.Log("Dungeon City: " + removed +
+                      " alte Sunray-/Lichtstrahl-Objekte aus der Szene " +
+                      "entfernt und gespeichert. Keine Strahlen mehr.");
         }
     }
 

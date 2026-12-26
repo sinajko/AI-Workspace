@@ -978,9 +978,9 @@ public class FloorController : MonoBehaviour
         waves.StartWaves(floorIndex);
     }
 
-    // Selbstheilung für Glühwürmchen, Sonnenstrahlen und Wasser: In der
-    // Szene stehen 70 Firefly- und 12 SunRay-Objekte mit FireflyDrift-
-    // bzw. FaceCameraY-Skripten, dazu 8 RiverWater-Planes + 1 Becken
+    // Selbstheilung für Glühwürmchen und Wasser, plus Strahlen-
+    // Cleanup: In der Szene stehen 70 Firefly-Objekte mit FireflyDrift-
+    // Skripten (alte SunRay-Objekte werden gelöscht), dazu 8 RiverWater-Planes + 1 Becken
     // (WaterSurface), 16 RiverSparkle-Glitzerpunkte (RiverSparkle)
     // und 4 BasinSparkle-Glitzerpunkte (WaterSparkle).
     // Die alten Namen PondWater/PondSparkle bleiben drin, damit ein
@@ -1002,9 +1002,16 @@ public class FloorController : MonoBehaviour
                 drift.phase = Random.Range(0f, 6.28f);
                 drift.speed = Random.Range(0.3f, 0.8f);
             }
-            else if (t.name == "SunRay" && t.GetComponent<FaceCameraY>() == null)
+            else if (t.name == "SunRay" ||
+                     t.name == "WorldNorthGateBeamL" ||
+                     t.name == "WorldNorthGateBeamR")
             {
-                t.gameObject.AddComponent<FaceCameraY>();
+                // Strahlen entfernt (Janis, 26.12. 22:33: „sunray ist
+                // ja immernoch da"): Alte SunRay-Sprites und Nord-Tor-
+                // Lichtstrahlen aus der gespeicherten Szene löschen
+                // statt sie zu heilen.
+                t.gameObject.SetActive(false);
+                Destroy(t.gameObject);
             }
             else if ((t.name == "PondWater" || t.name == "RiverWater") && t.GetComponent<WaterSurface>() == null)
             {

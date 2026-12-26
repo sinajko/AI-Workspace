@@ -1,3 +1,9 @@
+## Dungeon City – Sunray wirklich entfernt (26.12.2026, 22:33 Uhr)
+- Janis: "sunray ist ja immernoch da". Ursache: Der 22:32-Batch hatte nur den SunRays()-Aufruf entfernt. Sichtbar blieben (1) die 30 m hohen HDR-Cyan-Lichtstrahlen an den Nord-Toren (WorldNorthGateBeamL/R in DungeonWorld.cs, wurden weiter gebaut) und (2) alte SunRay-Sprites in der gespeicherten Szene, die RestoreBiomeScripts sogar per FaceCameraY "geheilt" hat. Editor.log: Unity lief 22:30 neu mit aktuellem Code, kein Compile-Fehler.
+- Fix: Nord-Tor-Lichtstrahlen werden nicht mehr gebaut (Laternen/Wegweiser bleiben). SunRays()-Funktion + SunRay-Textur in ReturnalBiome.cs komplett geloescht. RestoreBiomeScripts loescht alte SunRay-/Beam-Objekte zur Laufzeit statt sie zu heilen. LevelBuilderEditor loescht sie beim Editor-Start aus der gespeicherten Szene und speichert (Log-Meldung mit Anzahl, Janis_Level unberuehrt).
+- Balance/Janis_Level unberuehrt. Nur statische Checks (Klammern/Referenzen/Grep: kein Strahlen-Bau mehr im Code), kein Unity-Lauf.
+- Test: Unity-Fenster anklicken, Play -> START, keine Strahlen mehr.
+
 ## Dungeon City – Runray + Rock-Wall entfernt (26.12.2026, 22:32 Uhr)
 - Janis: "entferne runray , rock wall ..". Entfernt: Runen-Linien + Runen-Striche an allen Wegen (PathRuneLine/PathRuneTick), Glow-Runen am Boden, Runen-Ringe an Tor/Nord-Tor/Endplatz, leuchtende Runensteine (jetzt schlichte Randsteine) und SunRays (Lichtstrahlen, falls "runray" das meinte). Pflaster/Fugen/Pfuetzen/Kanaldeckel bleiben.
 - Rock-Wall weg: ArenaRooms-Waende sind nur noch unsichtbare BoundaryCollider (Renderer aus, keine Fels-Textur, keine RockTop-Brocken), Pack-Felsring (PlaceRockRing) und Code-Felsring (BuildRockRingCode) deaktiviert. Map-Grenze bleibt gesichert, Tor-Oeffnungen frei, sichtbare Grenze = Asset-Haeuser/Architektur am Rand. Innen-Felsen/Geroell und Berg-Kulisse bleiben. Fackeln an der alten Wandlinie bleiben als Lichtpunkte.

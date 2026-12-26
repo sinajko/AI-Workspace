@@ -189,22 +189,9 @@ public static class DungeonWorld
         Signpost(t, new Vector3(gateX + 4.6f, 0f, gz - 2.2f)); // neben der Fahrspur (Tor-Schneise frei, Janis 26.12. 20:05)
         Lamp(t, new Vector3(gateX - 3.4f, 0f, gz - 5f), WarmGlow);
         Lamp(t, new Vector3(gateX - 3.4f, 0f, gz + 5f), ColdGlow);
-        // Leucht-Säulen über den Torpfeilern (Janis, 26.12.
-        // 20:01: „das ist nicht grösser"): Die neuen Nord-Hallen
-        // liegen hinter der Nordwand, Spawn + erste Halle sehen
-        // aus wie vorher – ohne sichtbaren Hinweis findet man das
-        // Nord-Tor nicht und die Map wirkt gleich groß. Zwei
-        // hohe, dünne Lichtstrahlen (HDR-Cyan, Bloom) über den
-        // Pfeilern sind vom Spawn aus über Felsen/Nebel sichtbar
-        // und zeigen: hier geht es weiter nach Norden. Kein
-        // Collider, Durchgang bleibt komplett frei.
-        Color beam = new Color(0.35f, 1.5f, 1.9f);
-        Part(t, PrimitiveType.Cylinder, "WorldNorthGateBeamL",
-            new Vector3(gateX - 7f, 19f, gz), new Vector3(0.4f, 30f, 0.4f),
-            beam, false, true);
-        Part(t, PrimitiveType.Cylinder, "WorldNorthGateBeamR",
-            new Vector3(gateX + 7f, 19f, gz), new Vector3(0.4f, 30f, 0.4f),
-            beam, false, true);
+        // Leucht-Säulen/Lichtstrahlen über den Nord-Toren entfernt
+        // (Janis, 26.12. 22:33: „sunray ist ja immernoch da") –
+        // keine Strahlen mehr, Laternen + Wegweiser zeigen den Weg.
     }
 
     // Laternen-Spur + Wegweiser zu den Nord-Toren (Welt-

@@ -3793,59 +3793,9 @@ public static class ReturnalBiome
         }
     }
 
-    // Soft vertical gradient texture (bright centre fading to
-    // transparent edges, fading out top and bottom), generated once.
-    // A SpriteRenderer draws it with real transparency, which the
-    // runtime-built URP Unlit material never did in this project
-    // (same bug as the black enemy billboards before the SpriteRenderer
-    // fix), so the sun shafts are sprites now, not transparent cubes.
-    static Texture2D sunRayTexture;
-    static Texture2D SunRayTexture()
-    {
-        if (sunRayTexture != null) return sunRayTexture;
-        int w = 64, h = 256;
-        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                float across = 1f - Mathf.Abs(x / (float)(w - 1) * 2f - 1f);
-                float along = Mathf.Sin(y / (float)(h - 1) * Mathf.PI);
-                float a = across * across * along * 0.85f;
-                tex.SetPixel(x, y, new Color(1f, 0.9f, 0.6f, a));
-            }
-        tex.Apply();
-        sunRayTexture = tex;
-        return tex;
-    }
-
-    static void SunRays(Transform parent, System.Random rng)
-    {
-        // Sun shafts falling into the underground meadow (Returnal mood):
-        // wide soft light beams + floating dust motes inside them.
-        // 12 shafts now, brighter than before.
-        var tex = SunRayTexture();
-        for (int i = 0; i < 12; i++)
-        {
-            Vector3 p = new Vector3(6f + (float)rng.NextDouble() * 44f, 0f, 6f + (float)rng.NextDouble() * 44f);
-            var beam = new GameObject("SunRay");
-            beam.transform.SetParent(parent, false);
-            beam.transform.localPosition = p + new Vector3(0, 7f, 0);
-            beam.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 22f);
-            var sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height),
-                new Vector2(0.5f, 0.5f), tex.height / 14f);
-            var sr = beam.AddComponent<SpriteRenderer>();
-            sr.sprite = sprite;
-            sr.color = new Color(1f, 0.9f, 0.6f, 0.55f);
-            sr.sortingOrder = 5;
-            beam.AddComponent<FaceCameraY>();
-            for (int m = 0; m < 5; m++)
-            {
-                Part(beam.transform, PrimitiveType.Sphere, "DustMote",
-                    new Vector3((float)rng.NextDouble() * 1.6f - 0.8f, (float)rng.NextDouble() * 12f - 6f, (float)rng.NextDouble() * 0.4f - 0.2f),
-                    new Vector3(0.09f, 0.09f, 0.09f), new Color(1f, 0.9f, 0.6f), false, true);
-            }
-        }
-    }
+    // SunRays/Sonnenstrahlen komplett entfernt (Janis, 26.12.
+    // 22:32/22:33) – Funktion und Textur gelöscht, damit keine
+    // Strahlen mehr gebaut werden können.
 
     // Haus an einem festen Randplatz, Drehung an der Wand
     // ausgerichtet (7 m Seite entlang der Wand, Front +z lokal
