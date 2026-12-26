@@ -196,6 +196,45 @@ public static class DungeonWorld
         Signpost(t, new Vector3(gateX + 2.8f, 0f, gz - 2.2f));
         Lamp(t, new Vector3(gateX - 1.2f, 0f, gz - 5f), WarmGlow);
         Lamp(t, new Vector3(gateX - 1.2f, 0f, gz + 5f), ColdGlow);
+        // Leucht-Säulen über den Torpfeilern (Janis, 26.12.
+        // 20:01: „das ist nicht grösser"): Die neuen Nord-Hallen
+        // liegen hinter der Nordwand, Spawn + erste Halle sehen
+        // aus wie vorher – ohne sichtbaren Hinweis findet man das
+        // Nord-Tor nicht und die Map wirkt gleich groß. Zwei
+        // hohe, dünne Lichtstrahlen (HDR-Cyan, Bloom) über den
+        // Pfeilern sind vom Spawn aus über Felsen/Nebel sichtbar
+        // und zeigen: hier geht es weiter nach Norden. Kein
+        // Collider, Durchgang bleibt komplett frei.
+        Color beam = new Color(0.35f, 1.5f, 1.9f);
+        Part(t, PrimitiveType.Cylinder, "WorldNorthGateBeamL",
+            new Vector3(gateX - 7f, 19f, gz), new Vector3(0.4f, 30f, 0.4f),
+            beam, false, true);
+        Part(t, PrimitiveType.Cylinder, "WorldNorthGateBeamR",
+            new Vector3(gateX + 7f, 19f, gz), new Vector3(0.4f, 30f, 0.4f),
+            beam, false, true);
+    }
+
+    // Laternen-Spur + Wegweiser zu den Nord-Toren (Welt-
+    // Koordinaten, beide Routen): ab der Wegkreuzung in der
+    // Hallenmitte (27,42) bzw. (87,42) – dort zweigt der Nord-
+    // Verbinder vom Ring-Weg ab – führen warme Laternen und ein
+    // Wegweiser zum Tor, damit man die neuen Nord-Hallen auch
+    // findet (Janis, 26.12. 20:01). Laternen stehen neben dem
+    // Weg (x-2,4), nichts blockiert Weg/Auto, kein Collider.
+    public static void BuildNorthTrail(Transform parent)
+    {
+        if (parent == null) return;
+        var root = new GameObject("WeltDeko_NordSpur");
+        root.transform.SetParent(parent, false);
+        Transform t = root.transform;
+        for (int hall = 0; hall < 2; hall++)
+        {
+            float ox = hall * 60f;
+            Signpost(t, new Vector3(24.6f + ox, 0f, 43.6f));
+            Lamp(t, new Vector3(25.4f + ox, 0f, 45f), WarmGlow);
+            Lamp(t, new Vector3(26.1f + ox, 0f, 50f), WarmGlow);
+            Lamp(t, new Vector3(26.1f + ox, 0f, 54.5f), ColdGlow);
+        }
     }
 
     static void GatePillar(Transform parent, Vector3 pos)

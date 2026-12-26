@@ -655,6 +655,9 @@ public class FloorController : MonoBehaviour
             DungeonWorld.BuildPassagePlaza(contentRoot, HalfWidth);
             DungeonWorld.BuildNorthGatePlaza(contentRoot, 30f);
             DungeonWorld.BuildNorthGatePlaza(contentRoot, 30f + HalfWidth);
+            // Laternen-Spur zu den Nord-Toren, damit man die
+            // neuen Nord-Hallen findet (Janis, 26.12. 20:01).
+            DungeonWorld.BuildNorthTrail(contentRoot);
         }
         else
         {
@@ -733,6 +736,19 @@ public class FloorController : MonoBehaviour
             return;
         }
         waves.StartWaves(floorIndex);
+
+        if (OneBigLevel)
+        {
+            // Sichtbar machen, dass die Map doppelt so groß ist:
+            // Banner beim Start + Log-Zeile mit den Maßen
+            // (Janis, 26.12. 20:01: „das ist nicht grösser" –
+            // gebaut war sie, nur die Nord-Hallen waren nicht
+            // zu sehen/finden).
+            Debug.Log("Dungeon City: Map 120x120 m (2x2 Hallen, " +
+                "doppelt so groß) – neue Nord-Hallen durch die " +
+                "Nord-Tore bei x=30 und x=90, z=57.");
+            DungeonHUD.ShowMapBanner();
+        }
     }
 
     // Eine Level-Hälfte bauen: Bodentiles, Außenwände (ggf. mit

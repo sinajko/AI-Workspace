@@ -220,3 +220,8 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [x] Verwendet: Swamper neuer Gegner-Typ (15% der Nahkämpfer, Brute 25→10%), RTS-Strukturen/Türme/Wracks Ost, Ultimate-Nature Fichten/Klippen/Pilze/Büsche/Stämme, Vegetation-Kakteen/Agaven Ost + Blumentöpfe West, echte Stümpfe, Holzhütte Nordwest, TerrainDemo-Felsen/Konifere.
 - [x] Aussortiert (nicht gelöscht): TerrainDemo-Szene/Terrain/Licht/UI, RTS Plasma-FX/UI, Yughues (nur Texturen + nicht importierte .unitypackage), Swamper-Stand/Demo-Szene.
 - [ ] Janis-Test: Play, alle 4 Hallen – Swamper-Gegner animiert/Füße am Boden, Sci-Fi-Strukturen Ost, Fichten/Stümpfe/Holzhütte West/Nordwest, nichts pink/auf Wegen, FPS/Konsole ok?
+
+## Map-Größe sichtbar machen (Janis, 2026-12-26 20:01 Uhr)
+- [x] Ursache geprüft: Map war in Play wirklich 120x120 (Editor.log: Compile ok, AlwaysFreshBuild, 4 Hallen, Boden-Textur 2048x2048), aber Nord-Hallen hinter Nordwand/Nebel nicht zu sehen/finden, Spawn-Halle unverändert.
+- [x] Fix: Leucht-Säulen über beiden Nord-Toren, Laternen-Spur + Wegweiser ab (27,42)/(87,42), Start-Banner „MAP DOPPELT SO GROSS!" im HUD.
+- [ ] Janis-Test: Play → START: Banner oben? Leucht-Säulen im Norden sichtbar? Laternen-Spur folgen, durchs Nord-Tor in die Nordwest-Stadt – jetzt doppelt so groß spürbar? (Scene-Ansicht zeigt altes Level, bis „Level in Szene bauen" + Strg+S.)

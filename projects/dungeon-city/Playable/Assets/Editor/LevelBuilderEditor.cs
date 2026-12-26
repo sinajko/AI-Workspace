@@ -152,6 +152,7 @@ public static class LevelBuilderEditor
             DungeonWorld.BuildPassagePlaza(root.transform, FloorController.HalfWidth);
             DungeonWorld.BuildNorthGatePlaza(root.transform, 30f);
             DungeonWorld.BuildNorthGatePlaza(root.transform, 30f + FloorController.HalfWidth);
+            DungeonWorld.BuildNorthTrail(root.transform);
             maxX += FloorController.HalfWidth;
             maxZ += FloorController.HalfWidth;
         }

@@ -425,14 +425,22 @@ public class DungeonHUD : MonoBehaviour
     private GUIStyle labelStyle;
     private GUIStyle titleStyle;
     private GUIStyle centerStyle;
+    private GUIStyle centerSmallStyle;
     private bool stylesReady;
     private Texture2D heroPortrait;
     private Texture2D krakenPortrait;
     private static float bossCardUntil;
+    private static float mapBannerUntil;
 
     // Called by WaveManager when a boss wave starts: shows the kraken
     // portrait card for 3 seconds.
     public static void ShowBossCard() { bossCardUntil = Time.time + 3f; }
+
+    // Called by FloorController after the level build: the map is
+    // twice as big (2x2 halls), the new halls are in the north.
+    // Janis (26.12. 20:01) did not notice the doubling because
+    // spawn + first hall look unchanged – so say it on screen.
+    public static void ShowMapBanner() { mapBannerUntil = Time.time + 7f; }
 
     private void Start()
     {
@@ -466,6 +474,9 @@ public class DungeonHUD : MonoBehaviour
         centerStyle = new GUIStyle(titleStyle);
         centerStyle.alignment = TextAnchor.MiddleCenter;
         centerStyle.fontSize = 22;
+        centerSmallStyle = new GUIStyle(labelStyle);
+        centerSmallStyle.alignment = TextAnchor.MiddleCenter;
+        centerSmallStyle.fontSize = 16;
         if (heroPortrait == null) heroPortrait = Resources.Load<Texture2D>("DungeonCity/hero");
         if (krakenPortrait == null) krakenPortrait = Resources.Load<Texture2D>("DungeonCity/kraken");
         stylesReady = true;
@@ -516,6 +527,22 @@ public class DungeonHUD : MonoBehaviour
             : "Dungeon";
         int gold = inventory != null ? inventory.gold : 0;
         GUI.Label(new Rect(x, y + 120f, width + 160f, 24f), waveText + "    Gold " + gold, titleStyle);
+
+        // Map banner at level start: twice as big, new halls north.
+        if (Time.time < mapBannerUntil)
+        {
+            float bw = Mathf.Min(760f, Screen.width * 0.9f);
+            float bx = (Screen.width - bw) / 2f;
+            float by = Screen.height * 0.10f;
+            GUI.color = new Color(0f, 0f, 0f, 0.72f);
+            GUI.Box(new Rect(bx - 10f, by - 8f, bw + 20f, 84f), GUIContent.none);
+            GUI.color = Color.white;
+            GUI.Label(new Rect(bx, by, bw, 34f),
+                "MAP DOPPELT SO GROSS!", centerStyle);
+            GUI.Label(new Rect(bx, by + 38f, bw, 30f),
+                "Neue Nord-Hallen – folge den Leucht-Säulen durchs Nord-Tor (oben)",
+                centerSmallStyle);
+        }
 
         // Boss intro card: the kraken portrait, 3 seconds at wave start.
         if (krakenPortrait != null && Time.time < bossCardUntil)
