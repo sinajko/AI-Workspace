@@ -165,7 +165,12 @@ public class PlayerController : MonoBehaviour
         Vector3 i = new Vector3(h,0,t); if (i.sqrMagnitude>1f) i.Normalize();
         Vector3 f = Camera.main? Vector3.Scale(Camera.main.transform.forward,new Vector3(1,0,1)).normalized : Vector3.forward;
         Vector3 r = Camera.main? Camera.main.transform.right : Vector3.right; r.y=0; r.Normalize();
-        Vector3 m = (f*i.z + r*i.x) * moveSpeed;
+        // Sprint nur im Ego-Modus (Shift), Top-Down unveraendert.
+        float speed = moveSpeed;
+        if (FirstPersonMode.IsActive &&
+            (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)))
+            speed *= 1.45f;
+        Vector3 m = (f*i.z + r*i.x) * speed;
         if (cc.isGrounded)
         {
             if (v.y < 0) v.y = -2f;
@@ -174,7 +179,11 @@ public class PlayerController : MonoBehaviour
             if (m.sqrMagnitude > 1f)
             {
                 stepTimer -= Time.deltaTime;
-                if (stepTimer <= 0f) { stepTimer = 0.34f; DungeonAudio.PlayStep(); }
+                if (stepTimer <= 0f)
+                {
+                    stepTimer = speed > moveSpeed + 0.1f ? 0.24f : 0.34f;
+                    DungeonAudio.PlayStep();
+                }
             }
             else stepTimer = 0.1f;
             if (!wasGrounded) DungeonAudio.PlayLand();
@@ -188,7 +197,8 @@ public class PlayerController : MonoBehaviour
 public class PlayerAim : MonoBehaviour
 {
     void Update(){
-        if (!Camera.main) return;
+        // Im Ego-Modus zielt die Maus ueber die Kamera (FirstPersonMode).
+        if (FirstPersonMode.IsActive || !Camera.main) return;
         var ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         if (Physics.Raycast(ray, out var hit, 1500f))
         { var d = hit.point - transform.position; d.y = 0; if (d.sqrMagnitude>1e-4f) transform.rotation = Quaternion.LookRotation(d); }

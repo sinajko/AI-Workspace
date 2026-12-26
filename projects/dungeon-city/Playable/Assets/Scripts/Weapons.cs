@@ -35,6 +35,7 @@ public class WeaponMeleeX : MonoBehaviour
     private void Swing()
     {
         DungeonAudio.PlaySwing();
+        FirstPersonMode.NotifyAttack(false);
         ShowSlash(); // sichtbarer Schwertbogen (Janis, 26.12.)
         int damage = baseDamage
             + (inventory != null ? inventory.damageBonus : 0)
@@ -142,6 +143,7 @@ public class WeaponRangedX : MonoBehaviour
     private void Fire()
     {
         DungeonAudio.PlayShot();
+        FirstPersonMode.NotifyAttack(true);
         if (muzzle == null) muzzle = transform;
 
         int damage = baseDamage
@@ -149,10 +151,17 @@ public class WeaponRangedX : MonoBehaviour
             + (gear != null ? gear.DamageBonusTotal() : 0);
         float critChance = gear != null ? gear.CritChanceTotal() : 0f;
 
-        Ray ray = new Ray(muzzle.position, transform.forward);
+        // Ego-Modus: Schuss geht ins Fadenkreuz (Blickrichtung mit
+        // Pitch), Top-Down wie bisher geradeaus vom Helden.
+        bool ego = FirstPersonMode.IsActive;
+        Ray ray = ego
+            ? new Ray(FirstPersonMode.AimOrigin, FirstPersonMode.AimDirection)
+            : new Ray(muzzle.position, transform.forward);
         RaycastHit[] hits = Physics.SphereCastAll(ray, 0.2f, 100f, ~0, QueryTriggerInteraction.Collide);
         float nearestDistance = float.PositiveInfinity;
         Health nearestTarget = null;
+        Vector3 nearestTargetPoint = Vector3.zero;
+        Vector3 nearestBlockerPoint = Vector3.zero;
         // Nächste massive Wand ohne Health: Schüsse gingen bisher durch
         // Wände, weil nur Treffer mit Health gezählt wurden.
         float nearestBlocker = float.PositiveInfinity;
@@ -170,7 +179,10 @@ public class WeaponRangedX : MonoBehaviour
                 // Solider Collider ohne Health (Wand, Truhe, Tisch) blockt
                 // den Schuss. Trigger (Portale, Pickups) blocken nicht.
                 if (targetHealth == null && !hit.collider.isTrigger && hit.distance < nearestBlocker)
+                {
                     nearestBlocker = hit.distance;
+                    nearestBlockerPoint = hit.point;
+                }
                 continue;
             }
 
@@ -178,25 +190,43 @@ public class WeaponRangedX : MonoBehaviour
             {
                 nearestDistance = hit.distance;
                 nearestTarget = targetHealth;
+                nearestTargetPoint = hit.point;
             }
         }
 
         // Sichtbarer Energie-Bolzen statt unsichtbarem Hitscan
         // (Janis, 26.12.): Schaden landet, wenn der Bolzen ankommt.
-        Vector3 origin = transform.position + Vector3.up * 1.25f + transform.forward * 0.55f;
+        Vector3 origin = ego
+            ? FirstPersonMode.ViewMuzzlePosition
+            : transform.position + Vector3.up * 1.25f + transform.forward * 0.55f;
         Vector3 direction = transform.forward;
         direction.y = 0f;
         direction.Normalize();
         if (nearestTarget != null && nearestDistance < nearestBlocker)
         {
             Health target = nearestTarget;
-            Vector3 targetPoint = target.transform.position + Vector3.up * 1.0f;
-            float distance = Vector3.Distance(origin, targetPoint);
-            ShotFX.FirePlayer(origin, direction, distance, _ =>
+            // Ego: Bolzen fliegt exakt auf den Fadenkreuz-Trefferpunkt,
+            // Top-Down wie bisher auf die Gegner-Mitte.
+            Vector3 targetPoint = ego
+                ? nearestTargetPoint
+                : target.transform.position + Vector3.up * 1.0f;
+            Vector3 toTarget = targetPoint - origin;
+            float distance = Mathf.Max(0.5f, toTarget.magnitude);
+            Vector3 boltDirection = distance > 0.01f ? toTarget / distance : direction;
+            ShotFX.FirePlayer(origin, boltDirection, distance, _ =>
             {
                 if (target != null)
                     CombatApply.Deal(target.gameObject, damage, damageType, critChance);
             });
+        }
+        else if (ego)
+        {
+            Vector3 endPoint = nearestBlocker < float.PositiveInfinity
+                ? nearestBlockerPoint
+                : FirstPersonMode.AimOrigin + FirstPersonMode.AimDirection * 60f;
+            Vector3 toEnd = endPoint - origin;
+            float distance = Mathf.Max(0.5f, toEnd.magnitude);
+            ShotFX.FirePlayer(origin, toEnd / distance, distance, null);
         }
         else
         {

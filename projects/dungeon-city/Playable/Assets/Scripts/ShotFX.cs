@@ -500,9 +500,16 @@ public class ShotFXRunner : MonoBehaviour
                 beam.go.SetActive(false);
                 continue;
             }
-            Vector3 from = beam.owner.position + Vector3.up * 1.25f + beam.owner.forward * 0.55f;
+            // Ego-Modus: Beam aus der Waffe in Blickrichtung,
+            // Top-Down wie bisher vom Helden geradeaus.
+            Vector3 beamDir = FirstPersonMode.IsActive
+                ? FirstPersonMode.AimDirection
+                : beam.owner.forward;
+            Vector3 from = FirstPersonMode.IsActive
+                ? FirstPersonMode.ViewMuzzlePosition
+                : beam.owner.position + Vector3.up * 1.25f + beam.owner.forward * 0.55f;
             beam.go.transform.position = from;
-            beam.go.transform.rotation = Quaternion.LookRotation(beam.owner.forward, Vector3.up);
+            beam.go.transform.rotation = Quaternion.LookRotation(beamDir, Vector3.up);
             beam.go.transform.localScale = new Vector3(1f, 1f, beam.range);
             // Leichtes Flackern, damit der Strahl lebendig wirkt.
             float flicker = 0.9f + 0.18f * Mathf.Sin(Time.time * 47f);
@@ -511,7 +518,7 @@ public class ShotFXRunner : MonoBehaviour
             if (beam.impactTimer <= 0f)
             {
                 beam.impactTimer = 0.14f;
-                SpawnImpact(from + beam.owner.forward * beam.range, ShotFX.PlayerColor, false);
+                SpawnImpact(from + beamDir * beam.range, ShotFX.PlayerColor, false);
             }
         }
     }

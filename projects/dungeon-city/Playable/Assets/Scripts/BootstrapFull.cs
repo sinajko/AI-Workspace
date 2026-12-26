@@ -59,6 +59,12 @@ public class BootstrapFull : MonoBehaviour
         var director = camGo.GetComponent<CameraDirector>() ?? camGo.AddComponent<CameraDirector>();
         director.BeginIntro(follow);
 
+        // Ego-Perspektive als Umschalter (Taste V, Janis 26.12.):
+        // Start bleibt Diablo-Top-Down, V wechselt in Ego und zurueck.
+        var ego = camGo.GetComponent<FirstPersonMode>() ?? camGo.AddComponent<FirstPersonMode>();
+        Transform body = player.transform.Find("PlayerBody");
+        ego.Configure(player.transform, body != null ? body.gameObject : null, follow, director);
+
         // Floor controller
         var floor = new GameObject("Floor").AddComponent<FloorController>();
         floor.totalFloors = totalFloors;

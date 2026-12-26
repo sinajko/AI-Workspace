@@ -150,3 +150,10 @@ Janis: „Du könntest jetzt auch weiter an den Videos arbeiten, ne?" – Voiceo
 Janis (26.12.2026, 16:18 Uhr): „Kannst du auch gucken, dass man sieht, wenn man schießt?" + „Und die Treffer müssen sich nicht anhören wie so komische. Bearbeite mal die Soundeffekte, ohne Scheiß, alle." Details in STATUS.md „Dungeon City – Sichtbare Schüsse + SFX-Overhaul (26.12.2026)".
 
 - [ ] Einfach Play drücken und kämpfen: (1) Schüsse als dicke Cyan-Bolzen mit Schweif + Mündungsblitz + Einschlag-Funken klar sichtbar? (2) Boss (Krake) schießt rote Bolzen – Ankündigung + Ausweichen geht? (3) Beam (R) als sichtbarer Strahl, AOE (F) mit Schockwelle, Schwertbogen sichtbar? (4) Treffer klingen satt/fleischig statt Metall-„Pling", kein Sound komisch/schrill/zu laut oder zu leise, Schritte gleichmäßig? (5) FPS ok, keine Console-Fehler?
+
+## Nächster Schritt – Ego-Perspektive als Umschalter prüfen (26.12.2026)
+
+Janis (26.12.2026, 16:22 Uhr): „Wie wäre das jetzt, wenn ich hingehen will und sage, mach mir daraus eine Ego-Perspektive?" Umschalter vorgeschlagen, Janis: „Okay, mach mal." Details in STATUS.md „Dungeon City – Ego-Perspektive als Umschalter (26.12.2026)".
+
+- [ ] Einfach Play drücken (Start wie bisher in Diablo-Ansicht), dann V: (1) Ego-Perspektive auf Kopfhöhe, Einblendung „Ego-Perspektive", Maus schaut (Cursor gefangen), Held-Körper nicht im Bild, Waffe/Axt unten rechts sichtbar (1 = Axt, 2 = Gun)? (2) WASD relativ zur Blickrichtung, Shift Sprint, Leertaste Sprung, Linksklick schießt/schlägt ins Fadenkreuz (Bolzen + Mündungsblitz + Treffer-Marker), Rechtsklick/Q Dash, F AOE, R Beam in Blickrichtung? (3) Welt von unten: Felsen/Häuser/Berge/Wiese sehen gut aus, nichts schwebt, keine Löcher, HUD + Fadenkreuz lesbar? (4) V zurück: Einblendung „Diablo-Ansicht", Top-Down wie vorher, Maus frei; ESC im Ego-Modus geht ebenfalls zurück und gibt die Maus frei? (5) Gegner/Wellen/Boss/Quest/Loot unverändert, FPS ok, keine Console-Fehler?
+- [ ] Falls Maus zu schnell/langsam, Waffe zu groß/klein oder Kamera zu hoch/niedrig: Bescheid sagen, dann wird nachgestellt. Ego ist PC-Modus; Top-Down bleibt Mobile-Standard.

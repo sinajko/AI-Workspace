@@ -38,6 +38,7 @@ public static class CombatApply
             return;
 
         health.Take(damage);
+        FirstPersonMode.NotifyHit(critical);
         // Real hit effect: blood burst + floor splat at the hit enemy.
         BloodHit.Spawn(target.transform.position + Vector3.up * 1f);
         DungeonAudio.PlayHit(critical);

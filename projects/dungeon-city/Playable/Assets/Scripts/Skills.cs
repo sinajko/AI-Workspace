@@ -12,12 +12,17 @@ public class SkillDash : MonoBehaviour
     private void Update()
     {
         if (cooldownRemaining > 0f) cooldownRemaining -= Time.deltaTime;
-        if (Input.GetKeyDown(key) && cooldownRemaining <= 0f)
-        {
-            cooldownRemaining = Mathf.Max(0f, cooldown);
-            DungeonAudio.PlayDash();
-            StartCoroutine(Dash());
-        }
+        if (Input.GetKeyDown(key))
+            TryDash();
+    }
+
+    // Auch per Rechtsklick im Ego-Modus (FirstPersonMode).
+    public void TryDash()
+    {
+        if (cooldownRemaining > 0f) return;
+        cooldownRemaining = Mathf.Max(0f, cooldown);
+        DungeonAudio.PlayDash();
+        StartCoroutine(Dash());
     }
 
     private System.Collections.IEnumerator Dash()
@@ -26,6 +31,9 @@ public class SkillDash : MonoBehaviour
         if (controller == null || duration <= 0f) yield break;
 
         Vector3 direction = transform.forward;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.001f) direction = Vector3.forward;
+        direction.Normalize();
         float elapsed = 0f;
         while (elapsed < duration && controller != null)
         {
@@ -73,6 +81,21 @@ public class SkillAOE : MonoBehaviour
 
     private Vector3 GetPoint()
     {
+        // Ego-Modus: AOE aufs Fadenkreuz, aber nicht quer durchs
+        // Level auf einen Berg – maximal 8 m vom Spieler, sonst
+        // knapp vor den Spieler auf den Boden.
+        if (FirstPersonMode.IsActive)
+        {
+            Ray egoRay = new Ray(FirstPersonMode.AimOrigin, FirstPersonMode.AimDirection);
+            if (Physics.Raycast(egoRay, out RaycastHit egoHit, 8f, ~0, QueryTriggerInteraction.Ignore) &&
+                egoHit.collider.transform != transform &&
+                !egoHit.collider.transform.IsChildOf(transform))
+                return egoHit.point;
+            Vector3 ahead = transform.position + transform.forward * 3.5f;
+            ahead.y = 0.1f;
+            return ahead;
+        }
+
         Camera mainCamera = Camera.main;
         if (mainCamera != null)
         {
@@ -142,9 +165,17 @@ public class SkillDoTBeam : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < duration)
         {
-            Vector3 end = transform.position + transform.forward * range;
+            // Ego-Modus: Beam folgt der Blickrichtung (mit Pitch),
+            // Top-Down wie bisher geradeaus.
+            Vector3 dir = FirstPersonMode.IsActive
+                ? FirstPersonMode.AimDirection
+                : transform.forward;
+            Vector3 start = FirstPersonMode.IsActive
+                ? FirstPersonMode.AimOrigin
+                : transform.position;
+            Vector3 end = start + dir * range;
             foreach (Collider hit in Physics.OverlapCapsule(
-                transform.position, end, Mathf.Max(0.05f, width), ~0, QueryTriggerInteraction.Collide))
+                start, end, Mathf.Max(0.05f, width), ~0, QueryTriggerInteraction.Collide))
             {
                 if (hit == null || hit.transform == transform || hit.transform.IsChildOf(transform))
                     continue;

@@ -60,6 +60,6 @@ public class TitleScreen : MonoBehaviour
             OnStart?.Invoke();
         }
         GUI.Label(new Rect(cx - 400, Screen.height * 0.6f + 150, 800, 30),
-            "WASD laufen  •  Maus zielen  •  Klick angreifen  •  2 Waffe wechseln  •  Leertaste springen  •  E looten", hintStyle);
+            "WASD laufen  •  Maus zielen  •  Klick angreifen  •  2 Waffe wechseln  •  Leertaste springen  •  E looten  •  V Ego-Perspektive", hintStyle);
     }
 }
