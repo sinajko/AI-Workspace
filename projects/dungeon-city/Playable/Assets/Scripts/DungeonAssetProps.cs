@@ -299,11 +299,19 @@ public static class DungeonAssetProps
 
     // Zufallspunkt im Raum (eigener RNG, damit der Levelbau
     // deterministisch bleibt) – wie ReturnalBiome.RandomPointInRoom.
+    // Nicht auf den Steinwegen: Tische, Fässer, Truhen, Kisten und
+    // Kessel stehen neben dem Weg, nicht darauf.
     static Vector3 RandomPointInRoom(ArenaRooms.Room room, System.Random rng, float margin)
     {
-        float x = room.min.x + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.x - room.min.x - margin * 2f));
-        float z = room.min.y + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.y - room.min.y - margin * 2f));
-        return new Vector3(x, 0f, z);
+        Vector3 last = new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
+        for (int tries = 0; tries < 8; tries++)
+        {
+            float x = room.min.x + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.x - room.min.x - margin * 2f));
+            float z = room.min.y + margin + (float)rng.NextDouble() * Mathf.Max(0.01f, (room.max.y - room.min.y - margin * 2f));
+            last = new Vector3(x, 0f, z);
+            if (!DungeonPaths.IsOnPath(last, 0.5f)) return last;
+        }
+        return last;
     }
 
     // Stellen, die frei bleiben müssen: Höhleneingang (Level-2-Bogen),

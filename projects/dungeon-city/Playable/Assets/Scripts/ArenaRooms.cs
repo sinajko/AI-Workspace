@@ -44,12 +44,19 @@ public static class ArenaRooms
         float divX2 = minX + (maxX - minX) * 0.67f; // x = 37
         float divZ = minZ + (maxZ - minZ) * 0.5f;   // z = 27
 
+        // Türen: zwei 6-m-Türen pro Trennwand. Die Bereiche stehen hier
+        // einmal als Konstanten, damit Wände und Wege dieselben Türen
+        // benutzen – sonst läuft der Weg gegen eine Wand.
+        const float doorW1a = 8f, doorW1b = 14f, doorW2a = 38f, doorW2b = 44f;
+        const float doorE1a = 12f, doorE1b = 18f, doorE2a = 42f, doorE2b = 48f;
+        const float doorS1a = 4f, doorS1b = 10f, doorS2a = 44f, doorS2b = 50f;
+
         // Vertical divider at x = divX1, doors at z = 8..14 and z = 38..44.
-        WallWithDoorsV(parent, divX1, minZ, maxZ, 8f, 14f, 38f, 44f);
+        WallWithDoorsV(parent, divX1, minZ, maxZ, doorW1a, doorW1b, doorW2a, doorW2b);
         // Vertical divider at x = divX2, doors at z = 12..18 and z = 42..48.
-        WallWithDoorsV(parent, divX2, minZ, maxZ, 12f, 18f, 42f, 48f);
+        WallWithDoorsV(parent, divX2, minZ, maxZ, doorE1a, doorE1b, doorE2a, doorE2b);
         // Horizontal divider at z = divZ, doors at x = 4..10 and x = 44..50.
-        WallWithDoorsH(parent, divZ, minX, maxX, 4f, 10f, 44f, 50f);
+        WallWithDoorsH(parent, divZ, minX, maxX, doorS1a, doorS1b, doorS2a, doorS2b);
 
         // Torches beside every door. Four of them (spread across the
         // arena) also get a real flickering point light; the rest stay
@@ -76,7 +83,7 @@ public static class ArenaRooms
         }
 
         float inset = 1.5f;
-        return new Room[]
+        Room[] rooms = new Room[]
         {
             // Bottom row: west, middle, east.
             new Room { valid = true, min = new Vector2(minX + inset, minZ + inset), max = new Vector2(divX1 - inset, divZ - inset) },
@@ -87,6 +94,71 @@ public static class ArenaRooms
             new Room { valid = true, min = new Vector2(divX1 + inset, divZ + inset), max = new Vector2(divX2 - inset, maxZ - inset) },
             new Room { valid = true, min = new Vector2(divX2 + inset, divZ + inset), max = new Vector2(maxX - inset, maxZ - inset) },
         };
+
+        BuildPaths(parent, rooms, divX1, divX2, divZ,
+            doorW1a, doorW1b, doorW2a, doorW2b,
+            doorE1a, doorE1b, doorE2a, doorE2b,
+            doorS1a, doorS1b, doorS2a, doorS2b,
+            minX, minZ, maxX, maxZ);
+        return rooms;
+    }
+
+    static Vector3 RoomCenter(Room room)
+    {
+        return new Vector3((room.min.x + room.max.x) * 0.5f, 0f, (room.min.y + room.max.y) * 0.5f);
+    }
+
+    // Steinwege (DungeonPaths): ein Ring durch alle 6 Räume – jede
+    // Tür wird benutzt, kein Raum ist isoliert, keine Sackgasse –
+    // plus Abzweige zum Spawn, zum Safe Room und zum Level-2-Bogen.
+    // Der Ring folgt dem Raum-Graphen (R0–R1–R2–R5–R4–R3–R0); jede
+    // Trennwand hat nur die zwei Türen oben, also gibt es genau
+    // diesen einen Ring. Umwege um die Teiche: Der Teich in Raum 1
+    // liegt genau auf der Raummitte (27,12) r4, der in Raum 5 fast
+    // auf der Mitte (44,44) r6, der in Raum 3 versperrt den direkten
+    // Weg zur West-Tür (12,40) r4,5 – die Wege laufen dort aussen
+    // herum. An den Türen selbst (West 2, Ost 2) streift der Weg den
+    // Teichrand: Die Teichscheiben liegen höher (y = 0,07–0,11), der
+    // Weg taucht kurz darunter durch (Furt), kein Z-Fighting.
+    static void BuildPaths(Transform parent, Room[] rooms,
+        float divX1, float divX2, float divZ,
+        float doorW1a, float doorW1b, float doorW2a, float doorW2b,
+        float doorE1a, float doorE1b, float doorE2a, float doorE2b,
+        float doorS1a, float doorS1b, float doorS2a, float doorS2b,
+        float minX, float minZ, float maxX, float maxZ)
+    {
+        if (rooms == null || rooms.Length < 6) return;
+        Vector3 c0 = RoomCenter(rooms[0]);
+        Vector3 c1 = RoomCenter(rooms[1]);
+        Vector3 c2 = RoomCenter(rooms[2]);
+        Vector3 c3 = RoomCenter(rooms[3]);
+        Vector3 c4 = RoomCenter(rooms[4]);
+        Vector3 c5 = RoomCenter(rooms[5]);
+
+        Vector3[] loop = new Vector3[]
+        {
+            c0,
+            new Vector3(divX1, 0f, (doorW1a + doorW1b) * 0.5f), // Tür West 1
+            new Vector3(c1.x, 0f, c1.z + 7f), // Raum 1: nördlich am Teich (27,12) vorbei
+            new Vector3(divX2, 0f, (doorE1a + doorE1b) * 0.5f), // Tür Ost 1
+            c2,
+            new Vector3((doorS2a + doorS2b) * 0.5f, 0f, divZ), // Tür Süd 2
+            new Vector3(c5.x - 7f, 0f, c5.z - 10f), // Raum 5: südwestlich am Teich (44,44) vorbei
+            new Vector3(divX2, 0f, (doorE2a + doorE2b) * 0.5f), // Tür Ost 2
+            c4,
+            new Vector3(divX1, 0f, (doorW2a + doorW2b) * 0.5f), // Tür West 2
+            // Raum 3: nördlich um den Teich (12,40) herum, dann runter.
+            new Vector3(c3.x + 5f, 0f, c3.z + 10f),
+            new Vector3(c3.x - 3f, 0f, c3.z + 10f),
+            new Vector3(c3.x - 3f, 0f, c3.z - 8f),
+            new Vector3((doorS1a + doorS1b) * 0.5f, 0f, divZ), // Tür Süd 1
+        };
+        // Abzweige: Spawn (0,0), Safe Room (Arenamitte + 4 m nach
+        // Süden, wie FloorController/LevelBuilderEditor), Level-2-Bogen.
+        Vector3[] spurSpawn = { c0, new Vector3(1f, 0f, 1f) };
+        Vector3[] spurSafe = { c4, new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f + 4f) };
+        Vector3[] spurArch = { c4, new Vector3(CaveLevel.Entrance.x, 0f, CaveLevel.Entrance.z) };
+        DungeonPaths.BuildPaths(parent, loop, spurSpawn, spurSafe, spurArch);
     }
 
     // Vertical wall (along z) with two door gaps.

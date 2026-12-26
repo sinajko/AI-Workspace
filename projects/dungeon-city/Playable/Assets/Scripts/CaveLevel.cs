@@ -138,7 +138,8 @@ public static class CaveLevel
         GameObject enemy;
         if (kraken)
         {
-            enemy = KrakenBuilder.Build("Cave_Kraken", 1.3f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
+            // Gleiche Krake-Haut wie oben (Saugnapf-Punkte, glänzend).
+            enemy = KrakenBuilder.Build("Cave_Kraken", 1.3f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), EnemySkinTextures.GetKraken());
             var sc = enemy.AddComponent<SphereCollider>();
             sc.isTrigger = true;
             sc.center = new Vector3(0, 0.7f, 0);
@@ -146,7 +147,9 @@ public static class CaveLevel
         }
         else
         {
-            enemy = HumanoidBuilder.Build("Cave_Brute", 1.7f, new Color(0.45f, 0.08f, 0.1f), new Color(1f, 0.15f, 0.2f));
+            // Gleiche Platten-Haut wie der Brute oben (Variante 2, rot).
+            enemy = HumanoidBuilder.Build("Cave_Brute", 1.7f, new Color(0.45f, 0.08f, 0.1f), new Color(1f, 0.15f, 0.2f),
+                2, false, true, false, default(Color), EnemySkinTextures.GetBrute(2));
             var cap = enemy.AddComponent<CapsuleCollider>();
             cap.isTrigger = true; cap.height = 1.7f; cap.center = new Vector3(0, 0.85f, 0); cap.radius = 0.4f;
         }

@@ -155,6 +155,9 @@ public class WaveManager : MonoBehaviour
 
     // Begehbarer Spawnpunkt im Raum: bis zu 8 Versuche, sonst der erste
     // Punkt (der Pfadfinder sucht dann selbst eine begehbare Zelle).
+    // Nicht auf den Steinwegen: Die Wege bleiben frei, damit Janis
+    // und die Gegner sich dort begegnen, statt dass Gegner darauf
+    // spawnen und im Weg stehen.
     private Vector3 WalkablePointInRoom(ArenaRooms.Room room)
     {
         Vector3 p = room.RandomPoint(2f);
@@ -163,7 +166,7 @@ public class WaveManager : MonoBehaviour
         for (int i = 0; i < 8; i++)
         {
             Vector3 cand = i == 0 ? p : room.RandomPoint(2f);
-            if (grid.IsWalkableAt(cand)) return cand;
+            if (grid.IsWalkableAt(cand) && !DungeonPaths.IsOnPath(cand, 0.5f)) return cand;
             p = cand;
         }
         return p;
@@ -181,8 +184,9 @@ public class WaveManager : MonoBehaviour
         if (flying)
         {
             // Flying enemy is a kraken: purple head, glowing pink eyes,
-            // 8 tentacles. (Janis's octopus concept art.)
-            enemy = KrakenBuilder.Build("Enemy_Kraken", 1.3f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
+            // 8 tentacles. (Janis's octopus concept art.) Haut: glänzende
+            // violette Haut mit Saugnapf-Punkten statt flachem Lila.
+            enemy = KrakenBuilder.Build("Enemy_Kraken", 1.3f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), EnemySkinTextures.GetKraken());
             typeSpeed = 3.2f;
             var sc = enemy.AddComponent<SphereCollider>();
             sc.isTrigger = true;
@@ -200,25 +204,31 @@ public class WaveManager : MonoBehaviour
             float radius;
             if (roll < 0.35f)
             {
-                // Fast chameleon: small, quick, less health.
+                // Fast chameleon: small, quick, less health. Haut: grüne
+                // Schuppen statt flachem Dunkelgrün.
                 height = 1.6f; radius = 0.35f;
                 typeSpeed = 3.6f; typeHP = 0.7f;
                 enemy = HumanoidBuilder.Build("Enemy_Chameleon", height,
-                    new Color(0.10f, 0.25f, 0.15f), new Color(0.2f, 1f, 0.6f));
+                    new Color(0.10f, 0.25f, 0.15f), new Color(0.2f, 1f, 0.6f),
+                    2, false, true, false, default(Color), EnemySkinTextures.GetChameleon());
             }
             else if (roll < 0.65f)
             {
-                // Heavy ghoul: big, slow, lots of health.
+                // Heavy ghoul: big, slow, lots of health. Haut: blass
+                // graugrüne, fleckige, verrottete Haut.
                 height = 2.2f; radius = 0.5f;
                 typeSpeed = 1.9f; typeHP = 1.8f;
                 enemy = HumanoidBuilder.Build("Enemy_Ghoul", height,
-                    new Color(0.25f, 0.08f, 0.12f), new Color(1f, 0.2f, 0.6f));
+                    new Color(0.25f, 0.08f, 0.12f), new Color(1f, 0.2f, 0.6f),
+                    2, false, true, false, default(Color), EnemySkinTextures.GetGhoul());
             }
             else
             {
                 // Standard brute, as before: a humanoid figure with
                 // head, torso, arms, legs and weapon, walk animation
                 // included. Three dark colour variants (never flat red).
+                // Haut: dunkle Rüstungsplatten, leicht in der jeweiligen
+                // Variantenfarbe getönt.
                 height = 1.9f; radius = 0.4f;
                 Color[] bruteBodies = {
                     new Color(0.13f, 0.13f, 0.16f),
@@ -229,7 +239,8 @@ public class WaveManager : MonoBehaviour
                     new Color(1f, 0.3f, 0.8f),
                     new Color(1f, 0.5f, 0.1f) };
                 int v = Random.Range(0, 3);
-                enemy = HumanoidBuilder.Build("Enemy_Melee", height, bruteBodies[v], bruteAccents[v]);
+                enemy = HumanoidBuilder.Build("Enemy_Melee", height, bruteBodies[v], bruteAccents[v],
+                    2, false, true, false, default(Color), EnemySkinTextures.GetBrute(v));
             }
             GameObject shadow = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             shadow.name = "Shadow";
@@ -302,8 +313,9 @@ public class WaveManager : MonoBehaviour
     {
         if (player == null) return;
 
-        // Boss as a giant kraken: real 3D body, 3.4 m tall.
-        GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f));
+        // Boss as a giant kraken: real 3D body, 3.4 m tall. Haut: die
+        // gleiche glänzende violette Haut wie die fliegenden Kraken.
+        GameObject boss = KrakenBuilder.Build("DungeonCity_Boss", 3.4f, new Color(0.35f, 0.1f, 0.5f), new Color(1f, 0.25f, 0.75f), EnemySkinTextures.GetKraken());
         if (contentRoot != null) boss.transform.SetParent(contentRoot, true);
         // Boss auf Janis' Etage spawnen (wie SpawnEnemy): sonst steht er
         // auf Floor 1 (y=0), während Janis auf Level 2 kämpft.
@@ -490,6 +502,11 @@ public class FloorController : MonoBehaviour
     private void UseSceneLevel(LevelData level)
     {
         contentRoot = level.transform;
+
+        // Steinwege aus der Szene wieder eintragen (ArenaRooms.Build
+        // läuft hier nicht – die Wege stehen aber schon in der Szene,
+        // und Spawns sollen sie meiden).
+        DungeonPaths.SetSegments(level.pathA, level.pathB);
 
         ArenaRooms.Room[] floorRooms = new ArenaRooms.Room[level.roomMins.Length];
         for (int i = 0; i < floorRooms.Length; i++)

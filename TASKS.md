@@ -30,6 +30,12 @@ Janis (26.12.2026, 00:08 Uhr): "Fehler korrigieren, wenn du welche findest." 20 
 - [ ] Nur Play (kein Level-Neubau nötig): (1) Bloom/Color-Grading sichtbar (dunkler, satter Look)? (2) Schüsse gehen nicht mehr durch Wände? (3) Blut bleibt auf dem Boden der Höhle/Level 2 statt 8 m nach oben zu schweben? (4) Welle endet erst, wenn alle Wellengegner tot sind (Portal nicht zu früh)? (5) Boss spawnt auf Janis' Etage (auch Level 2)? (6) Quest-Item (Bottich/Essen) auf Level 2 erreichbar? (7) Tod = Wiederbelebung vor Ort mit vollem Leben, 2 s unverwundbar (kein Soft-Lock mehr)? (8) Boss-Dash stoppt an Wänden? (9) Rain-Fehler "Setting the duration..." endgültig weg (Fix in 2210ec4, hier re-verifiziert)?
 - [ ] Mit Level-Neubau ("Dungeon City → Level in Szene bauen" + Strg+S, dann Play): (1) graues Viereck in der Kartenmitte weg (Safe-Room-Plane hat jetzt Textur)? (2) Stacheln machen Schaden beim Drüberlaufen? (3) keine Z-Fighting-Flecken mehr in Korridor-Floors? (4) Truhen und Vendor nicht mehr grau?
 
+## Nächster Schritt – Gegner-Texturen + Wege im Play Mode prüfen (26.12.2026)
+
+Janis (26.12.2026, 11:33 Uhr): "Kannst du dich um die richtigen Texturen kümmern für die Gegner? Ich möchte, dass wir heute die Level designen und richtige Wege einbauen, wo man langlaufen kann." Beides gebaut, Details in STATUS.md "Dungeon City – Gegner-Texturen + Wege (26.12.2026)". PC-Kopie steht noch aus (Janis' PC offline – Dateien erst im Repo).
+
+- [ ] In Unity "Dungeon City → Level in Szene bauen" + Strg+S, dann Play: (1) Gegner haben Haut statt flacher Farbe – Chamäleon grüne Schuppen, Ghul fleckig-verrottet, Brute dunkle Platten, Krake/Boss violett glänzend mit Saugnapf-Punkten, (2) Steinwege sichtbar: heller Platten-Streifen mit Bordsteinen als Ring durch alle 6 Räume, Abzweige zum Spawn, Safe Room und Level-2-Bogen, (3) keine Bäume/Props/Gras auf den Wegen, (4) Gegner spawnen nicht auf den Wegen, (5) Wege auf Level 2 genauso da.
+
 ## Nicht anfangen, bis die Aufgabe fertig ist
 
 - Keine neuen Audits, keine neuen ZIP-Pakete, kein 2D-Prototyp.

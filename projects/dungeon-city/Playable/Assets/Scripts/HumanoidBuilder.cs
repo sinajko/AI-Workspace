@@ -6,14 +6,19 @@ using UnityEngine;
 // melee enemies and the boss (4 arms, bigger).
 public static class HumanoidBuilder
 {
-    public static GameObject Build(string name, float height, Color body, Color accent, int arms = 2, bool isPlayer = false, bool weapon = true, bool axe = false, Color visorColor = default(Color))
+    // bodyMaterial: prozedurale Gegner-Haut (EnemySkinTextures) – wenn
+    // gesetzt, tragen Torso, Kopf, Schultern, Arme und Beine diese
+    // Textur statt der flachen Body-Farbe. Akzente (Brustplatte,
+    // Hände, Füsse, Waffe, Visor) bleiben flach in Accent-Farbe.
+    // Null = alles wie bisher (Spieler, Fallback bei fehlender Haut).
+    public static GameObject Build(string name, float height, Color body, Color accent, int arms = 2, bool isPlayer = false, bool weapon = true, bool axe = false, Color visorColor = default(Color), Material bodyMaterial = null)
     {
         float s = height / 1.8f; // scale everything from the 1.8 m reference figure
         GameObject root = new GameObject(name);
         Color visorCol = visorColor == Color.clear ? accent : visorColor;
 
         // Torso (round capsule, not a box)
-        GameObject torso = Part(root, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.05f * s, 0), new Vector3(0.55f * s, 0.42f * s, 0.42f * s), body);
+        GameObject torso = Part(root, PrimitiveType.Capsule, "Torso", new Vector3(0, 1.05f * s, 0), new Vector3(0.55f * s, 0.42f * s, 0.42f * s), body, bodyMaterial);
         // Chest plate accent (rounded)
         Part(root, PrimitiveType.Sphere, "ChestPlate", new Vector3(0, 1.15f * s, 0.18f * s), new Vector3(0.44f * s, 0.32f * s, 0.2f * s), accent);
 
@@ -22,22 +27,22 @@ public static class HumanoidBuilder
             Part(root, PrimitiveType.Capsule, "Coat", new Vector3(0, 0.72f * s, 0), new Vector3(0.62f * s, 0.55f * s, 0.5f * s), body);
 
         // Head + visor eyes (round)
-        Part(root, PrimitiveType.Sphere, "Head", new Vector3(0, 1.62f * s, 0), new Vector3(0.36f * s, 0.36f * s, 0.36f * s), body);
+        Part(root, PrimitiveType.Sphere, "Head", new Vector3(0, 1.62f * s, 0), new Vector3(0.36f * s, 0.36f * s, 0.36f * s), body, bodyMaterial);
         Material glow = DungeonCityVisuals.CreateMaterial(accent, true);
         Material visorGlow = DungeonCityVisuals.CreateMaterial(visorCol, true);
         GameObject visor = Part(root, PrimitiveType.Sphere, "Visor", new Vector3(0, 1.64f * s, 0.15f * s), new Vector3(0.28f * s, 0.09f * s, 0.12f * s), visorCol);
         if (visorGlow != null) visor.GetComponent<Renderer>().material = visorGlow;
 
         // Round shoulder pads (Diablo/Returnal look)
-        Part(root, PrimitiveType.Sphere, "ShoulderL", new Vector3(-0.36f * s, 1.42f * s, 0), new Vector3(0.26f * s, 0.26f * s, 0.26f * s), body);
-        Part(root, PrimitiveType.Sphere, "ShoulderR", new Vector3(0.36f * s, 1.42f * s, 0), new Vector3(0.26f * s, 0.26f * s, 0.26f * s), body);
+        Part(root, PrimitiveType.Sphere, "ShoulderL", new Vector3(-0.36f * s, 1.42f * s, 0), new Vector3(0.26f * s, 0.26f * s, 0.26f * s), body, bodyMaterial);
+        Part(root, PrimitiveType.Sphere, "ShoulderR", new Vector3(0.36f * s, 1.42f * s, 0), new Vector3(0.26f * s, 0.26f * s, 0.26f * s), body, bodyMaterial);
 
         // Arms (pivot at shoulder so they can swing)
         Transform armL = LimbPivot(root, "ArmL", new Vector3(-0.34f * s, 1.38f * s, 0));
-        LimbSegment(armL, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), body);
+        LimbSegment(armL, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), body, bodyMaterial);
         Part(armL.gameObject, PrimitiveType.Sphere, "HandL", new Vector3(0, -0.58f * s, 0), new Vector3(0.16f * s, 0.16f * s, 0.16f * s), accent);
         Transform armR = LimbPivot(root, "ArmR", new Vector3(0.34f * s, 1.38f * s, 0));
-        LimbSegment(armR, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), body);
+        LimbSegment(armR, new Vector3(0, -0.28f * s, 0), new Vector3(0.2f * s, 0.34f * s, 0.2f * s), body, bodyMaterial);
         Part(armR.gameObject, PrimitiveType.Sphere, "HandR", new Vector3(0, -0.58f * s, 0), new Vector3(0.16f * s, 0.16f * s, 0.16f * s), accent);
 
         // Extra arms for the boss (octopus brute)
@@ -54,10 +59,10 @@ public static class HumanoidBuilder
 
         // Legs (pivot at hip) + round feet
         Transform legL = LimbPivot(root, "LegL", new Vector3(-0.15f * s, 0.82f * s, 0));
-        LimbSegment(legL, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body);
+        LimbSegment(legL, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body, bodyMaterial);
         Part(legL.gameObject, PrimitiveType.Sphere, "FootL", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.12f * s, 0.36f * s), accent);
         Transform legR = LimbPivot(root, "LegR", new Vector3(0.15f * s, 0.82f * s, 0));
-        LimbSegment(legR, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body);
+        LimbSegment(legR, new Vector3(0, -0.36f * s, 0), new Vector3(0.22f * s, 0.42f * s, 0.22f * s), body, bodyMaterial);
         Part(legR.gameObject, PrimitiveType.Sphere, "FootR", new Vector3(0, -0.76f * s, 0.06f * s), new Vector3(0.2f * s, 0.12f * s, 0.36f * s), accent);
 
         // Weapon in the right hand: neon sword with a round guard, or the
@@ -109,7 +114,7 @@ public static class HumanoidBuilder
         Part(gun, PrimitiveType.Cube, "GunGrip", new Vector3(0, -0.14f, -0.2f), new Vector3(0.1f, 0.2f, 0.12f), darkMetal);
     }
 
-    private static GameObject Part(GameObject parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color)
+    private static GameObject Part(GameObject parent, PrimitiveType type, string name, Vector3 pos, Vector3 scale, Color color, Material matOverride = null)
     {
         GameObject go = GameObject.CreatePrimitive(type);
         go.name = name;
@@ -117,7 +122,9 @@ public static class HumanoidBuilder
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
         Object.Destroy(go.GetComponent<Collider>());
-        Material m = DungeonCityVisuals.CreateMaterial(color);
+        // Geteilte Haut (ein Material für alle Körperteile) statt einer
+        // neuen flachen Farbe pro Teil – null = bisheriges Verhalten.
+        Material m = matOverride != null ? matOverride : DungeonCityVisuals.CreateMaterial(color);
         if (m != null) go.GetComponent<Renderer>().material = m;
         return go;
     }
@@ -130,7 +137,7 @@ public static class HumanoidBuilder
         return pivot.transform;
     }
 
-    private static void LimbSegment(Transform pivot, Vector3 pos, Vector3 scale, Color color)
+    private static void LimbSegment(Transform pivot, Vector3 pos, Vector3 scale, Color color, Material matOverride = null)
     {
         GameObject go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         go.name = "Segment";
@@ -138,7 +145,7 @@ public static class HumanoidBuilder
         go.transform.localPosition = pos;
         go.transform.localScale = scale;
         Object.Destroy(go.GetComponent<Collider>());
-        Material m = DungeonCityVisuals.CreateMaterial(color);
+        Material m = matOverride != null ? matOverride : DungeonCityVisuals.CreateMaterial(color);
         if (m != null) go.GetComponent<Renderer>().material = m;
     }
 }

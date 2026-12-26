@@ -82,6 +82,18 @@ public static class LevelBuilderEditor
         levelData.mapCellsZ = Mathf.CeilToInt((maxZ - minZ) / levelData.cellSize);
         levelData.seed = seed;
 
+        // Steinwege in die LevelData, damit Play sie aus der Szene
+        // wieder eintragen kann (Spawns meiden die Wege auch mit
+        // Szenen-Level; Level 2 hat dieselben x/z-Wege, braucht keine
+        // eigene Kopie).
+        levelData.pathA = new Vector3[DungeonPaths.Segments.Count];
+        levelData.pathB = new Vector3[DungeonPaths.Segments.Count];
+        for (int i = 0; i < DungeonPaths.Segments.Count; i++)
+        {
+            levelData.pathA[i] = DungeonPaths.Segments[i].a;
+            levelData.pathB[i] = DungeonPaths.Segments[i].b;
+        }
+
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Debug.Log("Dungeon City: Level in die Szene gebaut (" + floorRooms.Length + " Räume, " +
                   root.transform.childCount + " Objekte unter " + RootName + "). " +

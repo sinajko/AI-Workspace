@@ -53,7 +53,7 @@ public static class ReturnalBiome
         for (int i = 0; i < 1000; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearPond(p)) continue;
+            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             GrassTuft(parent, p, rng);
         }
         // Short, flat grass blades with glowing tips + sun shafts over
@@ -61,7 +61,7 @@ public static class ReturnalBiome
         for (int i = 0; i < 500; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f, 1f + (float)rng.NextDouble() * 55f);
-            if (NearSpecial(p) || NearPond(p)) continue;
+            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             GrassBlades(parent, p, rng);
         }
         SunRays(parent, rng);
@@ -317,6 +317,10 @@ public static class ReturnalBiome
             // Keep the player spawn (0,0) and the portal (0,3) clear.
             if (Vector3.Distance(p, Vector3.zero) < 4f) continue;
             if (Vector3.Distance(p, new Vector3(0f, 0f, 3f)) < 3f) continue;
+            // Nicht auf den Steinwegen: Wiesen, Pilze, Büsche, Pods,
+            // Kristalle und Autos bleiben neben dem Weg, damit die
+            // Steinplatten sichtbar bleiben und nichts im Weg steht.
+            if (DungeonPaths.IsOnPath(p, 0.4f)) continue;
             return p;
         }
         return RoomCenter(room);
@@ -438,18 +442,29 @@ public static class ReturnalBiome
 
     // Baumpunkt an einer zufälligen Raumwand (1,2 m Abstand), damit die
     // Krone nicht über der Kampffläche hängt und Gegner verdeckt.
+    // Nicht auf den Steinwegen: Die Wege kreuzen die Wände an den
+    // Türen – ein Stamm direkt an einer Tür würde den Durchgang
+    // versperren. Bis zu 6 andere Wandpunkte versuchen.
     static Vector3 TreePointNearWall(ArenaRooms.Room room, System.Random rng)
     {
         float m = 1.2f;
         float w = Mathf.Max(0.01f, room.max.x - room.min.x - m * 2f);
         float d = Mathf.Max(0.01f, room.max.y - room.min.y - m * 2f);
-        switch (rng.Next(4))
+        Vector3 last = new Vector3(room.min.x + m, 0f, room.min.y + m);
+        for (int tries = 0; tries < 6; tries++)
         {
-            case 0: return new Vector3(room.min.x + m, 0f, room.min.y + m + (float)rng.NextDouble() * d);
-            case 1: return new Vector3(room.max.x - m, 0f, room.min.y + m + (float)rng.NextDouble() * d);
-            case 2: return new Vector3(room.min.x + m + (float)rng.NextDouble() * w, 0f, room.min.y + m);
-            default: return new Vector3(room.min.x + m + (float)rng.NextDouble() * w, 0f, room.max.y - m);
+            Vector3 p;
+            switch (rng.Next(4))
+            {
+                case 0: p = new Vector3(room.min.x + m, 0f, room.min.y + m + (float)rng.NextDouble() * d); break;
+                case 1: p = new Vector3(room.max.x - m, 0f, room.min.y + m + (float)rng.NextDouble() * d); break;
+                case 2: p = new Vector3(room.min.x + m + (float)rng.NextDouble() * w, 0f, room.min.y + m); break;
+                default: p = new Vector3(room.min.x + m + (float)rng.NextDouble() * w, 0f, room.max.y - m); break;
+            }
+            last = p;
+            if (!DungeonPaths.IsOnPath(p, 1.5f)) return p;
         }
+        return last;
     }
 
     static void Tree(Transform parent, Vector3 pos, System.Random rng)
@@ -693,7 +708,7 @@ public static class ReturnalBiome
         for (int i = 0; i < 50; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f, 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearPond(p)) continue;
+            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             Stone(parent, p, rng);
         }
     }
@@ -739,7 +754,7 @@ public static class ReturnalBiome
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                 2f + (float)rng.NextDouble() * 52f);
-            if (NearSpecial(p) || NearPond(p)) continue;
+            if (NearSpecial(p) || NearPond(p) || DungeonPaths.IsOnPath(p, 0.3f)) continue;
             float d = 1.6f + (float)rng.NextDouble() * 2f;
             Part(parent, PrimitiveType.Cylinder, "MossPatch",
                 p + new Vector3(0, 0.025f, 0), new Vector3(d, 0.04f, d),

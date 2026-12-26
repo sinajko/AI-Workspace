@@ -17,4 +17,11 @@ public class LevelData : MonoBehaviour
     public float cellSize = 1f;
 
     public int seed = 1337;
+
+    // Steinwege (DungeonPaths): Start- und Endpunkte aller Segmente,
+    // damit Play sie aus der Szene wieder eintragen kann (ArenaRooms
+    // läuft bei einem Szenen-Level nicht, die Wege stehen aber schon
+    // in der Szene – Spawns sollen sie trotzdem meiden).
+    public Vector3[] pathA;
+    public Vector3[] pathB;
 }

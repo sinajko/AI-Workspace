@@ -25,7 +25,11 @@ public static class KrakenBuilder
     // Real 3D kraken only: no billboard picture on top. Janis said the
     // enemies are "nur Bilder" — the sprite hid the real body, and the
     // sprawling tentacles looked like sticks. The body is the enemy now.
-    public static GameObject Build(string name, float height, Color bodyColor, Color glowColor)
+    // bodyMaterial: prozedurale Krake-Haut (EnemySkinTextures) – wenn
+    // gesetzt, tragen Kopf, Mantelring und Tentakel diese Textur statt
+    // der flachen Farbe. Augen und Spitzen bleiben Glühen. Null =
+    // bisheriges Verhalten (Fallback bei fehlender Haut).
+    public static GameObject Build(string name, float height, Color bodyColor, Color glowColor, Material bodyMaterial = null)
     {
         var root = new GameObject(name);
         // All visuals live under this child, so the sway animation never
@@ -40,9 +44,9 @@ public static class KrakenBuilder
             Mathf.Clamp01(bodyColor.r * 1.9f + 0.10f),
             Mathf.Clamp01(bodyColor.g * 1.9f + 0.05f),
             Mathf.Clamp01(bodyColor.b * 1.9f + 0.12f));
-        Color mantle = new Color(
-            Mathf.Clamp01(vivid.r + 0.25f), Mathf.Clamp01(vivid.g + 0.15f),
-            Mathf.Clamp01(vivid.b + 0.10f));
+        // Geteilte Haut für alle Körperteile (ein Material, kein
+        // flaches Lila mehr); null = bisheriges Verhalten.
+        Material skin = bodyMaterial != null ? bodyMaterial : Mat(vivid, false);
 
         // Head: big round dome.
         var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -51,7 +55,7 @@ public static class KrakenBuilder
         head.transform.SetParent(visual.transform, false);
         head.transform.localPosition = new Vector3(0, height * 0.72f, 0);
         head.transform.localScale = new Vector3(1.10f * s, 0.95f * s, 1.10f * s);
-        head.GetComponent<Renderer>().material = Mat(vivid, false);
+        head.GetComponent<Renderer>().material = skin;
 
         // Lighter mantle ring around the base of the head, so the dome
         // reads as an octopus from the top-down camera too.
@@ -61,7 +65,7 @@ public static class KrakenBuilder
         ring.transform.SetParent(visual.transform, false);
         ring.transform.localPosition = new Vector3(0, height * 0.52f, 0);
         ring.transform.localScale = new Vector3(1.15f * s, 0.32f * s, 1.15f * s);
-        ring.GetComponent<Renderer>().material = Mat(mantle, false);
+        ring.GetComponent<Renderer>().material = skin;
 
         // Glowing eyes (front = +z), bigger so they read at a distance.
         for (int i = -1; i <= 1; i += 2)
@@ -93,7 +97,7 @@ public static class KrakenBuilder
             tent.transform.localPosition = new Vector3(dirX * r * 0.8f, height * 0.45f, dirZ * r * 0.8f);
             tent.transform.localScale = new Vector3(0.28f * s, height * 0.5f, 0.28f * s);
             tent.transform.localRotation = Quaternion.Euler(dirZ * 15f, 0, -dirX * 15f);
-            tent.GetComponent<Renderer>().material = Mat(vivid, false);
+            tent.GetComponent<Renderer>().material = skin;
 
             var lower = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             lower.name = "KrakenTentacleLow";
@@ -102,7 +106,7 @@ public static class KrakenBuilder
             lower.transform.localPosition = new Vector3(dirX * r * 1.1f, height * 0.12f, dirZ * r * 1.1f);
             lower.transform.localScale = new Vector3(0.18f * s, height * 0.42f, 0.18f * s);
             lower.transform.localRotation = Quaternion.Euler(dirZ * 30f, 0, -dirX * 30f);
-            lower.GetComponent<Renderer>().material = Mat(vivid, false);
+            lower.GetComponent<Renderer>().material = skin;
 
             // Glowing tip on the floor, just outside the head.
             var tip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
