@@ -505,6 +505,12 @@ public static class ReturnalBiome
                     sign = new Color(0.45f, 0.90f, 1f) };
                 break;
         }
+        // Trailer-Look (Janis, 26.12. 21:30 Uhr): Nachtstadt wie
+        // im Video – dunkle Stein-/Fachwerkhaeuser, dunkle
+        // Schieferdaecher, keine hellen Pastellfassaden.
+        st.facade = Darken(st.facade, 0.58f);
+        st.trim = Darken(st.trim, 0.62f);
+        st.roof = new Color(0.13f, 0.15f, 0.20f);
         if (ruined)
         {
             st.facade = Darken(st.facade, 0.48f);
@@ -3885,26 +3891,70 @@ public static class ReturnalBiome
                 new Vector2(1f, 0.6f), new Color(0.85f, 0.82f, 0.78f));
             if (cobble != null) slab.GetComponent<Renderer>().material = cobble;
         }
-        // Janis' Fassaden-Texturen als Laden-/Alt-Schild ueber
-        // der Tuer (21:25 vervielfaeltigt statt ungenutzt):
-        // intakt building_facade als Shop-Schild, Ruine
-        // wall_facade als verwitterter Rest, dunkel getoent.
-        var signPanel = Part(t, PrimitiveType.Cube, "HouseFacadeSign",
-            new Vector3(0f, 2.72f, frontSign * (d * 0.5f + 0.10f)),
-            new Vector3(2.1f, 0.62f, 0.08f),
-            new Color(0.5f, 0.5f, 0.5f), false);
-        Material facadeMat = DungeonCityVisuals.CreateTexturedMaterial(
-            ruined ? "wall_facade" : "building_facade", new Vector2(1f, 1f));
-        if (facadeMat != null)
+        // Trailer-Pass: Stein-Erdgeschoss, Fachwerk oben,
+        // Balkon, haengende Neon-Laterne, Ranken – wie stadt.webp.
+        Color timber = new Color(0.16f, 0.11f, 0.07f);
+        PartSurface(t, PrimitiveType.Cube, "HouseStoneBase",
+            new Vector3(0f, 0.62f, frontSign * (d * 0.5f + 0.04f)),
+            new Vector3(w + 0.08f, 1.24f, 0.10f),
+            SurfaceKind.Stone, ruined ? new Color(0.20f, 0.19f, 0.18f)
+                                      : new Color(0.34f, 0.32f, 0.30f),
+            false, new Vector2(w * 0.5f, 0.7f));
+        float beamY0 = Mathf.Max(2.9f, h * 0.52f);
+        foreach (float bx in new[] { -w * 0.5f + 0.18f, 0f, w * 0.5f - 0.18f })
+            Part(t, PrimitiveType.Cube, "HouseTimberV",
+                new Vector3(bx, (beamY0 + h) * 0.5f, fz),
+                new Vector3(0.20f, h - beamY0, 0.10f), timber, false);
+        foreach (float by in new[] { beamY0, h - 0.55f })
+            Part(t, PrimitiveType.Cube, "HouseTimberH",
+                new Vector3(0f, by, fz),
+                new Vector3(w, 0.20f, 0.10f), timber, false);
+        foreach (float sx in new[] { -1f, 1f })
         {
-            Color ft = ruined ? new Color(0.38f, 0.36f, 0.38f)
-                              : new Color(0.72f, 0.68f, 0.64f);
-            if (facadeMat.HasProperty("_BaseColor")) facadeMat.SetColor("_BaseColor", ft);
-            if (facadeMat.HasProperty("_Color")) facadeMat.SetColor("_Color", ft);
-            signPanel.GetComponent<Renderer>().material = facadeMat;
+            var diag = Part(t, PrimitiveType.Cube, "HouseTimberDiag",
+                new Vector3(sx * w * 0.25f, (beamY0 + h - 0.55f) * 0.5f, fz),
+                new Vector3(0.16f, Mathf.Max(0.8f, h - beamY0 - 0.4f), 0.09f),
+                timber, false);
+            diag.transform.localRotation = Quaternion.Euler(0f, 0f, sx * 32f);
         }
-        if (ruined)
-            signPanel.transform.localRotation = Quaternion.Euler(0f, 0f, -7f);
+        if (!ruined && h > 4.6f)
+        {
+            float balcY = beamY0 + 0.15f;
+            Part(t, PrimitiveType.Cube, "HouseBalcony",
+                new Vector3(0f, balcY, frontSign * (d * 0.5f + 0.45f)),
+                new Vector3(2.6f, 0.14f, 0.9f), timber, false);
+            for (int i = 0; i < 7; i++)
+                Part(t, PrimitiveType.Cube, "HouseBalconyPost",
+                    new Vector3(-1.2f + i * 0.4f, balcY + 0.38f,
+                        frontSign * (d * 0.5f + 0.86f)),
+                    new Vector3(0.07f, 0.72f, 0.07f), timber, false);
+            Part(t, PrimitiveType.Cube, "HouseBalconyRail",
+                new Vector3(0f, balcY + 0.76f, frontSign * (d * 0.5f + 0.86f)),
+                new Vector3(2.6f, 0.09f, 0.09f), timber, false);
+            Part(t, PrimitiveType.Cube, "HouseBalconyFlowers",
+                new Vector3(0f, balcY + 0.90f, frontSign * (d * 0.5f + 0.86f)),
+                new Vector3(2.3f, 0.20f, 0.24f),
+                new Color(0.10f, 0.32f, 0.16f), false, true);
+        }
+        // Haengende Neon-Laterne wie im Trailer (Pink/Cyan).
+        float lx = w * 0.5f - 0.55f;
+        Part(t, PrimitiveType.Cube, "HouseHangArm",
+            new Vector3(lx, h - 0.85f, frontSign * (d * 0.5f + 0.42f)),
+            new Vector3(0.08f, 0.08f, 0.85f), timber, false);
+        var hang = Part(t, PrimitiveType.Cube, "HouseHangLantern",
+            new Vector3(lx, h - 1.35f, frontSign * (d * 0.5f + 0.80f)),
+            new Vector3(0.34f, 0.52f, 0.34f),
+            ruined ? new Color(0.08f, 0.08f, 0.08f) : neon, false, !ruined);
+        if (!ruined) hang.AddComponent<NeonFlicker>();
+        // Ranken an den Front-Ecken.
+        foreach (float sx in new[] { -1f, 1f })
+            for (int i = 0; i < 4; i++)
+                Part(t, PrimitiveType.Sphere, "HouseVine",
+                    new Vector3(sx * (w * 0.5f - 0.22f - i * 0.10f),
+                        h - 0.9f - i * (h * 0.16f),
+                        frontSign * (d * 0.5f + 0.14f)),
+                    new Vector3(0.55f, 0.42f, 0.22f),
+                    new Color(0.06f, 0.22f, 0.10f), false);
         // Moos-Sockel an der Front (Returnal-Bewuchs).
         Part(t, PrimitiveType.Cube, "HouseMossBase",
             new Vector3(0f, 0.16f, frontSign * (d * 0.5f + 0.05f)),

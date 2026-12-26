@@ -904,7 +904,7 @@ public static class DungeonWorld
         // Ruinen-Mauern abwechselnd mit Janis' Texturen statt
         // immer ground_dark: wall_facade / building_facade2 als
         // verwitterte alte Fassade, dunkel getoent.
-        string[] ruinTex = { "ground_dark", "wall_facade", "building_facade2", "wall_metal" };
+        string[] ruinTex = { "ground_dark", "wall_facade", "building_facade", "building_facade2", "wall_metal" };
         string texName = ruinTex[Mathf.Abs((int)(pos.x * 3f + pos.z)) % ruinTex.Length];
         var mat = DungeonCityVisuals.CreateTexturedMaterial(texName,
             new Vector2(Mathf.Max(1f, len / 2f), 1f));

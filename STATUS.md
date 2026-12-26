@@ -1,3 +1,9 @@
+## Dungeon City – Haeuser wie im Trailer-Video (26.12.2026, 21:30 Uhr)
+- Janis: "und die gebeude sehen auch immernoch komischg aus nich wie im video". Trailer-Bild stadt.webp angesehen: dunkle Stein-/Fachwerkhaeuser, steile dunkle Schieferdaecher, warme Fenster, haengende Pink/Cyan-Laternen, Balkone, Ranken, dichte Gasse.
+- Umbau: Fassaden/Trim deutlich dunkler (keine Pastellfarben mehr), alle Daecher dunkles Schiefer-Blau-Grau. HousePolish-Trailer-Pass fuer alle Code-Haeuser/Tuerme/Sued-Reihen/Ruinen: Stein-Erdgeschoss-Band, Fachwerkbalken (senkrecht/waagerecht/diagonal) im Obergeschoss, Balkon mit Gelaender + Blumenkasten, haengende Neon-Laterne (Cyan West/Magenta Ost, Ruinen dunkel), Ranken an den Ecken. Das gequetschte building_facade-Schildpanel ueber jeder Tuer ist raus (sah komisch aus); die Textur laeuft jetzt in der Ruinenwand-Rotation mit.
+- Ehrlich: Code-Haeuser bleiben Boxen mit Detail-Teilen – naeher am Video, aber keine echten 3D-Modelle wie im KI-Trailer. Veridian-Packhaeuser bleiben die realistischsten; mehr davon wuerde dichter wirken, braucht aber freie Plaetze an den Raendern.
+- Test: Play, Hauptstrasse abfahren, Haeuser in allen 4 Hallen: dunkel wie Video, Fachwerk/Balkon/Laterne sichtbar, Fenster warm, nichts pink.
+
 # SINJAI Workspace – Status
 
 Stand: 26.12.2026
