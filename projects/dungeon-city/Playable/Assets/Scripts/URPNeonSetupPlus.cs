@@ -19,7 +19,7 @@ public class URPNeonSetupPlus : MonoBehaviour
     public bool enableColor = true;
     [Range(-2f, 2f)] public float postExposure = 0.05f;
     [Range(-100f, 100f)] public float contrast = 24f;
-    public Color colorFilter = new Color(0.80f, 1.06f, 0.92f); // Biom 1: gruen-teal
+    public Color colorFilter = new Color(0.94f, 0.99f, 1.05f); // neutral kuehl (Janis 22:22: Nebel war nur gruen)
 
     void Start(){ try { EnsurePipelineAsset(); SetupURPVolume(); } catch (System.Exception e) { Debug.LogWarning("Dungeon City: URP-Setup fehlgeschlagen (kein Bloom): " + e.Message); } }
 

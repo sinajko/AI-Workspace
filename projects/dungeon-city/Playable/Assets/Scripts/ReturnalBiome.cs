@@ -1847,7 +1847,7 @@ public static class ReturnalBiome
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = BiomeMoodZone.WestFog;
-        RenderSettings.fogDensity = 0.020f;
+        RenderSettings.fogDensity = BiomeMoodZone.WestDensity;
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
         if (GameObject.Find("BiomeMoodZone") == null)
         {
@@ -1860,8 +1860,8 @@ public static class ReturnalBiome
         // das Licht kommt jetzt gleichmäßig von Sonne + Ambient
         // (beide etwas angehoben, damit es gleich hell bleibt).
         RenderSettings.ambientSkyColor = BiomeMoodZone.WestSky;
-        RenderSettings.ambientEquatorColor = new Color(0.07f, 0.13f, 0.11f);
-        RenderSettings.ambientGroundColor = new Color(0.025f, 0.045f, 0.035f);
+        RenderSettings.ambientEquatorColor = new Color(0.075f, 0.085f, 0.105f);
+        RenderSettings.ambientGroundColor = new Color(0.030f, 0.035f, 0.042f);
         RenderSettings.ambientIntensity = 0.85f;
 
         // Sonne von oben: vorhandene „Sun" aus der Szene nehmen
@@ -1873,7 +1873,7 @@ public static class ReturnalBiome
         sunLight.type = LightType.Directional;
         sun.transform.rotation = Quaternion.Euler(52f, -35f, 0f);
         sunLight.color = BiomeMoodZone.WestSun;
-        sunLight.intensity = 0.82f;
+        sunLight.intensity = 0.95f;
         sunLight.shadows = LightShadows.Soft;
         sunLight.shadowStrength = 0.55f;
         sunLight.shadowBias = 0.05f;
@@ -3199,23 +3199,37 @@ public static class ReturnalBiome
         // Boden-Nebel-Baenke: flache, halbtransparente Schwaden
         // ueber Wiese und Flussufern (kein Collider, Wege bleiben
         // lesbar - Alpha niedrig, Hoehe unter Knie).
-        Material fogMat = FogBankMaterial();
-        if (fogMat != null)
+        // Nebel richtig (Janis, 26.12. 22:22: "nebel ist kacke,
+        // der ist ja nur gruen"): keine gruenen Klumpen mehr.
+        // Neutrales Grau-Blau, drei flache Schichten pro Bank mit
+        // sinkendem Alpha (weiche Kanten statt harter Kugel),
+        // langsames Driften, Wege bleiben lesbar.
+        for (int i = 0; i < 22; i++)
         {
-            for (int i = 0; i < 34; i++)
+            Vector3 p = new Vector3(3f + (float)rng.NextDouble() * 51f, 0f,
+                                    3f + (float)rng.NextDouble() * 51f);
+            if (NearSpecial(p)) continue;
+            float w = 10f + (float)rng.NextDouble() * 8f;
+            float rot = (float)rng.NextDouble() * 360f;
+            for (int layer = 0; layer < 3; layer++)
             {
-                Vector3 p = new Vector3(3f + (float)rng.NextDouble() * 51f, 0.55f,
-                                        3f + (float)rng.NextDouble() * 51f);
-                if (NearSpecial(p)) continue;
-                var bank = Part(t, PrimitiveType.Sphere, "GroundFogBank", p,
-                    new Vector3(9f + (float)rng.NextDouble() * 8f, 1.15f,
-                                3f + (float)rng.NextDouble() * 3f),
+                Material fogMat = FogBankMaterial(layer);
+                if (fogMat == null) break;
+                float shrink = 1f - layer * 0.22f;
+                var bank = Part(t, PrimitiveType.Sphere, "GroundFogBank",
+                    p + new Vector3(0f, 0.32f + layer * 0.30f, 0f),
+                    new Vector3(w * shrink, 0.85f - layer * 0.18f,
+                                (3.2f + (float)rng.NextDouble() * 2.5f) * shrink),
                     Color.white, false, true);
-                bank.GetComponent<Renderer>().material = fogMat;
-                bank.GetComponent<Renderer>().shadowCastingMode =
+                var rend = bank.GetComponent<Renderer>();
+                rend.material = fogMat;
+                rend.shadowCastingMode =
                     UnityEngine.Rendering.ShadowCastingMode.Off;
-                bank.transform.localRotation = Quaternion.Euler(0f,
-                    (float)rng.NextDouble() * 360f, 0f);
+                rend.receiveShadows = false;
+                bank.transform.localRotation = Quaternion.Euler(0f, rot, 0f);
+                var drift = bank.AddComponent<GroundFogDrift>();
+                drift.phase = (float)rng.NextDouble() * 6.28f;
+                drift.speed = 0.05f + (float)rng.NextDouble() * 0.05f;
             }
         }
 
@@ -3306,12 +3320,15 @@ public static class ReturnalBiome
         RubblePile(t, new Vector3(w * 0.3f, 0f, 1.0f), 0.9f, rng);
     }
 
-    static Material fogBankMat;
-    static Material FogBankMaterial()
+    static readonly Material[] fogBankMats = new Material[3];
+    static Material FogBankMaterial(int layer)
     {
-        if (fogBankMat != null) return fogBankMat;
-        Color c = EastHall ? new Color(0.22f, 0.34f, 0.28f, 0.24f)
-                           : new Color(0.18f, 0.36f, 0.32f, 0.24f);
+        if (fogBankMats[layer] != null) return fogBankMats[layer];
+        // Neutrales dunkles Grau-Blau wie echter Nebel im
+        // Schatten - Gruen bleibt in Moos/Pflanzen, nicht in
+        // der Luft. Alpha sinkt je Schicht (weich statt Klumpen).
+        float alpha = layer == 0 ? 0.13f : layer == 1 ? 0.09f : 0.06f;
+        Color c = new Color(0.42f, 0.48f, 0.56f, alpha);
         var m = DungeonCityVisuals.CreateMaterial(c, true);
         if (m == null) return null;
         // URP Unlit transparent schalten (Built-in-Fallback inklusive).
@@ -3323,7 +3340,7 @@ public static class ReturnalBiome
         m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         m.SetOverrideTag("RenderType", "Transparent");
         m.renderQueue = 3000;
-        fogBankMat = m;
+        fogBankMats[layer] = m;
         return m;
     }
 
@@ -4494,12 +4511,20 @@ public class RiverSparkle : MonoBehaviour
 // Spieler steht. Ego-Modus behält seinen dünneren Nebel.
 public class BiomeMoodZone : MonoBehaviour
 {
-    public static readonly Color WestFog = new Color(0.012f, 0.045f, 0.038f);
-    public static readonly Color EastFog = new Color(0.020f, 0.048f, 0.036f);
-    public static readonly Color WestSky = new Color(0.10f, 0.20f, 0.19f);
-    public static readonly Color EastSky = new Color(0.13f, 0.20f, 0.17f);
-    public static readonly Color WestSun = new Color(0.62f, 0.92f, 0.78f);
-    public static readonly Color EastSun = new Color(0.78f, 0.90f, 0.72f);
+    // Nebel richtig (Janis, 26.12. 22:22): vorher dunkelgruen
+    // (0,012/0,045/0,038) bei Dichte 0,020 = gruene Suppe,
+    // Stadt kaum lesbar. Jetzt neutrales dunkles Blau-Grau,
+    // Dichte 0,0115 (Exp2: 30 m ~89 % Kontrast, 60 m ~62 %,
+    // 100 m ~27 % - Stadt klar, Ferne weich weg). Gruen nur
+    // noch in Moos/Pflanzen, nicht in Luft/Licht.
+    public static readonly Color WestFog = new Color(0.030f, 0.042f, 0.056f);
+    public static readonly Color EastFog = new Color(0.038f, 0.044f, 0.054f);
+    public const float WestDensity = 0.0115f;
+    public const float EastDensity = 0.0110f;
+    public static readonly Color WestSky = new Color(0.11f, 0.14f, 0.18f);
+    public static readonly Color EastSky = new Color(0.13f, 0.14f, 0.17f);
+    public static readonly Color WestSun = new Color(0.80f, 0.87f, 0.96f);
+    public static readonly Color EastSun = new Color(0.90f, 0.87f, 0.80f);
 
     Transform player;
     Light sun;
@@ -4534,18 +4559,34 @@ public class BiomeMoodZone : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = Color.Lerp(WestFog, EastFog, blend);
-        float density = Mathf.Lerp(0.020f, 0.019f, blend);
+        float density = Mathf.Lerp(WestDensity, EastDensity, blend);
         if (FirstPersonMode.IsActive) density = Mathf.Min(density, 0.0075f);
         RenderSettings.fogDensity = density;
         RenderSettings.ambientSkyColor = Color.Lerp(WestSky, EastSky, blend);
         RenderSettings.ambientEquatorColor = Color.Lerp(
-            new Color(0.07f, 0.13f, 0.11f), new Color(0.09f, 0.13f, 0.10f), blend);
+            new Color(0.075f, 0.085f, 0.105f), new Color(0.085f, 0.085f, 0.100f), blend);
         RenderSettings.ambientGroundColor = Color.Lerp(
-            new Color(0.025f, 0.045f, 0.035f), new Color(0.035f, 0.045f, 0.032f), blend);
+            new Color(0.030f, 0.035f, 0.042f), new Color(0.036f, 0.036f, 0.040f), blend);
         if (sun != null)
         {
             sun.color = Color.Lerp(WestSun, EastSun, blend);
-            sun.intensity = Mathf.Lerp(0.82f, 0.78f, blend);
+            sun.intensity = Mathf.Lerp(0.95f, 0.90f, blend);
         }
+    }
+}
+
+// Boden-Nebel driftet langsam seitlich hin und her (Sinus,
+// wenige Dezimeter), damit die Schwaden leben statt als
+// starre Klumpen zu haengen. Kein Collider, kein Gameplay.
+public class GroundFogDrift : MonoBehaviour
+{
+    public float phase;
+    public float speed = 0.07f;
+    Vector3 start;
+    void Start() { start = transform.localPosition; }
+    void Update()
+    {
+        float d = Mathf.Sin(Time.time * speed * 6.28f + phase) * 0.8f;
+        transform.localPosition = start + new Vector3(d, 0f, d * 0.4f);
     }
 }

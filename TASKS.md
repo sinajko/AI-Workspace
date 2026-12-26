@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Nebel richtig pruefen (26.12.2026, 22:22 Uhr)
+- [ ] Play -> START: Banner "BIOM 1: OVERGROWN RUINS" bleibt. Nebel jetzt neutrales Grau-Blau statt gruen, Stadt/Haeuser klar sichtbar, Ferne weich weg. Boden-Nebel weiche geschichtete Schwaden mit Drift, Wege lesbar. V = Ego, Nebel reduziert. Alle 4 Hallen, FPS/Konsole ok. Details STATUS.md oben.
+
 ## Naechster Schritt – Biom-1-Transformation sichtbar pruefen (26.12.2026, 22:18 Uhr)
 - [ ] Play -> START: Banner "BIOM 1: OVERGROWN RUINS" muss kommen (Beweis neuer Code). Vom Spawn aus: dunkler Moos/Stein-Boden statt Wiese, dichter gruener Nebel, dunkle Haeuser/Baeume, grosse Ruinenwaende/Monolithen/Torbogen, Teal-Glow + warmes Fensterlicht, Post/Bloom aktiv. Alle 4 Hallen, Wege/Tore frei, FPS/Konsole ok, keine AvatarBuilder-Warnung mehr. Details STATUS.md oben.
 
