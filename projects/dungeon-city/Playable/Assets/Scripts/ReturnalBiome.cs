@@ -52,10 +52,13 @@ public static class ReturnalBiome
         }
         return list.ToArray();
     }
+    // Leveldesign 20:10: Süd-Häuser sind größer (5,6 m breit) –
+    // die Fluss-nahen rücken von den Ufern weg (9->8,3, 45->45,7),
+    // sonst stünde eine Hausecke im Flussbett.
     static readonly Vector3[] SouthBlocks =
     {
-        new Vector3(9f, 0f, 2f), new Vector3(18f, 0f, 2f),
-        new Vector3(36f, 0f, 2f), new Vector3(45f, 0f, 2f),
+        new Vector3(8.3f, 0f, 2f), new Vector3(18f, 0f, 2f),
+        new Vector3(36f, 0f, 2f), new Vector3(45.7f, 0f, 2f),
     };
 
     // Schon vergebene Bauplätze in diesem Level (Häuser, Autos) –
@@ -273,7 +276,7 @@ public static class ReturnalBiome
         // zeigt in die Halle (-90°: Tür/Fenster nach Westen zum
         // End-Platz, vorher zeigte die Tür in die Ostwand).
         if (!SkipEastHouse)
-            TryPlaceHouse(parent, new Vector3(54f, 0f, 26f), -90f, rng, EastHall);
+            TryPlaceHouse(parent, new Vector3(53.8f, 0f, 26f), -90f, rng, EastHall);
 
         // Spielplatz: raus aus dem Level. Er stand auf Raummitte 2
         // – genau auf dem Wegpunkt des Steinweg-Rings – und an den
@@ -312,9 +315,11 @@ public static class ReturnalBiome
         var rng = new System.Random(seed + 777);
         // Neon-Schilder pro Halle: West warm (Stadt: Orange/Grün),
         // Ost kalt (Wildnis/Ruinen: Cyan/Türkis).
+        // Trailer-Look (20:10): Pink + Cyan als Neon-Akzente wie in
+        // den Video-Bildern, West dazu warmes Stadt-Orange.
         Color[] neons = east
-            ? new[] { new Color(0.1f, 0.95f, 1f), new Color(0.2f, 0.9f, 0.7f), new Color(0.3f, 0.8f, 1f), new Color(0.3f, 1f, 0.45f) }
-            : new[] { new Color(1f, 0.6f, 0.1f), new Color(0.3f, 1f, 0.45f), new Color(1f, 0.75f, 0.25f), new Color(0.6f, 1f, 0.3f) };
+            ? new[] { new Color(1f, 0.20f, 0.55f), new Color(0.1f, 0.95f, 1f), new Color(1f, 0.30f, 0.45f), new Color(0.2f, 0.9f, 0.7f) }
+            : new[] { new Color(1f, 0.62f, 0.16f), new Color(1f, 0.22f, 0.55f), new Color(0.15f, 0.90f, 1f), new Color(1f, 0.75f, 0.25f) };
         // Full skyline ring around the edges: smaller high-rises (8-11 m)
         // on the north, east and west sides.
         // Kaputte Gebäude in der Ost-Halle (Janis, 26.12.): ein
@@ -338,13 +343,13 @@ public static class ReturnalBiome
         // Drehung mehr). Ost-Halle: kaputt, bei x=36 liegt ein
         // Gebäude richtig umgekippt auf der Seite. West-Halle:
         // bewohnt, nur x=45 ist eine Ruine (vereinzelt kaputt).
-        foreach (float x in new float[] { 9f, 18f, 36f, 45f })
+        foreach (float x in new float[] { 8.3f, 18f, 36f, 45.7f })
         {
             if (east && x == 36f)
                 ToppledHouse(parent, new Vector3(x, 0f, 2f), rng);
             else
                 MidRise(parent, new Vector3(x, 0f, 2f), 4f + (float)rng.NextDouble() * 1.5f, rng,
-                    east || x == 45f, 0f);
+                    east || x > 45f, 0f);
         }
 
         // KEINE Mid-Rises mehr mitten in den Räumen (Janis, 26.12.):
@@ -1159,7 +1164,13 @@ public static class ReturnalBiome
         float rotY = pos.z < 48f ? (pos.x < 20f ? -90f : pos.x > 40f ? 90f : 0f) : 0f;
         t.transform.rotation = Quaternion.Euler(0f, rotY, 0f);
         Transform tr = t.transform;
-        float w = 5f, d = 5f;
+        // Häuser größer + dichter (Janis, 20:10): Grundfläche
+        // 5,0 -> 5,6 m (Lücke zwischen Türmen 4,0 -> 3,4 m, enge
+        // Gassen statt leerer Fläche), Höhe x1,28 (10-14 m,
+        // 3-4 Stockwerke lesbar). Türen/Fenster bleiben im
+        // Spieler-Maßstab (Tür 1,96 m, Fenster ab 2,8 m).
+        float w = 5.6f, d = 5.6f;
+        height *= 1.28f;
         if (ruined) height *= 0.62f;
         // Fassade in Haus-Stil statt Atlas-Blatt mit Schrift.
         PartSurface(tr, PrimitiveType.Cube, "TowerBase",
@@ -1291,9 +1302,12 @@ public static class ReturnalBiome
         Part(signRoot.transform, PrimitiveType.Cube, "NeonSignFrame",
             Vector3.zero, new Vector3(1.02f, 2.05f, 0.10f),
             new Color(0.16f, 0.11f, 0.07f), false);
-        Part(signRoot.transform, PrimitiveType.Cube, "NeonSign",
+        var neonPanel = Part(signRoot.transform, PrimitiveType.Cube, "NeonSign",
             new Vector3(0f, 0f, -0.07f), new Vector3(0.82f, 1.82f, 0.08f),
             ruined ? Darken(neon, 0.25f) : neon, false, !ruined);
+        // Neon flackert dezent wie im Trailer (nur Emission,
+        // kein echtes Licht – Performance).
+        if (!ruined) neonPanel.AddComponent<NeonFlicker>();
         for (int i = 0; i < 3; i++)
             Part(signRoot.transform, PrimitiveType.Cube, "NeonSignBar",
                 new Vector3(0f, 0.55f - i * 0.55f, -0.13f),
@@ -1317,7 +1331,16 @@ public static class ReturnalBiome
         b.transform.position = pos;
         b.transform.rotation = Quaternion.Euler(0, rotY < 0f ? (float)rng.NextDouble() * 90f : rotY, 0);
         Transform tr = b.transform;
-        float w = 4.5f, d = 4f;
+        // Häuser größer + dichter (Janis, 20:10): Straßen-Häuser
+        // 4,5x4,0 -> 5,6x4,9 m, Höhe x1,5 (6,0-8,3 m = 2-3
+        // Stockwerke). Süd-Reihe liest sich als geschlossene
+        // Häuserzeile mit engen Gassen. Tür bleibt 2,0 m,
+        // Fensterreihen bei 2,4 / 5,15 / 7,9 m. Höhle (rotY<0)
+        // behält das alte Maß, dort ist kein Platz für mehr.
+        bool streetHouse = rotY >= 0f;
+        float w = streetHouse ? 5.6f : 4.5f;
+        float d = streetHouse ? 4.9f : 4f;
+        if (streetHouse) height *= 1.5f;
         int variant = Mathf.Abs((int)(pos.x / 3f + pos.z)) % 6;
         HouseStyle style = StyleFor(variant, ruined);
         int number = pos.x < 12f ? 3 : pos.x < 24f ? 5 : pos.x < 40f ? 8 : 11;
@@ -1346,23 +1369,23 @@ public static class ReturnalBiome
         if (!ruined)
         {
             RoofPrism(tr, "BlockRoof", new Vector3(0f, height, 0f),
-                w + 0.75f, d + 0.75f, 1.38f, style.roof, false,
+                w + 0.85f, d + 0.85f, 1.78f, style.roof, false,
                 Darken(style.facade, 0.88f));
             Part(tr, PrimitiveType.Cube, "BlockRidge",
-                new Vector3(0f, height + 1.41f, 0f),
+                new Vector3(0f, height + 1.81f, 0f),
                 new Vector3(w + 0.85f, 0.15f, 0.32f), Darken(style.roof, 0.72f), false);
             Gutters(tr, w, d, height - 0.04f, false);
             if (height > 4.35f)
                 Dormer(tr, new Vector3(0.85f, height + 0.18f, d * 0.30f), style, false);
             PartSurface(tr, PrimitiveType.Cube, "BlockChimney",
-                new Vector3(1.3f, height + 1.15f, -0.5f),
-                new Vector3(0.55f, 1.5f, 0.55f),
+                new Vector3(1.3f, height + 1.45f, -0.5f),
+                new Vector3(0.55f, 1.7f, 0.55f),
                 SurfaceKind.Brick, new Color(0.58f, 0.34f, 0.25f), false,
                 new Vector2(0.8f, 1.4f));
             Part(tr, PrimitiveType.Cube, "BlockChimneyCap",
-                new Vector3(1.3f, height + 1.95f, -0.5f),
+                new Vector3(1.3f, height + 2.35f, -0.5f),
                 new Vector3(0.75f, 0.16f, 0.75f), new Color(0.30f, 0.29f, 0.28f), false);
-            ChimneySmoke(tr, new Vector3(1.3f, height + 2.08f, -0.5f));
+            ChimneySmoke(tr, new Vector3(1.3f, height + 2.48f, -0.5f));
         }
         else
         {
@@ -1400,7 +1423,14 @@ public static class ReturnalBiome
         // Haengeschild an der Front: Holztafel + warmes Neon-Zeichen.
         var signRoot = new GameObject("HouseSign");
         signRoot.transform.SetParent(tr, false);
-        signRoot.transform.localPosition = new Vector3(1.72f, 2.55f, d * 0.5f + 0.42f);
+        signRoot.transform.localPosition = new Vector3(1.95f, 2.75f, d * 0.5f + 0.42f);
+        // Hängeschild schaukelt im Wind (Animationen, 20:10).
+        if (!ruined)
+        {
+            var sway = signRoot.AddComponent<WindSway>();
+            sway.amplitude = 3.2f;
+            sway.phase = pos.x * 1.7f + pos.z;
+        }
         if (ruined) signRoot.transform.localRotation = Quaternion.Euler(0f, 0f, -13f);
         Part(signRoot.transform, PrimitiveType.Cylinder, "HouseSignBracket",
             new Vector3(0f, 0.48f, -0.22f), new Vector3(0.07f, 0.55f, 0.07f),
@@ -1410,9 +1440,10 @@ public static class ReturnalBiome
             Vector3.zero, new Vector3(0.78f, 0.78f, 0.09f),
             SurfaceKind.Wood, Darken(style.door, 0.85f), false,
             new Vector2(0.8f, 0.8f));
-        Part(signRoot.transform, PrimitiveType.Cube, "HouseSignGlow",
+        var signGlow = Part(signRoot.transform, PrimitiveType.Cube, "HouseSignGlow",
             new Vector3(0f, 0.08f, 0.07f), new Vector3(0.46f, 0.12f, 0.05f),
             style.sign, false, !ruined);
+        if (!ruined) signGlow.AddComponent<NeonFlicker>();
         Part(signRoot.transform, PrimitiveType.Cube, "HouseSignGlow",
             new Vector3(0f, -0.18f, 0.07f), new Vector3(0.30f, 0.10f, 0.05f),
             style.sign, false, !ruined);
@@ -2389,8 +2420,33 @@ public static class ReturnalBiome
         var ws = water.AddComponent<WaterSurface>();
         ws.scrollX = 0.005f; ws.scrollY = 0.06f; ws.pulse = 0.005f;
 
+        // Schaum an beiden Ufern (Wasser-Effekt, Janis 20:10):
+        // schmale, halbtransparente Streifen mit Streak-Textur,
+        // die schneller scrollen als das Wasser – liest sich als
+        // Strömung, die an den Ufern bricht. Kein Collider,
+        // Brücken bleiben frei (Schaum liegt unter dem Deck).
         Vector3 perp = new Vector3(dir.z, 0f, -dir.x);
-        for (int s = 0; s < 2; s++)
+        foreach (float side in new[] { -1f, 1f })
+        {
+            var foam = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            foam.name = "RiverFoam";
+            DungeonCityVisuals.DestroyObject(foam.GetComponent<Collider>());
+            foam.transform.SetParent(parent, false);
+            foam.transform.localPosition = mid
+                + perp * (side * (RiverWidth * 0.5f - 0.16f))
+                + new Vector3(0f, 0.088f, 0f);
+            foam.transform.localRotation = rot;
+            foam.transform.localScale = new Vector3(0.34f / 10f, 1f, len / 10f);
+            var foamMat = FoamMaterial();
+            if (foamMat != null)
+            {
+                foamMat.mainTextureScale = new Vector2(1f, len * 0.55f);
+                foam.GetComponent<Renderer>().material = foamMat;
+            }
+            var fws = foam.AddComponent<WaterSurface>();
+            fws.scrollX = 0f; fws.scrollY = 0.16f; fws.pulse = 0f; fws.bob = 0.004f;
+        }
+        for (int s = 0; s < 4; s++)
         {
             float off = (float)rng.NextDouble() * len * 0.5f;
             float lat = (float)rng.NextDouble() * 1.2f - 0.6f;
@@ -2403,7 +2459,7 @@ public static class ReturnalBiome
             drift.start = start;
             drift.dir = dir;
             drift.length = len - off;
-            drift.speed = 0.5f + (float)rng.NextDouble() * 0.4f;
+            drift.speed = 0.7f + (float)rng.NextDouble() * 0.6f;
             drift.phase = (float)rng.NextDouble() * 4f;
         }
 
@@ -2440,6 +2496,21 @@ public static class ReturnalBiome
             drift.speed = 0.1f + (float)rng.NextDouble() * 0.15f;
             drift.height = 0.1f;
         }
+        // Schaum-Ring + Spritzer an der Quelle (Wasser-Effekt):
+        // Das Wasser „sprudelt" aus dem Becken statt still zu stehen.
+        var foamRing = Part(parent, PrimitiveType.Cylinder, "BasinFoam",
+            center + new Vector3(0f, 0.095f, 0f),
+            new Vector3(r * 2.05f, 0.02f, r * 2.05f), Color.white, false);
+        var foamMat = FoamMaterial();
+        if (foamMat != null)
+        {
+            foamMat.mainTextureScale = new Vector2(3f, 3f);
+            foamRing.GetComponent<Renderer>().material = foamMat;
+        }
+        var frs = foamRing.AddComponent<WaterSurface>();
+        frs.scrollX = 0.03f; frs.scrollY = 0.03f; frs.pulse = 0.02f;
+        BuildWaterSplash(parent, center + new Vector3(0f, 0.12f, 0f),
+            16f, 1.7f, 32f, new Color(0.65f, 0.90f, 1f));
         // Unsichtbare Sperre: Das Becken ist Wasser, kein Durchwaten.
         BlockerBox(parent, center, 0f, new Vector3(r * 2.2f, 0.5f, r * 2.2f));
     }
@@ -2604,6 +2675,162 @@ public static class ReturnalBiome
             Part(t, PrimitiveType.Cube, "BridgeRail",
                 new Vector3(side * (deckW * 0.5f - 0.08f), 1.12f, 0f), new Vector3(0.09f, 0.09f, 5.6f), woodDark, false);
         }
+        // Schaum + Spritzer an den Brückenpfeilern (Wasser-Effekt,
+        // 20:10): Die Strömung bricht sichtbar an der Brücke.
+        // Schaum-Scheibe unter dem Deck + kleine Spritzer beidseits,
+        // kein Collider, Deck/Rampen unverändert.
+        var foam = Part(t, PrimitiveType.Cylinder, "BridgeFoam",
+            new Vector3(0f, 0.09f, 0f),
+            new Vector3(deckW + 1.1f, 0.02f, 3.1f), Color.white, false);
+        var foamMat = FoamMaterial();
+        if (foamMat != null)
+        {
+            foamMat.mainTextureScale = new Vector2(2.5f, 2.5f);
+            foam.GetComponent<Renderer>().material = foamMat;
+        }
+        var fws = foam.AddComponent<WaterSurface>();
+        fws.scrollX = 0.02f; fws.scrollY = 0.05f; fws.pulse = 0.01f;
+        foreach (float side in new[] { -1f, 1f })
+            BuildWaterSplash(t,
+                new Vector3(side * (deckW * 0.5f + 0.25f), 0.10f, 0f),
+                7f, 1.15f, 40f, new Color(0.65f, 0.90f, 1f));
+    }
+
+    // Spritzer-Partikel (Quelle/Brücke/Brunnen): kleine cyan-weisse
+    // Tropfen, Schwerkraft zieht sie zurück ins Wasser. Wenige
+    // Partikel pro Emitter, kein Licht, kein Collider – mobile-ok.
+    // Fehlt der Partikel-Shader, passiert still gar nichts.
+    public static void BuildWaterSplash(Transform parent, Vector3 pos,
+        float rate, float speed, float angle, Color color)
+    {
+        Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (shader == null) shader = Shader.Find("Particles/Standard Unlit");
+        if (shader == null) return;
+        var go = new GameObject("WaterSplash");
+        go.transform.SetParent(parent, false);
+        go.transform.localPosition = pos;
+        go.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+        var ps = go.AddComponent<ParticleSystem>();
+        var main = ps.main;
+        main.loop = true;
+        main.duration = 1f;
+        main.startLifetime = 0.65f;
+        main.startSpeed = speed;
+        main.startSize = 0.055f;
+        main.startColor = color;
+        main.gravityModifier = 1.15f;
+        main.maxParticles = 90;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+        var emission = ps.emission;
+        emission.rateOverTime = rate;
+        var shape = ps.shape;
+        shape.shapeType = ParticleSystemShapeType.Cone;
+        shape.angle = angle;
+        shape.radius = 0.22f;
+        var col = ps.colorOverLifetime;
+        col.enabled = true;
+        var grad = new Gradient();
+        grad.SetKeys(
+            new[] { new GradientColorKey(color, 0f),
+                    new GradientColorKey(color, 1f) },
+            new[] { new GradientAlphaKey(0.85f, 0f),
+                    new GradientAlphaKey(0f, 1f) });
+        col.color = grad;
+        var renderer = ps.GetComponent<ParticleSystemRenderer>();
+        var mat = new Material(shader);
+        if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
+        if (mat.HasProperty("_Color")) mat.SetColor("_Color", color);
+        renderer.material = mat;
+        renderer.shadowCastingMode =
+            UnityEngine.Rendering.ShadowCastingMode.Off;
+        ps.Play();
+    }
+
+    // Material auf transparent schalten (URP Lit/Unlit + Standard):
+    // Alpha-Blending, kein Depth-Write, Queue nach dem Opaque.
+    static void MakeTransparent(Material mat, int queue)
+    {
+        if (mat.HasProperty("_Surface")) mat.SetFloat("_Surface", 1f);
+        if (mat.HasProperty("_Blend")) mat.SetFloat("_Blend", 0f);
+        if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", 5f);
+        if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", 10f);
+        if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+        mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        mat.renderQueue = queue;
+    }
+
+    // Schaum-Textur: helle Streaks/Flecken mit Alpha, kachelbar.
+    static Texture2D foamTexture;
+    static Texture2D FoamTexture()
+    {
+        if (foamTexture != null) return foamTexture;
+        int s = 128;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, true);
+        tex.wrapMode = TextureWrapMode.Repeat;
+        var trng = new System.Random(4242);
+        float[] px = new float[26], py = new float[26], pr = new float[26];
+        for (int i = 0; i < 26; i++)
+        {
+            px[i] = (float)trng.NextDouble();
+            py[i] = (float)trng.NextDouble();
+            pr[i] = 0.05f + (float)trng.NextDouble() * 0.13f;
+        }
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float u = x / (float)s, v = y / (float)s;
+                float a = 0f;
+                for (int i = 0; i < 26; i++)
+                {
+                    float dx = Mathf.Abs(u - px[i]); dx = Mathf.Min(dx, 1f - dx);
+                    float dy = Mathf.Abs(v - py[i]); dy = Mathf.Min(dy, 1f - dy);
+                    float dist = Mathf.Sqrt(dx * dx * 3.2f + dy * dy);
+                    a = Mathf.Max(a, 1f - dist / pr[i]);
+                }
+                a = Mathf.Clamp01(a);
+                tex.SetPixel(x, y, new Color(0.82f, 0.95f, 1f, a * 0.75f));
+            }
+        tex.Apply(true);
+        foamTexture = tex;
+        return tex;
+    }
+
+    static Material FoamMaterial()
+    {
+        var mat = DungeonCityVisuals.CreateMaterial(Color.white, true);
+        if (mat == null) return null;
+        var tex = FoamTexture();
+        if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
+        if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
+        MakeTransparent(mat, 3002);
+        return mat;
+    }
+
+    // Prozedurale Normal-Map fürs Wasser: Wellen aus Sinus-Ringen,
+    // scrollt in WaterSurface gegen die Farb-Textur – dadurch
+    // bricht das Licht wie auf echter Strömung (Glanz/Reflexion).
+    static Texture2D waterNormalTexture;
+    static Texture2D WaterNormalTexture()
+    {
+        if (waterNormalTexture != null) return waterNormalTexture;
+        int s = 128;
+        var tex = new Texture2D(s, s, TextureFormat.RGBA32, true);
+        tex.wrapMode = TextureWrapMode.Repeat;
+        for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float u = x / (float)s * Mathf.PI * 2f;
+                float v = y / (float)s * Mathf.PI * 2f;
+                float nx = Mathf.Sin(u * 3f + Mathf.Sin(v * 2f) * 1.6f) * 0.42f;
+                float ny = Mathf.Cos(v * 4f + Mathf.Sin(u * 2f) * 1.6f) * 0.42f;
+                var n = new Vector3(nx, ny, 1f).normalized;
+                tex.SetPixel(x, y, new Color(
+                    n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f,
+                    n.z * 0.5f + 0.5f, 1f));
+            }
+        tex.Apply(true);
+        waterNormalTexture = tex;
+        return tex;
     }
 
     // Prozedurale Wasser-Textur (Ringe + Flecken, einmal erzeugt, dann
@@ -2663,15 +2890,30 @@ public static class ReturnalBiome
         var tex = WaterTexture();
         if (mat.HasProperty("_BaseMap")) mat.SetTexture("_BaseMap", tex);
         if (mat.HasProperty("_MainTex")) mat.SetTexture("_MainTex", tex);
-        // Glanz/Reflexion behalten (Janis, 26.12.): glatte
-        // Oberfläche, leichtes Cyan-Eigenleuchten gegen Matsch.
-        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.88f);
-        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.15f);
+        // Wasser-Effekt (Janis, 20:10): halbtransparent (Bett
+        // schimmert durch), Normal-Map für brechendes Licht,
+        // hoher Glanz für Reflexion, Cyan-Eigenleuchten wie
+        // bisher (tiefblau, nicht grün).
+        if (mat.HasProperty("_BaseColor"))
+            mat.SetColor("_BaseColor", new Color(1f, 1f, 1f, 0.86f));
+        if (mat.HasProperty("_Color"))
+            mat.SetColor("_Color", new Color(1f, 1f, 1f, 0.86f));
+        if (mat.HasProperty("_BumpMap"))
+        {
+            mat.SetTexture("_BumpMap", WaterNormalTexture());
+            mat.SetTextureScale("_BumpMap", new Vector2(2f, 2f));
+            if (mat.HasProperty("_BumpScale"))
+                mat.SetFloat("_BumpScale", 0.7f);
+            mat.EnableKeyword("_NORMALMAP");
+        }
+        if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.94f);
+        if (mat.HasProperty("_Metallic")) mat.SetFloat("_Metallic", 0.05f);
         if (mat.HasProperty("_EmissionColor"))
         {
             mat.EnableKeyword("_EMISSION");
-            mat.SetColor("_EmissionColor", new Color(0.0f, 0.05f, 0.10f));
+            mat.SetColor("_EmissionColor", new Color(0.0f, 0.06f, 0.12f));
         }
+        MakeTransparent(mat, 3000);
         return mat;
     }
 
@@ -2684,14 +2926,14 @@ public static class ReturnalBiome
         foreach (var room in rooms)
         {
             if (!room.valid) continue;
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 4; i++)
             {
                 Vector3 p = TreePointNearWall(room, rng);
                 if (NearRiver(p) || DungeonPaths.IsOnPath(p, 1.0f)) continue;
                 Stone(parent, p, rng);
             }
         }
-        for (int i = 0; i < 50; i++)
+        for (int i = 0; i < 26; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f, 2f + (float)rng.NextDouble() * 52f);
             if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 0.95f)) continue;
@@ -2701,7 +2943,7 @@ public static class ReturnalBiome
 
     static void Stone(Transform parent, Vector3 pos, System.Random rng)
     {
-        float s = 0.3f + (float)rng.NextDouble() * 0.9f;
+        float s = 0.25f + (float)rng.NextDouble() * 0.6f; // kleiner (20:10: Felsen zu nah am Level)
         float g = 0.22f + (float)rng.NextDouble() * 0.2f;
         var stone = Part(parent, PrimitiveType.Sphere, "GroundStone",
             pos + new Vector3(0, 0.12f * s, 0),
@@ -3185,11 +3427,64 @@ public static class ReturnalBiome
     // zeigt in die Halle). Passt der Platz nicht (Wege/Fluss/
     // Türme), wird das Haus weggelassen statt mitten in die
     // Halle zu rutschen – lieber ein Haus weniger als eins im Weg.
+    // Rechteck-Prüfung für das große Haus: Die alte Kreis-Prüfung
+    // (IsPlotFree, Radius = halbe Diagonale) würde das vergrößerte
+    // Haus (7,6x6,2 m) am Hauptstraßen-Ende und am Nord-Verbinder
+    // verwerfen, obwohl der Grundriss selbst frei ist. Hier zählt
+    // der echte Grundriss: Umriss-Punkte gegen Wege/Fluss,
+    // Rechteck-Überlappung gegen Türme/Süd-Häuser.
+    static bool IsHousePlotFree(Vector3 c, float halfX, float halfZ)
+    {
+        if (ArenaMax.x > ArenaMin.x)
+        {
+            if (c.x - halfX < ArenaMin.x || c.x + halfX > ArenaMax.x ||
+                c.z - halfZ < ArenaMin.y || c.z + halfZ > ArenaMax.y)
+                return false;
+        }
+        for (int i = 0; i <= 10; i++)
+        {
+            float tx = c.x - halfX + 2f * halfX * i / 10f;
+            float tz = c.z - halfZ + 2f * halfZ * i / 10f;
+            Vector3[] edge =
+            {
+                new Vector3(tx, 0f, c.z - halfZ),
+                new Vector3(tx, 0f, c.z + halfZ),
+                new Vector3(c.x - halfX, 0f, tz),
+                new Vector3(c.x + halfX, 0f, tz),
+            };
+            foreach (var q in edge)
+            {
+                // -0,25: Hauskante darf am Straßen-Ende (End-Platz)
+                // knapp an der Avenue stehen, wie bisher der
+                // Vorgarten – die Fahrspur bleibt frei.
+                if (DungeonPaths.IsOnPath(q, -0.25f)) return false;
+                if (IsInRiver(q, 0.1f)) return false;
+            }
+        }
+        foreach (var t in TowerSpots)
+            if (Mathf.Abs(c.x - t.x) < halfX + 2.85f &&
+                Mathf.Abs(c.z - t.z) < halfZ + 2.85f) return false;
+        foreach (var b in SouthBlocks)
+            if (Mathf.Abs(c.x - b.x) < halfX + 2.85f &&
+                Mathf.Abs(c.z - b.z) < halfZ + 2.50f) return false;
+        Vector3[] keepOut =
+        {
+            new Vector3(0f, 0f, 0f), new Vector3(30f, 0f, 34f),
+            new Vector3(24f, 0f, 30f), keepClearPoint,
+            new Vector3(37.5f, 0f, 52f), new Vector3(46.5f, 0f, 54f),
+            new Vector3(52f, 0f, 12.5f),
+        };
+        foreach (var k in keepOut)
+            if (Mathf.Abs(c.x - k.x) < halfX + 1.5f &&
+                Mathf.Abs(c.z - k.z) < halfZ + 1.5f) return false;
+        return true;
+    }
+
     static void TryPlaceHouse(Transform parent, Vector3 center, float rotY, System.Random rng, bool ruined)
     {
-        float halfX = Mathf.Abs(rotY) == 90f ? 2.5f : 3.5f;
-        float halfZ = Mathf.Abs(rotY) == 90f ? 3.5f : 2.5f;
-        if (!IsPlotFree(center, halfX, halfZ))
+        float halfX = Mathf.Abs(rotY) == 90f ? 3.1f : 3.8f;
+        float halfZ = Mathf.Abs(rotY) == 90f ? 3.8f : 3.1f;
+        if (!IsHousePlotFree(center, halfX, halfZ))
         {
             Debug.LogWarning("Dungeon City: Hausplatz " + center + " ist nicht frei – Haus weggelassen.");
             return;
@@ -3237,7 +3532,12 @@ public static class ReturnalBiome
         house.transform.rotation = Quaternion.Euler(0, rotY, 0);
         Transform t = house.transform;
 
-        float w = 7f, d = 5f, h = 2.9f, th = 0.4f;
+        // Häuser größer (Janis, 20:10): 7x5x2,9 -> 7,6x6,2x5,6 m,
+// zwei Stockwerke mit Fensterreihen bei 1,85 und 4,35 m.
+// Breite bewusst nur 7,6: Der Nord-Verbinder (x=21,85 in den
+// Nord-Hallen) läuft westlich am Süd-Haus vorbei – breiter
+// würde die Route zuschieben. Tür bleibt 2,0 m.
+        float w = 7.6f, d = 6.2f, h = 5.6f, th = 0.4f;
         int variant = center.x > 40f ? 0 : 2;
         HouseStyle style = StyleFor(variant, ruined);
         int number = center.x > 40f ? 13 : 7;
@@ -3260,23 +3560,25 @@ public static class ReturnalBiome
         if (!ruined)
         {
             PartSurface(t, PrimitiveType.Cube, "HouseWallFrontL",
-                new Vector3(-2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th),
-                style.facadeKind, style.facade, true, new Vector2(1.1f, 1.3f));
+                new Vector3(-2.4f, h * 0.5f, d * 0.5f), new Vector3(2.8f, h, th),
+                style.facadeKind, style.facade, true, new Vector2(1.2f, 2.4f));
             PartSurface(t, PrimitiveType.Cube, "HouseWallFrontR",
-                new Vector3(2.25f, h * 0.5f, d * 0.5f), new Vector3(2.5f, h, th),
-                style.facadeKind, style.facade, true, new Vector2(1.1f, 1.3f));
+                new Vector3(2.4f, h * 0.5f, d * 0.5f), new Vector3(2.8f, h, th),
+                style.facadeKind, style.facade, true, new Vector2(1.2f, 2.4f));
+            // Wand über der Tür bis zum Dach (zweites Stockwerk).
             PartSurface(t, PrimitiveType.Cube, "HouseWallFrontTop",
-                new Vector3(0, h - 0.3f, d * 0.5f), new Vector3(2f, 0.6f, th),
-                style.facadeKind, style.facade, true, new Vector2(1f, 0.4f));
+                new Vector3(0, (2.35f + h) * 0.5f, d * 0.5f),
+                new Vector3(2f, h - 2.35f, th),
+                style.facadeKind, style.facade, true, new Vector2(1f, 1.4f));
         }
         else
         {
             PartSurface(t, PrimitiveType.Cube, "HouseWallFrontL",
-                new Vector3(-2.25f, 0.65f, d * 0.5f), new Vector3(2.5f, 1.3f, th),
-                style.facadeKind, style.facade, true, new Vector2(1.1f, 0.7f));
+                new Vector3(-2.4f, 0.8f, d * 0.5f), new Vector3(2.8f, 1.6f, th),
+                style.facadeKind, style.facade, true, new Vector2(1.2f, 0.8f));
             var frontR = PartSurface(t, PrimitiveType.Cube, "HouseWallFrontR",
-                new Vector3(2.25f, h * 0.42f, d * 0.5f),
-                new Vector3(2.5f, h * 0.84f, th),
+                new Vector3(2.4f, h * 0.42f, d * 0.5f),
+                new Vector3(2.8f, h * 0.84f, th),
                 style.facadeKind, style.facade, true, new Vector2(1.1f, 1.1f));
             frontR.transform.localRotation = Quaternion.Euler(0f, 0f, -4f);
             Part(t, PrimitiveType.Cube, "HouseDarkOpening",
@@ -3284,11 +3586,11 @@ public static class ReturnalBiome
                 new Vector3(1.9f, 2.2f, 0.15f), new Color(0.02f, 0.02f, 0.03f), true);
             for (int i = 0; i < 3; i++)
                 Part(t, PrimitiveType.Cube, "HouseScorch",
-                    new Vector3(-2.4f + i * 2.2f, 1.5f + (i % 2) * 0.7f, d * 0.5f + 0.23f),
+                    new Vector3(-2.8f + i * 2.6f, 2.1f + (i % 2) * 1.1f, d * 0.5f + 0.23f),
                     new Vector3(1.2f, 1.6f, 0.06f), new Color(0.03f, 0.03f, 0.03f), false);
             var crack = Part(t, PrimitiveType.Cube, "HouseCrack",
-                new Vector3(2.9f, 1.6f, d * 0.5f + 0.23f),
-                new Vector3(0.09f, 2.2f, 0.06f), new Color(0.02f, 0.02f, 0.02f), false);
+                new Vector3(3.3f, 2.6f, d * 0.5f + 0.23f),
+                new Vector3(0.09f, 3.6f, 0.06f), new Color(0.02f, 0.02f, 0.02f), false);
             crack.transform.localRotation = Quaternion.Euler(0f, 0f, 18f);
         }
         // Fachwerk-Ecken + Traufbalken + Sockelband.
@@ -3304,39 +3606,57 @@ public static class ReturnalBiome
             new Vector3(0, 0.52f, d * 0.5f + 0.08f),
             new Vector3(w + 0.16f, 0.18f, 0.14f), style.trim, false);
 
+        // Geschoss-Band zwischen den Stockwerken (Front + Seiten).
+        Part(t, PrimitiveType.Cube, "HouseFloorBand",
+            new Vector3(0, 3.05f, d * 0.5f + 0.08f),
+            new Vector3(w + 0.16f, 0.20f, 0.14f), style.trim, false);
+        foreach (float sx in new[] { -1f, 1f })
+            Part(t, PrimitiveType.Cube, "HouseFloorBandSide",
+                new Vector3(sx * (w * 0.5f + 0.08f), 3.05f, 0f),
+                new Vector3(0.14f, 0.20f, d + 0.16f), style.trim, false);
         HouseDoor(t, new Vector3(0f, 0f, d * 0.5f + 0.1f), ruined, style, number);
-        HouseWindow(t, new Vector3(-2.25f, 1.78f, d * 0.5f + 0.24f), true, rng, ruined, style);
-        HouseWindow(t, new Vector3(2.25f, 1.78f, d * 0.5f + 0.24f), true, rng, ruined, style);
-        HouseWindow(t, new Vector3(-w * 0.5f - 0.24f, 1.78f, 0f), false, rng, ruined, style);
-        HouseWindow(t, new Vector3(w * 0.5f + 0.24f, 1.78f, 0f), false, rng, ruined, style);
-        HouseWindow(t, new Vector3(-1.6f, 1.78f, -d * 0.5f - 0.24f), true, rng, ruined, style);
+        // Zwei Fensterreihen (Erdgeschoss + Obergeschoss), warm.
+        foreach (float wy in new[] { 1.85f, 4.35f })
+        {
+            HouseWindow(t, new Vector3(-2.4f, wy, d * 0.5f + 0.24f), true, rng, ruined, style);
+            HouseWindow(t, new Vector3(2.4f, wy, d * 0.5f + 0.24f), true, rng, ruined, style);
+            if (wy > 3f) // Mitte unten ist die Tür
+                HouseWindow(t, new Vector3(0f, wy, d * 0.5f + 0.24f), true, rng, ruined, style);
+            foreach (float sz in new[] { -1.7f, 1.7f })
+            {
+                HouseWindow(t, new Vector3(-w * 0.5f - 0.24f, wy, sz), false, rng, ruined, style);
+                HouseWindow(t, new Vector3(w * 0.5f + 0.24f, wy, sz), false, rng, ruined, style);
+            }
+            HouseWindow(t, new Vector3(-2.0f, wy, -d * 0.5f - 0.24f), true, rng, ruined, style);
+            HouseWindow(t, new Vector3(2.0f, wy, -d * 0.5f - 0.24f), true, rng, ruined, style);
+        }
 
         if (!ruined)
         {
             RoofPrism(t, "HouseRoof", new Vector3(0f, h, 0f),
-                w + 0.95f, d + 0.95f, 1.72f, style.roof, true,
+                w + 1.05f, d + 1.05f, 2.10f, style.roof, true,
                 Darken(style.facade, 0.88f));
             Part(t, PrimitiveType.Cube, "HouseRidge",
-                new Vector3(0f, h + 1.75f, 0f),
+                new Vector3(0f, h + 2.13f, 0f),
                 new Vector3(w + 1.05f, 0.16f, 0.34f), Darken(style.roof, 0.72f), false);
             Gutters(t, w, d, h - 0.04f, false);
-            Dormer(t, new Vector3(-1.55f, h + 0.22f, d * 0.30f), style, false);
+            Dormer(t, new Vector3(-2.0f, h + 0.30f, d * 0.30f), style, false);
             PartSurface(t, PrimitiveType.Cube, "HouseChimney",
-                new Vector3(2.1f, h + 1.35f, -0.6f),
+                new Vector3(2.7f, h + 1.60f, -0.6f),
                 new Vector3(0.62f, 1.7f, 0.62f),
                 SurfaceKind.Brick, new Color(0.60f, 0.35f, 0.26f), false,
                 new Vector2(0.9f, 1.6f));
             Part(t, PrimitiveType.Cube, "HouseChimneyCap",
-                new Vector3(2.1f, h + 2.25f, -0.6f),
+                new Vector3(2.7f, h + 2.55f, -0.6f),
                 new Vector3(0.84f, 0.18f, 0.84f), new Color(0.30f, 0.29f, 0.28f), false);
-            ChimneySmoke(t, new Vector3(2.1f, h + 2.40f, -0.6f));
+            ChimneySmoke(t, new Vector3(2.7f, h + 2.70f, -0.6f));
             foreach (float gx in new[] { -1f, 1f })
             {
                 Part(t, PrimitiveType.Cube, "HouseGableWindowFrame",
-                    new Vector3(gx * (w * 0.5f + 0.50f), h + 0.78f, 0f),
+                    new Vector3(gx * (w * 0.5f + 0.55f), h + 0.95f, 0f),
                     new Vector3(0.12f, 0.78f, 0.68f), style.trim, false);
                 Part(t, PrimitiveType.Cube, "HouseGableWindow",
-                    new Vector3(gx * (w * 0.5f + 0.56f), h + 0.78f, 0f),
+                    new Vector3(gx * (w * 0.5f + 0.61f), h + 0.95f, 0f),
                     new Vector3(0.10f, 0.62f, 0.52f),
                     new Color(0.95f, 0.72f, 0.35f), false, true);
             }
@@ -3464,7 +3784,7 @@ public static class ReturnalBiome
         root.transform.position = center;
         Transform t = root.transform;
 
-        float w = 6f, d = 5f, h = 2.9f, th = 0.4f;
+        float w = 7f, d = 5.6f, h = 4.2f, th = 0.4f; // größer (20:10), wie die anderen Häuser
         float tilt = 76f;
         // Anhebung: rotierte Ecken (y in [0, h+1.7], z in [-d/2, d/2])
         // um x: y' = y*cos - z*sin. Minimum bei y=0, z=+d/2.
@@ -3481,15 +3801,15 @@ public static class ReturnalBiome
         PartSurface(b, PrimitiveType.Cube, "ToppledWallBack", new Vector3(0, h * 0.5f, -d * 0.5f), new Vector3(w, h, th), style.facadeKind, style.facade, true, new Vector2(2.4f, 1.3f));
         PartSurface(b, PrimitiveType.Cube, "ToppledWallLeft", new Vector3(-w * 0.5f, h * 0.5f, 0), new Vector3(th, h, d), style.facadeKind, style.facade, true, new Vector2(1.8f, 1.3f));
         PartSurface(b, PrimitiveType.Cube, "ToppledWallRight", new Vector3(w * 0.5f, h * 0.42f, 0), new Vector3(th, h * 0.84f, d), style.facadeKind, style.facade, true, new Vector2(1.8f, 1.1f));
-        PartSurface(b, PrimitiveType.Cube, "ToppledWallFrontL", new Vector3(-1.9f, h * 0.5f, d * 0.5f), new Vector3(2.2f, h, th), style.facadeKind, style.facade, true, new Vector2(1f, 1.3f));
-        PartSurface(b, PrimitiveType.Cube, "ToppledWallFrontR", new Vector3(1.9f, h * 0.5f, d * 0.5f), new Vector3(2.2f, h, th), style.facadeKind, style.facade, true, new Vector2(1f, 1.3f));
+        PartSurface(b, PrimitiveType.Cube, "ToppledWallFrontL", new Vector3(-2.2f, h * 0.5f, d * 0.5f), new Vector3(2.6f, h, th), style.facadeKind, style.facade, true, new Vector2(1f, 1.3f));
+        PartSurface(b, PrimitiveType.Cube, "ToppledWallFrontR", new Vector3(2.2f, h * 0.5f, d * 0.5f), new Vector3(2.6f, h, th), style.facadeKind, style.facade, true, new Vector2(1f, 1.3f));
         foreach (float sx in new[] { -w * 0.5f, w * 0.5f })
             foreach (float sz in new[] { -d * 0.5f, d * 0.5f })
                 Part(b, PrimitiveType.Cube, "ToppledCornerBeam", new Vector3(sx, h * 0.5f, sz), new Vector3(0.34f, h, 0.34f), woodDark, false);
         HouseDoor(b, new Vector3(0f, 0f, d * 0.5f + 0.1f), true, style, 9);
-        HouseWindow(b, new Vector3(-1.9f, 1.75f, d * 0.5f + 0.24f), true, rng, true, style);
-        HouseWindow(b, new Vector3(1.9f, 1.75f, d * 0.5f + 0.24f), true, rng, true, style);
-        HouseWindow(b, new Vector3(-1.5f, 1.75f, -d * 0.5f - 0.24f), true, rng, true, style);
+        HouseWindow(b, new Vector3(-2.2f, 1.85f, d * 0.5f + 0.24f), true, rng, true, style);
+        HouseWindow(b, new Vector3(2.2f, 1.85f, d * 0.5f + 0.24f), true, rng, true, style);
+        HouseWindow(b, new Vector3(-1.8f, 1.85f, -d * 0.5f - 0.24f), true, rng, true, style);
         // Dach bleibt drauf (zeigt jetzt zur Halle), eine Ecke
         // abgebrochen: Platte + Sparren daneben.
         Color roofColor = style.roof;
@@ -3613,18 +3933,37 @@ public class WaterSurface : MonoBehaviour
     Vector3 baseScale;
     float baseY;
     float t;
+    Color baseEmission;
+    bool hasEmission;
     void Start()
     {
         var r = GetComponent<Renderer>();
         if (r != null) mat = r.material;
         baseScale = transform.localScale;
         baseY = transform.localPosition.y;
+        if (mat != null && mat.HasProperty("_EmissionColor"))
+        {
+            baseEmission = mat.GetColor("_EmissionColor");
+            hasEmission = baseEmission.maxColorComponent > 0.001f;
+        }
     }
     void Update()
     {
         t += Time.deltaTime;
         if (mat != null)
+        {
             mat.mainTextureOffset += new Vector2(scrollX, scrollY) * Time.deltaTime;
+            // Normalen gegenläufig scrollen (Wasser-Effekt 20:10):
+            // Zwei Bewegungen übereinander = Strömung statt
+            // fahrender Tapete. Emission schimmert leicht.
+            if (mat.HasProperty("_BumpMap") && mat.GetTexture("_BumpMap") != null)
+                mat.SetTextureOffset("_BumpMap",
+                    mat.GetTextureOffset("_BumpMap")
+                    + new Vector2(-scrollX * 0.7f, scrollY * 0.55f) * Time.deltaTime);
+            if (hasEmission)
+                mat.SetColor("_EmissionColor",
+                    baseEmission * (1f + Mathf.Sin(t * 1.7f) * 0.25f));
+        }
         float s = 1f + Mathf.Sin(t * pulseSpeed * 6.28f) * pulse;
         transform.localScale = baseScale * s;
         transform.localPosition = new Vector3(transform.localPosition.x,

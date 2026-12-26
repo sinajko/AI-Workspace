@@ -450,17 +450,22 @@ public class HumanoidWalk : MonoBehaviour
 
     void Update()
     {
-        float speed = (transform.position - lastPos).magnitude / Mathf.Max(Time.deltaTime, 0.001f);
+        float rawSpeed = (transform.position - lastPos).magnitude / Mathf.Max(Time.deltaTime, 0.001f);
         lastPos = transform.position;
+        // Animationen (20:10): Tempo deckeln (Dash/Teleport-
+        // Spitzen liessen die Beine kurz rasen) und Phase an die
+        // geglättete Bewegung koppeln – Schritte passen zur
+        // echten Geschwindigkeit, kein Bein-Rutschen im Anlauf.
+        float speed = Mathf.Min(rawSpeed, 9f);
         float move = Mathf.Clamp01(speed / 6f);
         smoothMove = Mathf.Lerp(smoothMove, move, Time.deltaTime * 8f);
-        phase += Time.deltaTime * (2f + speed * 2.2f);
-        float swing = Mathf.Sin(phase) * (0.85f * smoothMove + 0.05f);
+        phase += Time.deltaTime * (1.2f + smoothMove * 9.5f);
+        float swing = Mathf.Sin(phase) * (0.72f * smoothMove + 0.03f);
         float swayZ = Mathf.Cos(phase) * 0.18f * smoothMove;
         float breathe = Mathf.Sin(Time.time * 1.6f) * 0.5f + 0.5f;
 
-        if (legL) legL.localRotation = Quaternion.Euler(swing * 57f, 0, swayZ * 20f);
-        if (legR) legR.localRotation = Quaternion.Euler(-swing * 57f, 0, -swayZ * 20f);
+        if (legL) legL.localRotation = Quaternion.Euler(swing * 52f, 0, swayZ * 20f);
+        if (legR) legR.localRotation = Quaternion.Euler(-swing * 52f, 0, -swayZ * 20f);
         // Linker Arm schwingt weniger (hält den Energie-Ring ruhig).
         if (armL) armL.localRotation = Quaternion.Euler(-swing * (isPlayer ? 34f : 57f) - breathe * 2f, 0, swayZ * 30f + 6f);
         if (armL2) armL2.localRotation = Quaternion.Euler(-swing * 57f, 0, 0.12f);

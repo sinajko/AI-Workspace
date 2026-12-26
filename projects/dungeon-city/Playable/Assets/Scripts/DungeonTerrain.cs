@@ -89,7 +89,7 @@ public static class DungeonTerrain
             // prozeduralen Silhouetten.
             if (near && i % 2 == 0)
             {
-                Vector3 foot = Vector3.Lerp(pos, center, 0.16f);
+                Vector3 foot = Vector3.Lerp(pos, center, 0.09f); // Fuß-Felsen weiter draußen (20:10)
                 DungeonAssetProps.TryPlaceBackdropRock(parent, foot, rng,
                     6f + (float)rng.NextDouble() * 6f);
             }
@@ -204,10 +204,17 @@ public static class DungeonTerrain
                 if (side == 0 && (Mathf.Abs(along - 13.5f) < 2.9f ||
                                   Mathf.Abs(along - 41f) < 2.9f)) continue;
                 if (side == 1 && Mathf.Abs(along - 9f) < 2.9f) continue;
-                float height = 3.4f + (float)rng.NextDouble() * 2.6f;
+                // Wie Pack-Ring (20:10): Außen-Seiten Klippe
+                // 2,6 m hinter der Wandlinie + höher, Tor-Seiten
+                // niedriger an der Wandlinie.
+                float setback = gateSide ? 0f : 2.6f;
+                float height = gateSide
+                    ? 2.9f + (float)rng.NextDouble() * 1.4f
+                    : 4.6f + (float)rng.NextDouble() * 3.2f;
                 if (along < 2f || along > 52f) height += 0.7f;
                 foreach (var torch in torches)
                 {
+                    if (!gateSide) break;
                     if (Vector3.Distance(pos, torch) >= 2.4f) continue;
                     pos += outward * 1.15f;
                     height = Mathf.Min(height, 3.0f);
@@ -236,7 +243,8 @@ public static class DungeonTerrain
                 // Innenkante bleibt hinter der Wand-Innenfläche
                 // (Arena x/z = -3..57, pos liegt bei -3,35/57,35).
                 rock.transform.localPosition =
-                    pos + outward * 1.5f + new Vector3(0f, height * 0.5f, 0f);
+                    pos + outward * (1.5f + setback)
+                    + new Vector3(0f, height * 0.5f, 0f);
                 rock.transform.localScale = side < 2
                     ? new Vector3(width, height, 3.2f)
                     : new Vector3(3.2f, height, width);
@@ -259,7 +267,8 @@ public static class DungeonTerrain
                     : side == 2 ? new Vector3(-3f, 0f, pos.z)
                     : new Vector3(57f, 0f, pos.z);
                 blocker.transform.localPosition =
-                    inner + outward * 1.1f + new Vector3(0f, height * 0.5f, 0f);
+                    inner + outward * (1.1f + setback)
+                    + new Vector3(0f, height * 0.5f, 0f);
                 var box = blocker.AddComponent<BoxCollider>();
                 box.size = side < 2
                     ? new Vector3(width, height, 2.2f)

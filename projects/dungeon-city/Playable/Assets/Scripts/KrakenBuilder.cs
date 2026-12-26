@@ -230,6 +230,7 @@ public class KrakenAnim : MonoBehaviour
     public readonly List<Tentacle> tentacles = new List<Tentacle>();
 
     Vector3 lastPos;
+    Vector3 smoothVel;
     float phase;
     float slamTimer = 2f;
     float slamT = 1f; // 1 = kein Schlag läuft
@@ -245,8 +246,12 @@ public class KrakenAnim : MonoBehaviour
     void Update()
     {
         float dt = Mathf.Max(Time.deltaTime, 0.001f);
-        Vector3 vel = (transform.position - lastPos) / dt;
+        Vector3 rawVel = (transform.position - lastPos) / dt;
         lastPos = transform.position;
+        // Geglättet (20:10): Neigung/Pupillen zittern nicht mehr
+        // bei jedem Frame-Sprung, Dash bleibt lesbar.
+        smoothVel = Vector3.Lerp(smoothVel, rawVel, dt * 6f);
+        Vector3 vel = smoothVel;
         float speed = vel.magnitude;
         phase += dt * (1.6f + speed * 0.55f);
 
@@ -311,6 +316,8 @@ public class KrakenAnim : MonoBehaviour
                 pos.z -= trail * f;
                 if (front && slamLift != 0f)
                     pos.y += slamLift * f * 0.85f * scaleRef;
+                // Tentakel-Spitzen nie unter den Boden (20:10).
+                pos.y = Mathf.Max(pos.y, 0.10f * scaleRef);
                 tent.segs[i].localPosition = pos;
             }
         }

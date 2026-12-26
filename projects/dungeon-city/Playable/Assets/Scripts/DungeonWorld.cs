@@ -54,6 +54,7 @@ public static class DungeonWorld
 
         MainRoadLamps(t, east, rng);
         MainRoadEdgeStones(t, east, rng);
+        if (!east) LanternStrings(t); // Lichterketten über der Stadt-Hauptstraße
         Riverbanks(t, rng);
 
         if (!east)
@@ -295,20 +296,78 @@ public static class DungeonWorld
     // Lichter gibt es an Markt/Lagerfeuer/Friedhof/Ruinen/Tor.
     static void MainRoadLamps(Transform parent, bool east, System.Random rng)
     {
-        // Ost = rote Wüste (Returnal): Laternen magenta/rot
-        // statt cyan, West bleibt warmes Stadtlicht.
-        Color glow = east ? new Color(1f, 0.30f, 0.45f) : WarmGlow;
-        float d = 6f;
+        // Dichter + Trailer-Farben (20:10): alle 8 m statt 11 m,
+        // West warm mit Pink/Cyan dazwischen wie in den Video-
+        // Bildern, Ost Magenta/Cyan im Wechsel. Nur emissiv.
+        Color[] palette = east
+            ? new[] { new Color(1f, 0.25f, 0.50f), ColdGlow,
+                      new Color(1f, 0.35f, 0.30f), ColdGlow }
+            : new[] { WarmGlow, new Color(1f, 0.30f, 0.60f),
+                      WarmGlow, ColdGlow };
         int side = 1;
-        foreach (var spot in WalkPolyline(MainRoadPoints(east), 6f, 11f))
+        int i = 0;
+        foreach (var spot in WalkPolyline(MainRoadPoints(east), 5f, 8f))
         {
             Vector3 p = spot.point + spot.perp * (2.75f * side);
             if (!LampSpotFree(p)) p = spot.point - spot.perp * (2.75f * side);
-            if (LampSpotFree(p)) Lamp(parent, p, glow);
+            if (LampSpotFree(p)) Lamp(parent, p, palette[i % palette.Length]);
             side = -side;
-            d += 11f;
+            i++;
         }
-        _ = d; _ = rng;
+        _ = rng;
+    }
+
+    // Lichterketten quer über die Hauptstraße der Stadt-Hallen
+    // (Trailer-Look, 20:10): durchhängende Ketten mit warmen/
+    // pinken/cyanen Kugeln in 4,6 m Höhe – Auto (1,65 m) und
+    // Held fahren/laufen drunter durch, kein Collider. Nur an
+    // der geraden Avenue (z=22,5), nicht über Markt/Fluss.
+    static void LanternStrings(Transform parent)
+    {
+        Color[] colors =
+        {
+            WarmGlow, new Color(1f, 0.30f, 0.60f),
+            ColdGlow, new Color(1f, 0.62f, 0.20f),
+        };
+        foreach (float x in new[] { 20.5f, 32.5f, 37.5f, 42f }) // Masten frei von Marktständen
+        {
+            var root = new GameObject("WorldLanternString");
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = new Vector3(x, 0f, 22.5f);
+            var sway = root.AddComponent<WindSway>();
+            sway.amplitude = 0.7f;
+            sway.phase = x * 0.8f;
+            Transform t = root.transform;
+            // Masten beidseits der Straße (ausserhalb der Fahrspur).
+            foreach (float side in new[] { -1f, 1f })
+                Part(t, PrimitiveType.Cylinder, "WorldStringPole",
+                    new Vector3(0f, 2.5f, side * 3.1f),
+                    new Vector3(0.11f, 5f, 0.11f), WoodDark, false);
+            const int bulbs = 9;
+            for (int i = 0; i < bulbs; i++)
+            {
+                float f = i / (float)(bulbs - 1); // 0..1 quer zur Straße
+                float z = -3.1f + f * 6.2f;
+                float sag = Mathf.Sin(f * Mathf.PI) * 0.55f;
+                Part(t, PrimitiveType.Sphere, "WorldStringBulb",
+                    new Vector3(0f, 4.95f - sag, z),
+                    new Vector3(0.17f, 0.21f, 0.17f),
+                    colors[i % colors.Length], false, true);
+                if (i > 0)
+                {
+                    float pf = (i - 1) / (float)(bulbs - 1);
+                    float pz = -3.1f + pf * 6.2f;
+                    float py = 4.95f - Mathf.Sin(pf * Mathf.PI) * 0.55f;
+                    float cy = 4.95f - sag;
+                    var wire = Part(t, PrimitiveType.Cylinder, "WorldStringWire",
+                        new Vector3(0f, (py + cy) * 0.5f + 0.10f, (pz + z) * 0.5f),
+                        new Vector3(0.025f, 0.80f, 0.025f),
+                        new Color(0.08f, 0.08f, 0.09f), false);
+                    wire.transform.localRotation = Quaternion.Euler(
+                        90f + Mathf.Atan2(cy - py, z - pz) * Mathf.Rad2Deg, 0f, 0f);
+                }
+            }
+        }
     }
 
     static bool LampSpotFree(Vector3 p)
@@ -487,6 +546,12 @@ public static class DungeonWorld
         }
         MarketStall(parent, new Vector3(23.2f, 0f, 26f), 90f, new Color(0.55f, 0.12f, 0.08f), rng);
         MarketStall(parent, new Vector3(30.8f, 0f, 26f), -90f, new Color(0.10f, 0.30f, 0.35f), rng);
+        // Markt dichter (20:10): dritter Stand an der Südseite,
+        // Front zum Platz – Hauptstraße (z=22,5) bleibt frei,
+        // Questgeber/Vendor/Cyborg nördlich unberührt.
+        MarketStall(parent, new Vector3(27f, 0f, 28.9f), 180f, new Color(0.45f, 0.20f, 0.45f), rng);
+        Planter(parent, new Vector3(24.2f, 0f, 28.6f), rng);
+        Planter(parent, new Vector3(29.8f, 0f, 28.6f), rng);
         Bench(parent, new Vector3(24.6f, 0f, 26.8f), 180f);
         Bench(parent, new Vector3(29.4f, 0f, 26.8f), 180f);
         Planter(parent, new Vector3(25.1f, 0f, 24.5f), rng);
@@ -641,6 +706,24 @@ public static class DungeonWorld
             pos + new Vector3(0f, 1.65f, 0f), new Vector3(1.4f, 0.18f, 1.4f), StoneGrey, false);
         Part(parent, PrimitiveType.Sphere, "WorldFountainOrb",
             pos + new Vector3(0f, 1.95f, 0f), new Vector3(0.36f, 0.36f, 0.36f), ColdGlow, false, true);
+        // Wasser-Effekt (20:10): Spritzer-Fontäne aus der Schale,
+        // Schaum-Ring + wachsende Ripple-Ringe auf dem Becken.
+        ReturnalBiome.BuildWaterSplash(parent,
+            pos + new Vector3(0f, 1.78f, 0f),
+            34f, 2.5f, 26f, new Color(0.65f, 0.90f, 1f));
+        ReturnalBiome.BuildWaterSplash(parent,
+            pos + new Vector3(0f, 0.58f, 0f),
+            12f, 0.9f, 55f, new Color(0.65f, 0.90f, 1f));
+        for (int i = 0; i < 3; i++)
+        {
+            var ring = Part(parent, PrimitiveType.Cylinder, "WorldFountainRipple",
+                pos + new Vector3(0f, 0.545f, 0f),
+                new Vector3(0.6f, 0.015f, 0.6f),
+                new Color(0.55f, 0.85f, 1f), false, true);
+            var ripple = ring.AddComponent<RippleRing>();
+            ripple.phase = i / 3f;
+            ripple.maxScale = 2.75f;
+        }
     }
 
     // Park-Ecke im Nordwesten der Stadt: Bänke, Blumenbeet und

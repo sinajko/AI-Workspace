@@ -278,6 +278,11 @@ public static class DungeonAssetProps
         var tree = InstantiateProp(parent, path, pos, (float)rng.NextDouble() * 360f, s);
         if (tree == null) return false;
         tree.name = "PackTree";
+        // Baum wiegt sich leicht im Wind (Animationen, 20:10).
+        // Amplitude winzig – Krone bewegt sich, Stamm bleibt.
+        var treeSway = tree.AddComponent<WindSway>();
+        treeSway.amplitude = 0.7f;
+        treeSway.phase = pos.x * 1.1f + pos.z * 0.7f;
         // Blätter dunkles Dungeon-Grün (Janis, 26.12.: „Bäume sind
         // immer noch grün" – zu hell). Blatt-Materialien (Shadergraph
         // mit _TopColor/_BottomColor) werden geklont und dunkler/
@@ -1019,22 +1024,40 @@ public static class DungeonAssetProps
                                   Mathf.Abs(along - 41f) < 2.9f)) continue;
                 if (side == 1 && Mathf.Abs(along - 9f) < 2.9f) continue;
 
-                float height = 3.4f + (float)rng.NextDouble() * 2.6f;
+                // Felsen weiter weg (Janis, 20:10: „die Felsen die
+                // immer noch zu nah am lvl sind"): An den geschlos-
+                // senen Außen-Seiten rückt die Felsfront 2,6 m
+                // HINTER die Wandlinie und wird höher (4,6-7,8 m) –
+                // Klippen-Kulisse hinter der Stadt wie im Trailer,
+                // statt Felsen, die ins Level ragen/verdecken.
+                // An gemeinsamen Wänden (Tor-Seiten) bleibt die
+                // Front an der Wandlinie (sonst stünde der Fels in
+                // der Nachbar-Halle), wird aber niedriger
+                // (2,9-4,3 m), damit man über sie in die nächste
+                // Halle sieht und die Tore offen wirken.
+                bool sharedSide = gateSide;
+                float height = sharedSide
+                    ? 2.9f + (float)rng.NextDouble() * 1.4f
+                    : 4.6f + (float)rng.NextDouble() * 3.2f;
                 if (along < 2f || along > 52f)
                     height += 0.7f; // Ecken höher
                 bool nearTorch = false;
                 foreach (var torch in torches)
                     if (Vector3.Distance(pos, torch) < 2.4f) nearTorch = true;
-                if (nearTorch)
+                if (nearTorch && sharedSide)
                 {
                     pos += outward * 1.15f;
                     height = Mathf.Min(height, 3.0f);
                 }
-                // Innenkante an die Wand-Innenfläche (Arena
-                // x/z = -3..57): Süd -3, Nord 57, West -3, Ost 57.
-                float innerLimit = side == 0 ? -3f
-                    : side == 1 ? 57f
-                    : side == 2 ? -3f : 57f;
+                // Innenkante: Außen-Seiten 2,6 m hinter der Wand-
+                // Innenfläche (Arena x/z = -3..57), Tor-Seiten an
+                // der Wandlinie. Collider entsteht aus den
+                // verschobenen Bounds (PlaceRockAt) – die Wand
+                // bleibt die Gameplay-Grenze, kein Durchlaufen.
+                float setback = sharedSide ? 0f : 2.6f;
+                float innerLimit = side == 0 ? -3f - setback
+                    : side == 1 ? 57f + setback
+                    : side == 2 ? -3f - setback : 57f + setback;
                 PlaceRockAt(parent, pos, height, rng, "PackRockWall",
                     rotY, 1.2f + (float)rng.NextDouble() * 0.3f, alongX,
                     outward, innerLimit, solid: false,
@@ -1045,11 +1068,11 @@ public static class DungeonAssetProps
 
         // Felsgruppen im Level an sinnvollen Stellen: Flussufer,
         // Park-/Ruinen-Ecke. Nicht auf Wegen, nicht im Wasser.
-        PlaceRockAt(parent, new Vector3(10.8f, 0f, 20f), 1.6f, rng, "PackRock", solid: true);
-        PlaceRockAt(parent, new Vector3(16.2f, 0f, 33f), 1.9f, rng, "PackRock", solid: true);
-        PlaceRockAt(parent, new Vector3(37.8f, 0f, 17.6f), 1.5f, rng, "PackRock", solid: true);
-        PlaceRockAt(parent, new Vector3(47.5f, 0f, 36f), 2.0f, rng, "PackRock", solid: true);
-        PlaceRockAt(parent, new Vector3(12.5f, 0f, 47.4f), 2.1f, rng, "PackRock", solid: true);
+        // Innen-Felsen nur noch gezielt + kleiner (20:10): drei
+        // statt fünf, max. 1,4 m, abseits von Wegen/Gebäuden.
+        PlaceRockAt(parent, new Vector3(10.8f, 0f, 20f), 1.25f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(37.8f, 0f, 17.6f), 1.15f, rng, "PackRock", solid: true);
+        PlaceRockAt(parent, new Vector3(47.5f, 0f, 36f), 1.4f, rng, "PackRock", solid: true);
 
         // Geröll vereinzelt (Weg-/Ufer-Nähe, aber nie auf Weg,
         // Fluss oder Sonderstellen).
@@ -1062,18 +1085,18 @@ public static class DungeonAssetProps
             new Vector3(52f, 0f, 12.5f),
         };
         int placed = 0;
-        for (int attempt = 0; attempt < 80 && placed < 14; attempt++)
+        for (int attempt = 0; attempt < 80 && placed < 7; attempt++)
         {
             var p = new Vector3(2f + (float)rng.NextDouble() * 52f, 0f,
                                 2f + (float)rng.NextDouble() * 52f);
-            if (DungeonPaths.IsOnPath(p, 1.7f)) continue;
-            if (ReturnalBiome.IsInRiver(p, 0.9f)) continue;
+            if (DungeonPaths.IsOnPath(p, 2.4f)) continue;
+            if (ReturnalBiome.IsInRiver(p, 1.5f)) continue;
             bool bad = false;
             foreach (var k in keepOut)
-                if (Vector3.Distance(p, k) < 4.5f) bad = true;
+                if (Vector3.Distance(p, k) < 6f) bad = true;
             if (bad) continue;
             if (PlaceRockAt(parent, p,
-                    0.55f + (float)rng.NextDouble() * 0.55f, rng, "PackRubble",
+                    0.45f + (float)rng.NextDouble() * 0.4f, rng, "PackRubble",
                     solid: true))
                 placed++;
         }
@@ -1343,6 +1366,12 @@ public static class DungeonAssetProps
         if (b.min.y + shift.y < 0.35f)
             shift.y += 0.35f - (b.min.y + shift.y);
         flag.transform.localPosition += shift;
+        // Banner weht im Wind (Animationen, 20:10): leichtes
+        // Schaukeln um die Aufhängung, Phase aus der Position,
+        // damit nicht alle synchron wackeln.
+        var sway = flag.AddComponent<WindSway>();
+        sway.amplitude = 2.6f;
+        sway.phase = pos.x * 0.9f + pos.z * 1.3f;
         return true;
     }
 
@@ -1619,7 +1648,14 @@ public static class DungeonAssetProps
                     continue;
                 }
                 float u = targets[i] / foot;
-                house.transform.localScale = Vector3.one * u;
+                // Häuser größer (20:10): Veridian wächst in der
+                // Höhe x1,38 (2 Stockwerke lesbar wie die Code-
+                // Häuser), Grundfläche bleibt – breiter würde in
+                // Türme/Westwand ragen und die Platz-Prüfung
+                // verwerfen. Türen werden mit höher, bleiben aber
+                // im Rahmen (Pack-Tür ~2,1 m -> ~2,9 m am Giebel-
+                // haus, Front bleibt glaubwürdig).
+                house.transform.localScale = new Vector3(u, u * 1.38f, u);
                 Bounds lb2 = LocalBounds(parent, house);
                 Vector3 lp = house.transform.localPosition;
                 lp.x += spots[i].x - lb2.center.x;
@@ -1686,20 +1722,21 @@ public static class DungeonAssetProps
         }
         foreach (var tower in ReturnalBiome.TowerSpots)
         {
-            if (Mathf.Abs(b.center.x - tower.x) < b.extents.x + 2.65f &&
-                Mathf.Abs(b.center.z - tower.z) < b.extents.z + 2.65f)
+            if (Mathf.Abs(b.center.x - tower.x) < b.extents.x + 2.85f &&
+                Mathf.Abs(b.center.z - tower.z) < b.extents.z + 2.85f)
                 return false;
         }
         Vector3[] southHouses =
         {
-            new Vector3(9f, 0f, 2f), new Vector3(18f, 0f, 2f),
+            new Vector3(8.3f, 0f, 2f), new Vector3(18f, 0f, 2f),
             new Vector3(27f, 0f, 5f), new Vector3(36f, 0f, 2f),
-            new Vector3(45f, 0f, 2f),
+            new Vector3(45.7f, 0f, 2f),
         };
         foreach (var h in southHouses)
         {
-            float hx = h.x == 27f ? 3.6f : 2.35f;
-            float hz = h.x == 27f ? 2.6f : 2.1f;
+            // Maße der vergrößerten Häuser (20:10).
+            float hx = h.x == 27f ? 3.9f : 2.9f;
+            float hz = h.x == 27f ? 3.2f : 2.55f;
             if (Mathf.Abs(b.center.x - h.x) < b.extents.x + hx &&
                 Mathf.Abs(b.center.z - h.z) < b.extents.z + hz)
                 return false;

@@ -28,6 +28,9 @@ public class DrivableCar : MonoBehaviour
     bool driving;
     float speed;          // m/s, vorwaerts positiv
     float steerVisual;
+    float wheelSpin;      // akkumulierter Radwinkel (Grad)
+    float bodyRoll, bodyPitch;
+    float carYaw = 28f;
     float enterCooldownUntil;
     readonly List<Renderer> hiddenBody = new List<Renderer>();
     readonly Dictionary<Health, float> runOverCooldown = new Dictionary<Health, float>();
@@ -326,7 +329,8 @@ public class DrivableCar : MonoBehaviour
         float steerAmount = steer * Mathf.Clamp01(Mathf.Abs(speed) / 5f) *
             (handbrake ? 78f : 52f) * Time.deltaTime;
         if (speed < -0.05f) steerAmount = -steerAmount;
-        float newYaw = transform.eulerAngles.y + steerAmount;
+        float newYaw = carYaw + steerAmount;
+        carYaw = newYaw;
         steerVisual = Mathf.Lerp(steerVisual, steer * 26f, Time.deltaTime * 8f);
 
         Vector3 forward = Quaternion.Euler(0f, newYaw, 0f) * Vector3.forward;
@@ -356,12 +360,23 @@ public class DrivableCar : MonoBehaviour
             transform.rotation = Quaternion.Euler(0f, newYaw, 0f);
         }
 
-        // Raeder drehen + Vorderraeder einschlagen.
-        float spin = speed * Time.deltaTime * 135f;
-        foreach (Transform wheel in new[] { wheelFL, wheelFR, wheelRL, wheelRR })
-            if (wheel != null) wheel.Rotate(spin, 0f, 0f, Space.Self);
-        if (wheelFL != null) wheelFL.localRotation = Quaternion.Euler(wheelFL.localEulerAngles.x, steerVisual, 0f);
-        if (wheelFR != null) wheelFR.localRotation = Quaternion.Euler(wheelFR.localEulerAngles.x, steerVisual, 0f);
+        // Raeder drehen + Vorderraeder einschlagen. Winkel wird
+        // akkumuliert (20:10): Vorher ueberschrieb das Lenken den
+        // Spin ueber localEulerAngles (Wrap-Fehler, Raeder
+        // sprangen). Jetzt: hinten reiner Spin, vorne Spin+Lenkung.
+        wheelSpin = (wheelSpin + speed * Time.deltaTime * 135f) % 360f;
+        if (wheelRL != null) wheelRL.localRotation = Quaternion.Euler(wheelSpin, 0f, 0f);
+        if (wheelRR != null) wheelRR.localRotation = Quaternion.Euler(wheelSpin, 0f, 0f);
+        if (wheelFL != null) wheelFL.localRotation = Quaternion.Euler(wheelSpin, steerVisual, 0f);
+        if (wheelFR != null) wheelFR.localRotation = Quaternion.Euler(wheelSpin, steerVisual, 0f);
+        // Karosserie neigt sich in Kurven / nickt beim Gas/Bremsen
+        // (nur Optik am Root, Kollision unveraendert).
+        float rollTarget = -steer * Mathf.Clamp01(Mathf.Abs(speed) / 13f) * 2.6f;
+        float pitchTarget = throttle > 0.01f ? -1.1f
+            : throttle < -0.01f || handbrake ? 1.4f : 0f;
+        bodyRoll = Mathf.Lerp(bodyRoll, rollTarget, Time.deltaTime * 5f);
+        bodyPitch = Mathf.Lerp(bodyPitch, pitchTarget, Time.deltaTime * 5f);
+        transform.rotation = Quaternion.Euler(bodyPitch, carYaw, bodyRoll);
 
         float rpm = Mathf.Clamp01(Mathf.Abs(speed) / 21f) +
             (Mathf.Abs(throttle) > 0.01f ? 0.22f : 0f);

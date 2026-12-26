@@ -342,6 +342,8 @@ public class MutantAnimDriver : MonoBehaviour
     float nextAttackAt;
     int lastHP = -1;
     float getHitUntil;
+    Transform player;
+    float smoothSpeed;
 
     public void Init(Animator anim)
     {
@@ -356,7 +358,12 @@ public class MutantAnimDriver : MonoBehaviour
         if (animator == null || !Application.isPlaying) return;
         Vector3 delta = transform.position - lastPos;
         delta.y = 0f;
-        float speed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        float rawSpeed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        // Geglättet (20:10): rohe Frame-Deltas liessen das Lauf-
+        // Tempo zittern und Beine rutschen.
+        smoothSpeed = Mathf.Lerp(smoothSpeed,
+            Mathf.Min(rawSpeed, 8f), Time.deltaTime * 7f);
+        float speed = smoothSpeed;
         lastPos = transform.position;
 
         // Treffer-Reaktion (HP gefallen). Health hängt am Gegner-
@@ -369,9 +376,13 @@ public class MutantAnimDriver : MonoBehaviour
             lastHP = health.currentHP;
         }
 
-        var p = GameObject.FindGameObjectWithTag("Player");
-        float dist = p != null
-            ? Vector3.Distance(transform.position, p.transform.position)
+        if (player == null)
+        {
+            var p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) player = p.transform;
+        }
+        float dist = player != null
+            ? Vector3.Distance(transform.position, player.position)
             : 99f;
 
         string want;
@@ -420,6 +431,8 @@ public class GhoulAnimDriver : MonoBehaviour
     float nextBiteAt;
     int lastHP = -1;
     float hitUntil;
+    Transform player;
+    float smoothSpeed;
 
     static readonly string[] AllStates =
         { "IdleOne", "IdleAlert", "Sleeps", "AngryReaction", "Hit",
@@ -438,7 +451,10 @@ public class GhoulAnimDriver : MonoBehaviour
         if (animator == null || !Application.isPlaying) return;
         Vector3 delta = transform.position - lastPos;
         delta.y = 0f;
-        float speed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        float rawSpeed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        smoothSpeed = Mathf.Lerp(smoothSpeed,
+            Mathf.Min(rawSpeed, 9f), Time.deltaTime * 7f);
+        float speed = smoothSpeed;
         lastPos = transform.position;
 
         if (health == null) health = GetComponentInParent<Health>();
@@ -449,9 +465,13 @@ public class GhoulAnimDriver : MonoBehaviour
             lastHP = health.currentHP;
         }
 
-        var p = GameObject.FindGameObjectWithTag("Player");
-        float dist = p != null
-            ? Vector3.Distance(transform.position, p.transform.position)
+        if (player == null)
+        {
+            var p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) player = p.transform;
+        }
+        float dist = player != null
+            ? Vector3.Distance(transform.position, player.position)
             : 99f;
 
         string want;
@@ -505,7 +525,15 @@ public class BirdFlock : MonoBehaviour
         // wird – der Schwarm gehört zu seiner Halle.
         transform.localPosition = pos;
         if (tangent.sqrMagnitude > 0.001f)
-            transform.localRotation = Quaternion.LookRotation(tangent, Vector3.up);
+        {
+            // In die Kurve legen (Banking) + leichtes Nicken im
+            // Auf/Ab – wirkt wie Fliegen statt Schienenfahrt.
+            float bank = angularSpeed > 0f ? -14f : 14f;
+            float pitch = Mathf.Cos(Time.time * 0.35f + phase) * 4f;
+            transform.localRotation =
+                Quaternion.LookRotation(tangent, Vector3.up)
+                * Quaternion.Euler(pitch, 0f, bank);
+        }
     }
 }
 
@@ -524,6 +552,10 @@ public class CyborgRpgIdle : MonoBehaviour
 
     Animator animator;
     PlayableGraph graph;
+    AnimationMixerPlayable mixer;
+    AnimationClipPlayable playA, playB;
+    bool useB;
+    float blend; // 0 = A, 1 = B
     bool running;
     float nextGestureAt;
     float gestureEndsAt;
@@ -556,7 +588,21 @@ public class CyborgRpgIdle : MonoBehaviour
 
     void Update()
     {
-        if (!running || gestureClips == null || gestureClips.Length == 0) return;
+        if (!running) return;
+        // Crossfade A<->B (20:10): Gesten blenden weich ein/aus
+        // statt hart zu schneiden.
+        if (graph.IsValid() && mixer.IsValid())
+        {
+            float target = useB ? 1f : 0f;
+            if (Mathf.Abs(blend - target) > 0.001f)
+            {
+                blend = Mathf.MoveTowards(blend, target,
+                    Time.deltaTime / 0.35f);
+                mixer.SetInputWeight(0, 1f - blend);
+                mixer.SetInputWeight(1, blend);
+            }
+        }
+        if (gestureClips == null || gestureClips.Length == 0) return;
         if (!inGesture && Time.time >= nextGestureAt)
         {
             var clip = gestureClips[Random.Range(0, gestureClips.Length)];
@@ -577,8 +623,47 @@ public class CyborgRpgIdle : MonoBehaviour
 
     void Play(AnimationClip clip)
     {
-        if (graph.IsValid()) graph.Destroy();
-        AnimationPlayableUtilities.PlayClip(animator, clip, out graph);
+        // Erster Aufruf: Graph mit 2-Eingang-Mixer bauen.
+        // Danach nur den freien Eingang neu belegen + überblenden.
+        try
+        {
+            if (!graph.IsValid())
+            {
+                graph = PlayableGraph.Create("CyborgRpgIdle");
+                mixer = AnimationMixerPlayable.Create(graph, 2);
+                playA = AnimationClipPlayable.Create(graph, clip);
+                playB = AnimationClipPlayable.Create(graph, clip);
+                graph.Connect(playA, 0, mixer, 0);
+                graph.Connect(playB, 0, mixer, 1);
+                mixer.SetInputWeight(0, 1f);
+                mixer.SetInputWeight(1, 0f);
+                var output = AnimationPlayableOutput.Create(
+                    graph, "CyborgOutput", animator);
+                output.SetSourcePlayable(mixer);
+                graph.Play();
+                useB = false;
+                blend = 0f;
+                return;
+            }
+            if (useB)
+            {
+                playA.SetAnimationClip(clip);
+                playA.SetTime(0);
+                useB = false;
+            }
+            else
+            {
+                playB.SetAnimationClip(clip);
+                playB.SetTime(0);
+                useB = true;
+            }
+        }
+        catch
+        {
+            // Fallback wie bisher: hart spielen statt gar nicht.
+            if (graph.IsValid()) graph.Destroy();
+            AnimationPlayableUtilities.PlayClip(animator, clip, out graph);
+        }
     }
 
     void OnDestroy()
@@ -676,6 +761,9 @@ public class SwamperAnimDriver : MonoBehaviour
     float nextAttackAt;
     float attackUntil;
     float phase;
+    Transform player;
+    float smoothSpeed;
+    float smoothLean;
 
     public void Init(Animator anim, AnimationClip idle, AnimationClip walk,
                      AnimationClip attack, AnimationClip hit)
@@ -697,7 +785,10 @@ public class SwamperAnimDriver : MonoBehaviour
         if (!Application.isPlaying) return;
         Vector3 delta = transform.position - lastPos;
         delta.y = 0f;
-        float speed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        float rawSpeed = Time.deltaTime > 0f ? delta.magnitude / Time.deltaTime : 0f;
+        smoothSpeed = Mathf.Lerp(smoothSpeed,
+            Mathf.Min(rawSpeed, 8f), Time.deltaTime * 7f);
+        float speed = smoothSpeed;
         lastPos = transform.position;
 
         if (health == null) health = GetComponentInParent<Health>();
@@ -708,9 +799,13 @@ public class SwamperAnimDriver : MonoBehaviour
             lastHP = health.currentHP;
         }
 
-        var p = GameObject.FindGameObjectWithTag("Player");
-        float dist = p != null
-            ? Vector3.Distance(transform.position, p.transform.position)
+        if (player == null)
+        {
+            var p = GameObject.FindGameObjectWithTag("Player");
+            if (p != null) player = p.transform;
+        }
+        float dist = player != null
+            ? Vector3.Distance(transform.position, player.position)
             : 99f;
         if (dist < 2.2f && Time.time >= nextAttackAt)
         {
@@ -732,23 +827,138 @@ public class SwamperAnimDriver : MonoBehaviour
 
         // Prozeduraler Anteil immer: schweres Wippen beim Laufen,
         // Ausfall beim Angriff – auch mit Clips lebendiger.
+        // Bob halbiert (20:10): Füße bleiben am Boden statt zu
+        // schweben, Wippen liest sich trotzdem als schwerer Gang.
         float bob = speed > 0.25f
-            ? Mathf.Abs(Mathf.Sin(Time.time * 5.2f + phase)) * 0.07f
-            : Mathf.Sin(Time.time * 1.6f + phase) * 0.02f;
+            ? Mathf.Abs(Mathf.Sin(Time.time * 5.2f + phase)) * 0.035f
+            : Mathf.Sin(Time.time * 1.6f + phase) * 0.012f;
         float lunge = Time.time < attackUntil
             ? Mathf.Sin((attackUntil - Time.time) / 0.55f * Mathf.PI) * 0.28f
             : 0f;
         Vector3 lp = baseLocalPos;
         lp.y += bob;
         transform.localPosition = lp + new Vector3(0f, 0f, lunge);
-        float lean = speed > 0.25f ? 4f : 0f;
+        float leanTarget = (speed > 0.25f ? 4f : 0f)
+            + (Time.time < attackUntil ? 10f : 0f);
+        smoothLean = Mathf.Lerp(smoothLean, leanTarget,
+            Time.deltaTime * 6f);
         transform.localRotation = Quaternion.Euler(
-            lean + (Time.time < attackUntil ? 10f : 0f), 0f,
+            smoothLean, 0f,
             Mathf.Sin(Time.time * 2.6f + phase) * 2f);
     }
 
     void OnDestroy()
     {
         if (graph.IsValid()) graph.Destroy();
+    }
+}
+
+// ----------------------------------------------------------------
+// Wind-Schaukeln (Animationen, 20:10): Banner, Hängeschilder,
+// Bäume, Lichterketten wiegen sich leicht. Rotation um den
+// eigenen Pivot, Phase pro Objekt verschieden (kein Gleich-
+// takt). Nur Play Mode, keine Physik, billig.
+// ----------------------------------------------------------------
+public class WindSway : MonoBehaviour
+{
+    public float amplitude = 2.5f; // Grad
+    public float phase;
+    Quaternion baseRot;
+    bool captured;
+    void Start() { baseRot = transform.localRotation; captured = true; }
+    void Update()
+    {
+        if (!Application.isPlaying || !captured) return;
+        float t = Time.time * 1.35f + phase;
+        float gust = 0.65f + 0.35f * Mathf.Sin(Time.time * 0.23f + phase);
+        transform.localRotation = baseRot * Quaternion.Euler(
+            Mathf.Sin(t) * amplitude * gust, 0f,
+            Mathf.Cos(t * 0.83f) * amplitude * 0.6f * gust);
+    }
+}
+
+// Neon-Flackern (Trailer-Look, 20:10): Emission pulsiert dezent
+// mit gelegentlichem kurzem Einbruch wie ein echtes Neon-
+// Schild. Material wird pro Schild geklont (Renderer.material),
+// Originale bleiben unverändert. Kein echtes Licht.
+public class NeonFlicker : MonoBehaviour
+{
+    public float phase;
+    Material mat;
+    Color baseColor;
+    bool hasEmission;
+    void Start()
+    {
+        phase = (transform.position.x * 1.37f
+               + transform.position.z * 2.11f) % 10f;
+        var r = GetComponent<Renderer>();
+        if (r == null) return;
+        mat = r.material;
+        if (mat != null && mat.HasProperty("_EmissionColor"))
+        {
+            baseColor = mat.GetColor("_EmissionColor");
+            hasEmission = baseColor.maxColorComponent > 0.01f;
+            if (!hasEmission && mat.HasProperty("_BaseColor"))
+            {
+                // Unlit-Material ohne Emission: Basisfarbe nehmen
+                // und als Emission setzen, damit es flackern kann.
+                baseColor = mat.GetColor("_BaseColor");
+                mat.EnableKeyword("_EMISSION");
+                hasEmission = baseColor.maxColorComponent > 0.01f;
+            }
+        }
+    }
+    void Update()
+    {
+        if (!hasEmission || mat == null) return;
+        float t = Time.time + phase;
+        float v = 0.92f + 0.08f * Mathf.Sin(t * 7.3f);
+        // Kurzer Einbruch alle paar Sekunden (deterministisch).
+        float cycle = t % 4.7f;
+        if (cycle < 0.07f) v *= 0.35f;
+        else if (cycle < 0.14f) v *= 0.75f;
+        mat.SetColor("_EmissionColor", baseColor * v);
+    }
+}
+
+// Ripple-Ring auf dem Brunnenwasser (20:10): Ring wächst vom
+// Zentrum zum Beckenrand und blendet aus, drei Ringe versetzt.
+public class RippleRing : MonoBehaviour
+{
+    public float phase;
+    public float maxScale = 2.75f;
+    Material mat;
+    Color baseColor;
+    void Start()
+    {
+        var r = GetComponent<Renderer>();
+        if (r != null)
+        {
+            mat = r.material;
+            if (mat != null && mat.HasProperty("_BaseColor"))
+            {
+                baseColor = mat.GetColor("_BaseColor");
+                if (mat.HasProperty("_Surface"))
+                    mat.SetFloat("_Surface", 1f);
+                if (mat.HasProperty("_ZWrite"))
+                    mat.SetFloat("_ZWrite", 0f);
+                mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                mat.renderQueue = 3001;
+            }
+        }
+    }
+    void Update()
+    {
+        if (!Application.isPlaying) return;
+        float f = (Time.time * 0.28f + phase) % 1f;
+        float sc = Mathf.Lerp(0.5f, maxScale, f);
+        transform.localScale = new Vector3(sc, 0.015f, sc);
+        if (mat != null)
+        {
+            Color c = baseColor;
+            c.a = (1f - f) * 0.55f;
+            if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", c);
+            if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
+        }
     }
 }
