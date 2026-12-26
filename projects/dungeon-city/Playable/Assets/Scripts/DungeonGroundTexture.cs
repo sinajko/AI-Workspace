@@ -31,11 +31,13 @@ using UnityEngine;
 public static class DungeonGroundTexture
 {
     public const int TextureWidth = 2048;
-    public const int TextureHeight = 1024;
-    // Welt-Bereich beider Hallen: West x -3..57, Ost x 57..117,
-    // z -3..57 (ArenaRooms/FloorController.HalfWidth).
-    const float MinX = -3f, MaxX = 117f, MinZ = -3f, MaxZ = 57f;
-    const int MaskW = 512, MaskH = 256;
+    public const int TextureHeight = 2048;
+    // Welt-Bereich aller vier Hallen (Map doppelt so groß,
+    // Janis 26.12. 19:41): x/z -3..117, eine Textur für alles,
+    // jede Halle ein Quadrant (2048x2048 = ca. 17 px/m wie
+    // vorher, mobile-ready).
+    const float MinX = -3f, MaxX = 117f, MinZ = -3f, MaxZ = 117f;
+    const int MaskW = 512, MaskH = 512;
 
     static Texture2D cachedTexture;
     static int cachedSeed;
@@ -46,16 +48,19 @@ public static class DungeonGroundTexture
     // (Einzel-Halle / altes Level 2) – dann bekommt der Westen
     // trotzdem seine Hälfte. Wege müssen schon gebaut sein
     // (DungeonPaths.Segments), damit die Erde um die Wege stimmt.
-    public static void Apply(Transform westRoot, Transform eastRoot, int seed)
+    public static void Apply(Transform westRoot, Transform eastRoot,
+        Transform northWestRoot, Transform northEastRoot, int seed)
     {
         Texture2D tex = GetOrCreateTexture(seed, eastRoot != null);
         if (tex == null) return;
         Material mat = CreateGroundMaterial(tex);
-        ApplyToGround(westRoot, mat, 0f);
-        if (eastRoot != null) ApplyToGround(eastRoot, mat, 0.5f);
+        ApplyToGround(westRoot, mat, 0f, 0f);
+        if (eastRoot != null) ApplyToGround(eastRoot, mat, 0.5f, 0f);
+        if (northWestRoot != null) ApplyToGround(northWestRoot, mat, 0f, 0.5f);
+        if (northEastRoot != null) ApplyToGround(northEastRoot, mat, 0.5f, 0.5f);
     }
 
-    static void ApplyToGround(Transform root, Material mat, float uOffset)
+    static void ApplyToGround(Transform root, Material mat, float uOffset, float vOffset)
     {
         if (root == null || mat == null) return;
         foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
@@ -75,7 +80,7 @@ public static class DungeonGroundTexture
                     ? (verts[i].x - b.min.x) / b.size.x : 0f;
                 float v = b.size.z > 0.01f
                     ? (verts[i].z - b.min.z) / b.size.z : 0f;
-                uvs[i] = new Vector2(uOffset + u * 0.5f, v);
+                uvs[i] = new Vector2(uOffset + u * 0.5f, vOffset + v * 0.5f);
             }
             mesh.uv = uvs;
             var renderer = mf.GetComponent<MeshRenderer>();
@@ -293,6 +298,10 @@ public static class DungeonGroundTexture
                 {
                     foreach (var seg in segments)
                     {
+                        if (x < Mathf.Min(seg.a.x, seg.b.x) - 3f ||
+                            x > Mathf.Max(seg.a.x, seg.b.x) + 3f ||
+                            z < Mathf.Min(seg.a.z, seg.b.z) - 3f ||
+                            z > Mathf.Max(seg.a.z, seg.b.z) + 3f) continue;
                         float d = DistanceToSegment(x, z, seg.a, seg.b)
                                   - seg.width * 0.5f;
                         e = Mathf.Max(e, (1f - Smooth01((d - 0.05f) / 1.15f)) * 0.88f);
@@ -301,71 +310,81 @@ public static class DungeonGroundTexture
                 }
 
                 // Feuchte Ufer + Erde im Flussbett (unter dem Wasser).
-                for (int hall = 0; hall < 2; hall++)
+                for (int hall = 0; hall < 4; hall++)
                 {
-                    float ox = hall * FloorController.HalfWidth;
-                    if (x < ox - 6f || x > ox + 66f) continue;
+                    float ox = (hall % 2) * FloorController.HalfWidth;
+                    float oz = (hall / 2) * FloorController.HalfWidth;
+                    if (x < ox - 6f || x > ox + 66f ||
+                        z < oz - 6f || z > oz + 66f) continue;
                     foreach (var line in rivers)
                     {
                         for (int s = 0; s < line.Length - 1; s++)
                         {
                             float d = DistanceToSegment(
-                                x - ox, z, line[s], line[s + 1])
+                                x - ox, z - oz, line[s], line[s + 1])
                                 - ReturnalBiome.RiverBedWidth * 0.5f;
                             w = Mathf.Max(w, 1f - Smooth01((d + 0.4f) / 2.0f));
                             e = Mathf.Max(e, (1f - Smooth01((d + 0.2f) / 1.1f)) * 0.75f);
                         }
                     }
-                    float basinD = Distance(x - ox, z,
+                    float basinD = Distance(x - ox, z - oz,
                         ReturnalBiome.BasinCenter.x, ReturnalBiome.BasinCenter.z)
                         - ReturnalBiome.BasinRadius;
                     w = Mathf.Max(w, 1f - Smooth01((basinD + 0.4f) / 2.0f));
                 }
 
                 // Feste Orte: Erde an Gebäuden/Plätzen, Wiese im Park.
-                for (int hall = 0; hall < 2; hall++)
+                for (int hall = 0; hall < 4; hall++)
                 {
-                    float ox = hall * FloorController.HalfWidth;
+                    float ox = (hall % 2) * FloorController.HalfWidth;
+                    float oz = (hall / 2) * FloorController.HalfWidth;
                     float lx = x - ox;
-                    if (lx < -6f || lx > 66f) continue;
-                    bool isEast = hall == 1;
+                    float lz = z - oz;
+                    if (lx < -6f || lx > 66f || lz < -6f || lz > 66f) continue;
+                    bool isEast = hall % 2 == 1;
+                    bool isMain = hall == 0;
                     // Türme (5 x 5 m) + Süd-Blöcke.
                     foreach (var t in ReturnalBiome.TowerSpots)
-                        e = Mathf.Max(e, RectMask(lx, z, t.x, t.z, 2.75f, 2.75f, 1.0f));
+                        e = Mathf.Max(e, RectMask(lx, lz, t.x, t.z, 2.75f, 2.75f, 1.0f));
                     foreach (float sx in new[] { 9f, 18f, 36f, 45f })
-                        e = Mathf.Max(e, RectMask(lx, z, sx, 2f, 2.6f, 2.3f, 1.0f));
-                    // Häuser: Süd-Haus in beiden Hallen, Ost-Haus nur Ost.
-                    e = Mathf.Max(e, RectMask(lx, z, 27f, 5f, 3.9f, 2.9f, 1.2f));
+                        e = Mathf.Max(e, RectMask(lx, lz, sx, 2f, 2.6f, 2.3f, 1.0f));
+                    // Häuser: Süd-Haus in allen Hallen, Ost-Haus nur Ost.
+                    e = Mathf.Max(e, RectMask(lx, lz, 27f, 5f, 3.9f, 2.9f, 1.2f));
                     if (isEast)
-                        e = Mathf.Max(e, RectMask(lx, z, 54f, 26f, 2.9f, 3.9f, 1.2f));
+                        e = Mathf.Max(e, RectMask(lx, lz, 54f, 26f, 2.9f, 3.9f, 1.2f));
                     // Lava-Tümpel: verbrannte Erde.
-                    e = Mathf.Max(e, CircleMask(lx, z, 37.5f, 52f, 2.8f, 1.6f));
-                    e = Mathf.Max(e, CircleMask(lx, z, 46.5f, 54f, 2.8f, 1.6f));
-                    e = Mathf.Max(e, CircleMask(lx, z, 52f, 12.5f, 2.7f, 1.6f));
-                    // Spawn: ausgetretene Erde.
-                    if (!isEast)
-                        e = Mathf.Max(e, CircleMask(lx, z, 1f, 1f, 2.2f, 1.8f) * 0.8f);
+                    e = Mathf.Max(e, CircleMask(lx, lz, 37.5f, 52f, 2.8f, 1.6f));
+                    e = Mathf.Max(e, CircleMask(lx, lz, 46.5f, 54f, 2.8f, 1.6f));
+                    e = Mathf.Max(e, CircleMask(lx, lz, 52f, 12.5f, 2.7f, 1.6f));
+                    // Spawn: ausgetretene Erde (nur Haupt-Halle).
+                    if (isMain)
+                        e = Mathf.Max(e, CircleMask(lx, lz, 1f, 1f, 2.2f, 1.8f) * 0.8f);
                     if (!isEast)
                     {
-                        // Markt + Safe Room + Lagerfeuer + Brunnen: Erde.
-                        e = Mathf.Max(e, CircleMask(lx, z, 27f, 26f, 4.4f, 2.0f));
-                        e = Mathf.Max(e, CircleMask(lx, z, 30f, 34f, 3.8f, 1.8f) * 0.8f);
-                        e = Mathf.Max(e, CircleMask(lx, z, 16.5f, 6.5f, 2.1f, 1.6f));
-                        e = Mathf.Max(e, CircleMask(lx, z, 21.5f, 34f, 1.9f, 1.5f) * 0.7f);
+                        // Markt + Lagerfeuer + Brunnen: Erde (beide
+                        // Stadt-Hallen), Safe Room nur Haupt-Halle.
+                        e = Mathf.Max(e, CircleMask(lx, lz, 27f, 26f, 4.4f, 2.0f));
+                        if (isMain)
+                            e = Mathf.Max(e, CircleMask(lx, lz, 30f, 34f, 3.8f, 1.8f) * 0.8f);
+                        e = Mathf.Max(e, CircleMask(lx, lz, 16.5f, 6.5f, 2.1f, 1.6f));
+                        e = Mathf.Max(e, CircleMask(lx, lz, 21.5f, 34f, 1.9f, 1.5f) * 0.7f);
                         // Park-Ecke: extra Wiese.
-                        b = Mathf.Max(b, CircleMask(lx, z, 17f, 46f, 5.5f, 3.5f));
+                        b = Mathf.Max(b, CircleMask(lx, lz, 17f, 46f, 5.5f, 3.5f));
                     }
                     else
                     {
                         // Friedhof + Ruinen + End-Platz: Erde/Moos statt Wiese.
-                        e = Mathf.Max(e, CircleMask(lx, z, 45.5f, 6.5f, 3.7f, 2.0f) * 0.8f);
-                        e = Mathf.Max(e, CircleMask(lx, z, 17f, 46f, 3.9f, 2.0f) * 0.75f);
-                        e = Mathf.Max(e, CircleMask(lx, z, 49.8f, 27.5f, 2.6f, 1.6f));
+                        e = Mathf.Max(e, CircleMask(lx, lz, 45.5f, 6.5f, 3.7f, 2.0f) * 0.8f);
+                        e = Mathf.Max(e, CircleMask(lx, lz, 17f, 46f, 3.9f, 2.0f) * 0.75f);
+                        e = Mathf.Max(e, CircleMask(lx, lz, 49.8f, 27.5f, 2.6f, 1.6f));
                     }
                 }
 
-                // Tor-Platz in der gemeinsamen Wand.
+                // Tor-Plätze in den gemeinsamen Wänden (alle vier).
                 e = Mathf.Max(e, CircleMask(x, z, 57f, 30f, 3.8f, 2.0f));
+                e = Mathf.Max(e, CircleMask(x, z, 57f, 90f, 3.8f, 2.0f));
+                e = Mathf.Max(e, CircleMask(x, z, 30f, 57f, 3.8f, 2.0f));
+                e = Mathf.Max(e, CircleMask(x, z, 90f, 57f, 3.8f, 2.0f));
 
                 // Erdstreifen an den Außenwänden (unter den Türmen/
                 // Bäumen), aber nicht als harte Linie.

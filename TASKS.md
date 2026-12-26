@@ -209,3 +209,8 @@ Janis hat echtes Gameplay aufgenommen (Win+G) und als nicht gelistet hochgeladen
 - [ ] Janis schaut den Schnitt an. Upload auf YouTube @Sinajko erst nach seinem ausdruecklichen Ja.
 
 - Gameplay-Video mit Sprachuntermalung ansehen (dungeon-city-gameplay-voice.mp4), dann Upload entscheiden.
+
+## Map doppelt so groß (Janis, 2026-12-26 19:41 Uhr)
+- [x] Spielfläche verdoppelt: 2x2 Hallen statt 2, Arena 120x120 m (x/z -3..117) statt 120x60, Fläche exakt x2. Südwest Stadt (Spawn/Safe Room/Quest/Auto), Südost Crimson, Nordwest Stadt, Nordost Crimson; Durchgänge + Verbinder-Wege + Tor-Plätze an allen gemeinsamen Wänden, Hauptstraße weiter durchgehend, Nord-Verbinder als geprüfte Route.
+- [x] Alles skaliert mit: 24 Spawn-Zonen (Spawns in Spielernähe), Pathfinder 120x120, eine Boden-Textur 2048x2048 (Quadrant je Halle), Felsring/Berge um die neue Map, Mimic/Vögel/Kakteen/Veridian je Halle, Trickle-Cap 16, Truhen-Cap 5.
+- [ ] Janis-Test: Play, Hauptstraße abfahren, durchs Ost-Tor und Nord-Tor, Nord-Hallen ansehen – fühlt es sich doppelt so groß an, FPS ok, keine roten Fehler?

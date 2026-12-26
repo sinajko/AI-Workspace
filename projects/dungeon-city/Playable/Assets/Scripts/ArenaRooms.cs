@@ -36,17 +36,45 @@ public static class ArenaRooms
     // hindurch (siehe FloorController/LevelBuilderEditor).
     public const float PassageMinZ = 24f;
     public const float PassageMaxZ = 36f;
+    // Durchgänge nach Norden (Map doppelt so groß, Janis 26.12.
+    // 19:41): Die Map ist jetzt 2x2 Hallen (120x120 m statt
+    // 120x60) – Südwest Stadt, Südost Crimson, Nordwest Stadt,
+    // Nordost Crimson. Öffnung in Nord-/Südwand bei x 24..36.
+    public const float PassageMinX = 24f;
+    public const float PassageMaxX = 36f;
 
     public static Room[] Build(Transform parent, float minX, float minZ, float maxX, float maxZ,
-        bool openEast = false, bool openWest = false)
+        bool openEast = false, bool openWest = false,
+        bool openNorth = false, bool openSouth = false)
     {
-        // Outer walls. Ost-/Westwand auf Wunsch mit Durchgangs-
-        // Öffnung (zwei Wandstücke statt einem), damit die zweite
-        // Halle daneben nahtlos anschliesst.
-        Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
-            new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
-        Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
-            new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
+        // Outer walls. Wände auf Wunsch mit Durchgangs-Öffnung
+        // (zwei Wandstücke statt einem), damit die Nachbar-Halle
+        // nahtlos anschliesst (Ost/West und seit der doppelt so
+        // großen Map auch Nord/Süd).
+        if (openSouth)
+        {
+            Wall(parent, new Vector3((minX - WallThick + PassageMinX) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
+                new Vector3(PassageMinX - (minX - WallThick), WallHeight, WallThick));
+            Wall(parent, new Vector3((PassageMaxX + maxX + WallThick) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
+                new Vector3((maxX + WallThick) - PassageMaxX, WallHeight, WallThick));
+        }
+        else
+            Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, minZ - WallThick * 0.5f),
+                new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
+        if (openNorth)
+        {
+            Wall(parent, new Vector3((minX - WallThick + PassageMinX) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
+                new Vector3(PassageMinX - (minX - WallThick), WallHeight, WallThick));
+            Wall(parent, new Vector3((PassageMaxX + maxX + WallThick) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
+                new Vector3((maxX + WallThick) - PassageMaxX, WallHeight, WallThick));
+            // Warmes Licht im Nord-Durchgang, wie am Ost-Tor.
+            DungeonLights.AddFlickerLight(parent,
+                new Vector3((PassageMinX + PassageMaxX) * 0.5f, 2.2f, maxZ),
+                new Color(1f, 0.55f, 0.15f), 11f, 3.2f);
+        }
+        else
+            Wall(parent, new Vector3((minX + maxX) * 0.5f, WallHeight * 0.5f, maxZ + WallThick * 0.5f),
+                new Vector3(maxX - minX + WallThick * 2f, WallHeight, WallThick));
         if (openWest)
         {
             Wall(parent, new Vector3(minX - WallThick * 0.5f, WallHeight * 0.5f, (minZ - WallThick + PassageMinZ) * 0.5f),
@@ -116,6 +144,8 @@ public static class ArenaRooms
             // an den echten Außenwänden des großen Levels.
             if (openWest && i >= 6 && i <= 8) continue;
             if (openEast && i >= 9) continue;
+            if (openSouth && i <= 2) continue;
+            if (openNorth && i >= 3 && i <= 5) continue;
             // Eins pro Seite mit Licht: Süd-Mitte, Nord-Mitte,
             // West-Mitte, Ost-Mitte.
             bool withLight = (i == 1) || (i == 4) || (i == 7) || (i == 10);

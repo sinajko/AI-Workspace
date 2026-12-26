@@ -19,6 +19,8 @@ public static class LevelBuilderEditor
 {
     const string RootName = "DungeonCity_Level";
     const string RootNameOst = "DungeonCity_Level_Ost";
+    const string RootNameNordWest = "DungeonCity_Level_NordWest";
+    const string RootNameNordOst = "DungeonCity_Level_NordOst";
     // Janis' eigener Bereich (26.12.): Alles unter „Janis_Level"
     // überlebt jeden Neuaufbau. Der Builder legt das Objekt nur an,
     // falls es fehlt, und löscht/verändert es nie – auch „Level aus
@@ -56,6 +58,10 @@ public static class LevelBuilderEditor
         if (old != null) Undo.DestroyObjectImmediate(old);
         var oldOst = GameObject.Find(RootNameOst);
         if (oldOst != null) Undo.DestroyObjectImmediate(oldOst);
+        var oldNordWest = GameObject.Find(RootNameNordWest);
+        if (oldNordWest != null) Undo.DestroyObjectImmediate(oldNordWest);
+        var oldNordOst = GameObject.Find(RootNameNordOst);
+        if (oldNordOst != null) Undo.DestroyObjectImmediate(oldNordOst);
         var staleLevel2 = GameObject.Find(RootName2);
         if (staleLevel2 != null) Undo.DestroyObjectImmediate(staleLevel2);
         var staleEntrance = GameObject.Find(EntranceRootName);
@@ -70,9 +76,13 @@ public static class LevelBuilderEditor
         // Durchgang), Safe Room + Cyborg-Wache hier.
         ArenaRooms.Room[] westRooms = BuildHalf(root.transform, theme, layout, floorSeed,
             openEast: FloorController.OneBigLevel, openWest: false,
-            skipEastHouse: FloorController.OneBigLevel, withSafeRoomAndCyborg: true);
+            openNorth: FloorController.OneBigLevel, openSouth: false,
+            east: false, skipEastHouse: FloorController.OneBigLevel,
+            withSafeRoomAndCyborg: true);
         ArenaRooms.Room[] floorRooms = westRooms;
         GameObject eastRoot = null;
+        GameObject northWestRoot = null;
+        GameObject northEastRoot = null;
 
         // Arena-Grenzen aus den Zonen (Zonen haben 1,5 m Abstand
         // zur Wand).
@@ -83,27 +93,67 @@ public static class LevelBuilderEditor
 
         if (FloorController.OneBigLevel)
         {
-            // Ost-Hälfte: die bisherige untere Ebene, jetzt daneben
-            // auf y=0 statt darunter. Gebaut wird bei (0,0,0) wie
-            // früher Level 2, danach um HalfWidth nach Osten
-            // geschoben – alle Platzierungen laufen lokal.
-            var westSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+            // Map doppelt so groß (Janis, 26.12. 19:41): 2x2
+            // Hallen, Arena 120x120 m. Jede Halle lokal gebaut,
+            // dann an ihren Platz geschoben. Verbinder + Tor-
+            // Plätze unter dem West-Root, damit Janis sie
+            // anfassen kann.
+            var savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+
             eastRoot = new GameObject(RootNameOst);
             Undo.RegisterCreatedObjectUndo(eastRoot, "Dungeon City Ost-Halle bauen");
             ArenaRooms.Room[] eastRooms = BuildHalf(eastRoot.transform, theme, layout, floorSeed + 555,
                 openEast: false, openWest: true,
-                skipEastHouse: false, withSafeRoomAndCyborg: false);
+                openNorth: true, openSouth: false,
+                east: true, skipEastHouse: false, withSafeRoomAndCyborg: false);
             eastRoot.transform.position = new Vector3(FloorController.HalfWidth, 0f, 0f);
-            floorRooms = FloorController.MergeRooms(westRooms, eastRooms);
-            FloorController.MergePathSegments(westSegs);
-            // Verbinder-Steinweg durch den Durchgang – Teil der
-            // Hauptstraße, also in Hauptweg-Breite. Dazu der
-            // Tor-Platz (Säulen, Banner, Wegweiser) unter dem
-            // West-Root, damit Janis ihn anfassen kann.
+            floorRooms = FloorController.MergeRooms(floorRooms, eastRooms,
+                new Vector2(FloorController.HalfWidth, 0f));
+            FloorController.MergePathSegments(savedSegs,
+                new Vector3(FloorController.HalfWidth, 0f, 0f));
+            savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+
+            northWestRoot = new GameObject(RootNameNordWest);
+            Undo.RegisterCreatedObjectUndo(northWestRoot, "Dungeon City Nordwest-Halle bauen");
+            ArenaRooms.Room[] northWestRooms = BuildHalf(northWestRoot.transform, theme, layout, floorSeed + 1111,
+                openEast: true, openWest: false,
+                openNorth: false, openSouth: true,
+                east: false, skipEastHouse: true, withSafeRoomAndCyborg: false);
+            northWestRoot.transform.position = new Vector3(0f, 0f, FloorController.HalfWidth);
+            floorRooms = FloorController.MergeRooms(floorRooms, northWestRooms,
+                new Vector2(0f, FloorController.HalfWidth));
+            FloorController.MergePathSegments(savedSegs,
+                new Vector3(0f, 0f, FloorController.HalfWidth));
+            savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+
+            northEastRoot = new GameObject(RootNameNordOst);
+            Undo.RegisterCreatedObjectUndo(northEastRoot, "Dungeon City Nordost-Halle bauen");
+            ArenaRooms.Room[] northEastRooms = BuildHalf(northEastRoot.transform, theme, layout, floorSeed + 1666,
+                openEast: false, openWest: true,
+                openNorth: false, openSouth: true,
+                east: true, skipEastHouse: false, withSafeRoomAndCyborg: false);
+            northEastRoot.transform.position = new Vector3(FloorController.HalfWidth, 0f, FloorController.HalfWidth);
+            floorRooms = FloorController.MergeRooms(floorRooms, northEastRooms,
+                new Vector2(FloorController.HalfWidth, FloorController.HalfWidth));
+            FloorController.MergePathSegments(savedSegs,
+                new Vector3(FloorController.HalfWidth, 0f, FloorController.HalfWidth));
+
             DungeonPaths.AddSegment(root.transform, FloorController.ConnectorA, FloorController.ConnectorMid, DungeonPaths.MainRoadWidth);
             DungeonPaths.AddSegment(root.transform, FloorController.ConnectorMid, FloorController.ConnectorB, DungeonPaths.MainRoadWidth);
+            DungeonPaths.AddSegment(root.transform,
+                FloorController.ConnectorA + new Vector3(0f, 0f, FloorController.HalfWidth),
+                FloorController.ConnectorMid + new Vector3(0f, 0f, FloorController.HalfWidth), DungeonPaths.MainRoadWidth);
+            DungeonPaths.AddSegment(root.transform,
+                FloorController.ConnectorMid + new Vector3(0f, 0f, FloorController.HalfWidth),
+                FloorController.ConnectorB + new Vector3(0f, 0f, FloorController.HalfWidth), DungeonPaths.MainRoadWidth);
+            foreach (var seg in DungeonPaths.NorthConnectors)
+                DungeonPaths.AddSegment(root.transform, seg.a, seg.b, seg.width);
             DungeonWorld.BuildPassagePlaza(root.transform);
+            DungeonWorld.BuildPassagePlaza(root.transform, FloorController.HalfWidth);
+            DungeonWorld.BuildNorthGatePlaza(root.transform, 30f);
+            DungeonWorld.BuildNorthGatePlaza(root.transform, 30f + FloorController.HalfWidth);
             maxX += FloorController.HalfWidth;
+            maxZ += FloorController.HalfWidth;
         }
 
         // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
@@ -111,7 +161,9 @@ public static class LevelBuilderEditor
         // Verbinder stehen jetzt, die Textur wird mit der Szene
         // gespeichert.
         DungeonGroundTexture.Apply(root.transform,
-            eastRoot != null ? eastRoot.transform : null, floorSeed);
+            eastRoot != null ? eastRoot.transform : null,
+            northWestRoot != null ? northWestRoot.transform : null,
+            northEastRoot != null ? northEastRoot.transform : null, floorSeed);
 
         // Berg-Kulisse rund ums Level (Janis, 26.12.): Berge
         // außerhalb der Felswand, Level steht in einer Landschaft.
@@ -151,6 +203,8 @@ public static class LevelBuilderEditor
         // auf URP umstellen, damit Janis nichts manuell upgraden muss.
         DungeonMaterialFix.FixUnder(root);
         if (eastRoot != null) DungeonMaterialFix.FixUnder(eastRoot);
+        if (northWestRoot != null) DungeonMaterialFix.FixUnder(northWestRoot);
+        if (northEastRoot != null) DungeonMaterialFix.FixUnder(northEastRoot);
         // Schatten-Einstellungen der Pipeline (Sonne von oben).
         URPNeonSetupPlus.TunePipeline();
 
@@ -170,7 +224,8 @@ public static class LevelBuilderEditor
     // parent steht beim Bau auf (0,0,0) – die Ost-Hälfte wird
     // danach um HalfWidth nach Osten geschoben.
     static ArenaRooms.Room[] BuildHalf(Transform parent, FloorTheme theme, LayoutMode layout, int seed,
-        bool openEast, bool openWest, bool skipEastHouse, bool withSafeRoomAndCyborg)
+        bool openEast, bool openWest, bool openNorth, bool openSouth,
+        bool east, bool skipEastHouse, bool withSafeRoomAndCyborg)
     {
         ThemeProfile themeProfile = ThemeProfile.Make(theme);
         themeProfile.Apply();
@@ -186,7 +241,8 @@ public static class LevelBuilderEditor
         float minZ = -generator.tileSize * 0.5f;
         float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;
         float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
-        ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ, openEast, openWest);
+        ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ,
+            openEast, openWest, openNorth, openSouth);
 
         // Returnal biome + city. keepClearPoint hält den alten
         // Bogen-Platz (28, 0, 47) frei – dort steht kein Bogen
@@ -195,19 +251,19 @@ public static class LevelBuilderEditor
         ReturnalBiome.SkipEastHouse = skipEastHouse;
         // Schöne Welt: West = Stadt, Ost = Wildnis (openWest ist
         // die Ost-Halle mit Durchgang in der Westwand).
-        ReturnalBiome.EastHall = openWest;
+        ReturnalBiome.EastHall = east;
         ReturnalBiome.Build(parent, rooms, seed);
-        ReturnalBiome.BuildCity(parent, rooms, seed, openWest);
+        ReturnalBiome.BuildCity(parent, rooms, seed, east);
 
         // Echte Deko-Props aus EMBERHOLD und dem Lite-Dungeon-Pack
         // (Tische, Fässer, Truhen ...). Fehlt ein Pack, passiert
         // still gar nichts – der Level bleibt wie bisher. Fackeln
         // und Bäume kommen aus ArenaRooms/ReturnalBiome.
-        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, openWest);
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, east);
 
         // Felsring statt Mauer (Janis, 26.12.): große Pack-Felsen
         // entlang der Außenwände, Durchgang/Fluss/Fackeln frei.
-        DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest);
+        DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest, openNorth, openSouth);
 
         // Inferno-Lava im Boss-Bereich. Fehlt ein Pack, passiert
         // still gar nichts.
@@ -215,14 +271,14 @@ public static class LevelBuilderEditor
 
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer).
-        DungeonWorld.BuildHalfDeco(parent, rooms, seed, openWest);
+        DungeonWorld.BuildHalfDeco(parent, rooms, seed, east);
 
         // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm,
         // echte Veridian-Häuser in der West-Stadt.
-        DungeonAssetProps.PlaceMimicTraps(parent, openWest);
-        DungeonAssetProps.PlaceBirdFlocks(parent, openWest);
-        DungeonAssetProps.PlaceVeridianHouses(parent, openWest);
-        DungeonAssetProps.PlaceAlienCacti(parent, openWest, seed);
+        DungeonAssetProps.PlaceMimicTraps(parent, east);
+        DungeonAssetProps.PlaceBirdFlocks(parent, east);
+        DungeonAssetProps.PlaceVeridianHouses(parent, east);
+        DungeonAssetProps.PlaceAlienCacti(parent, east, seed);
 
         if (withSafeRoomAndCyborg)
         {
@@ -328,7 +384,7 @@ public static class LevelBuilderEditor
             new Vector3(CaveLevel.CaveCenter.x, -Level2Depth + 1f, CaveLevel.CaveCenter.z));
 
         // Boden-Textur wie beim Haupt-Level (West-Hälfte).
-        DungeonGroundTexture.Apply(root2.transform, null, floorSeed);
+        DungeonGroundTexture.Apply(root2.transform, null, null, null, floorSeed);
 
         // Pink-Fix wie beim Haupt-Level (siehe BuildLevelInScene).
         DungeonMaterialFix.FixUnder(root2);
@@ -374,7 +430,8 @@ public static class LevelBuilderEditor
         // Level 2 unter dem Boden samt Eingangs-Bogen.
         // „Janis_Level" wird hier bewusst NICHT gelöscht.
         bool any = false;
-        foreach (string name in new[] { RootName, RootNameOst, RootName2, EntranceRootName })
+        foreach (string name in new[] { RootName, RootNameOst, RootNameNordWest,
+                                        RootNameNordOst, RootName2, EntranceRootName })
         {
             var obj = GameObject.Find(name);
             if (obj != null)

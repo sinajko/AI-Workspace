@@ -35,14 +35,14 @@ public class WaveManager : MonoBehaviour
     bool cleared;
     float trickleTimer;
     const float TrickleInterval = 5f;
-    const int TrickleCap = 12;
+    const int TrickleCap = 16; // Map doppelt so groß: etwas mehr Nachschub
     const int KillsPerElite = 15;
 
     // Random treasure chests: one spawns every 40 s at a random spot,
     // at most 3 at once, each with a golden beacon so Janis can find it.
     float chestTimer;
     const float ChestInterval = 40f;
-    const int ChestCap = 3;
+    const int ChestCap = 5; // Map doppelt so groß: mehr Truhen verteilt
     int chestsAlive;
 
     public void StartWaves(int floorNumber)
@@ -178,6 +178,19 @@ public class WaveManager : MonoBehaviour
                     return r;
             }
         }
+        // Sonst eine Zone in Spielernähe (Map ist jetzt 120x120,
+        // 24 Zonen – Gegner am anderen Ende der Welt wären leer
+        // statt bedrohlich). Fallback: irgendeine Zone.
+        var near = new System.Collections.Generic.List<ArenaRooms.Room>();
+        foreach (var r in rooms)
+        {
+            if (!r.valid) continue;
+            Vector2 c = (r.min + r.max) * 0.5f;
+            float dx = c.x - player.position.x;
+            float dz = c.y - player.position.z;
+            if (dx * dx + dz * dz <= 55f * 55f) near.Add(r);
+        }
+        if (near.Count > 0) return near[Random.Range(0, near.Count)];
         return rooms[Random.Range(0, rooms.Length)];
     }
 
@@ -548,31 +561,81 @@ public class FloorController : MonoBehaviour
         // Durchgang in der Ostwand, Ost-Haus weg (stand vor dem
         // Durchgang).
         ArenaRooms.Room[] floorRooms = BuildHalf(contentRoot, generator, floorSeed,
-            openEast: OneBigLevel, openWest: false, skipEastHouse: OneBigLevel);
+            openEast: OneBigLevel, openWest: false,
+            openNorth: OneBigLevel, openSouth: false,
+            east: false, skipEastHouse: OneBigLevel, mainHall: true);
         Transform eastRoot = null;
+        Transform northWestRoot = null;
+        Transform northEastRoot = null;
 
         if (OneBigLevel)
         {
-            // Ost-Hälfte: die bisherige untere Ebene, jetzt daneben
-            // auf y=0 statt darunter. Gebaut wird bei (0,0,0) wie
-            // früher Level 2, danach um HalfWidth nach Osten
-            // geschoben – alle Platzierungen laufen lokal.
-            var westSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+            // Map doppelt so groß (Janis, 26.12. 19:41): 2x2
+            // Hallen statt 2 – Arena 120x120 m (x/z -3..117),
+            // Fläche exakt doppelt. Südwest Stadt (Spawn/Safe
+            // Room), Südost Crimson, Nordwest Stadt, Nordost
+            // Crimson. Jede Halle wird lokal bei (0,0,0) gebaut
+            // und dann an ihren Platz geschoben; Durchgänge in
+            // allen gemeinsamen Wänden, Verbinder-Wege + Tor-
+            // Plätze an jedem Durchgang.
+            var savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+
             var eastObj = new GameObject("LevelOst");
             eastRoot = eastObj.transform;
             eastObj.transform.SetParent(contentRoot, false);
             var eastGen = eastObj.AddComponent<DungeonGenerator>();
             ArenaRooms.Room[] eastRooms = BuildHalf(eastObj.transform, eastGen, floorSeed + 555,
-                openEast: false, openWest: true, skipEastHouse: false);
+                openEast: false, openWest: true,
+                openNorth: true, openSouth: false,
+                east: true, skipEastHouse: false, mainHall: false);
             eastObj.transform.position = new Vector3(HalfWidth, 0f, 0f);
-            floorRooms = MergeRooms(floorRooms, eastRooms);
-            MergePathSegments(westSegs);
-            // Verbinder-Steinweg durch den Durchgang – Teil der
-            // Hauptstraße, also in Hauptweg-Breite. Dazu der
-            // Tor-Platz (Säulen, Banner, Wegweiser).
+            floorRooms = MergeRooms(floorRooms, eastRooms, new Vector2(HalfWidth, 0f));
+            MergePathSegments(savedSegs, new Vector3(HalfWidth, 0f, 0f));
+            savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+
+            var northWestObj = new GameObject("LevelNordWest");
+            northWestRoot = northWestObj.transform;
+            northWestObj.transform.SetParent(contentRoot, false);
+            var northWestGen = northWestObj.AddComponent<DungeonGenerator>();
+            ArenaRooms.Room[] northWestRooms = BuildHalf(northWestObj.transform, northWestGen, floorSeed + 1111,
+                openEast: true, openWest: false,
+                openNorth: false, openSouth: true,
+                east: false, skipEastHouse: true, mainHall: false);
+            northWestObj.transform.position = new Vector3(0f, 0f, HalfWidth);
+            floorRooms = MergeRooms(floorRooms, northWestRooms, new Vector2(0f, HalfWidth));
+            MergePathSegments(savedSegs, new Vector3(0f, 0f, HalfWidth));
+            savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
+
+            var northEastObj = new GameObject("LevelNordOst");
+            northEastRoot = northEastObj.transform;
+            northEastObj.transform.SetParent(contentRoot, false);
+            var northEastGen = northEastObj.AddComponent<DungeonGenerator>();
+            ArenaRooms.Room[] northEastRooms = BuildHalf(northEastObj.transform, northEastGen, floorSeed + 1666,
+                openEast: false, openWest: true,
+                openNorth: false, openSouth: true,
+                east: true, skipEastHouse: false, mainHall: false);
+            northEastObj.transform.position = new Vector3(HalfWidth, 0f, HalfWidth);
+            floorRooms = MergeRooms(floorRooms, northEastRooms, new Vector2(HalfWidth, HalfWidth));
+            MergePathSegments(savedSegs, new Vector3(HalfWidth, 0f, HalfWidth));
+
+            // Verbinder-Steinwege durch alle Durchgänge – Ost/West
+            // in Hauptweg-Breite, Nord-Verbinder als geprüfte
+            // Route (DungeonPaths.NorthConnectors). Dazu die
+            // Tor-Plätze (Säulen, Banner, Wegweiser).
             DungeonPaths.AddSegment(contentRoot, ConnectorA, ConnectorMid, DungeonPaths.MainRoadWidth);
             DungeonPaths.AddSegment(contentRoot, ConnectorMid, ConnectorB, DungeonPaths.MainRoadWidth);
+            DungeonPaths.AddSegment(contentRoot,
+                ConnectorA + new Vector3(0f, 0f, HalfWidth),
+                ConnectorMid + new Vector3(0f, 0f, HalfWidth), DungeonPaths.MainRoadWidth);
+            DungeonPaths.AddSegment(contentRoot,
+                ConnectorMid + new Vector3(0f, 0f, HalfWidth),
+                ConnectorB + new Vector3(0f, 0f, HalfWidth), DungeonPaths.MainRoadWidth);
+            foreach (var seg in DungeonPaths.NorthConnectors)
+                DungeonPaths.AddSegment(contentRoot, seg.a, seg.b, seg.width);
             DungeonWorld.BuildPassagePlaza(contentRoot);
+            DungeonWorld.BuildPassagePlaza(contentRoot, HalfWidth);
+            DungeonWorld.BuildNorthGatePlaza(contentRoot, 30f);
+            DungeonWorld.BuildNorthGatePlaza(contentRoot, 30f + HalfWidth);
         }
         else
         {
@@ -586,17 +649,24 @@ public class FloorController : MonoBehaviour
         // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
         // eingemalt) – erst jetzt, weil die Weg-Segmente beider
         // Hallen + Verbinder bekannt sein müssen.
-        DungeonGroundTexture.Apply(contentRoot, eastRoot, floorSeed);
+        DungeonGroundTexture.Apply(contentRoot, eastRoot,
+            northWestRoot, northEastRoot, floorSeed);
 
         // Berg-Kulisse rund ums Level + (ohne Packs im Player-
         // Build) Code-Felsring statt Mauer.
         DungeonTerrain.BuildMountainBackdrop(contentRoot, floorSeed);
 #if !UNITY_EDITOR
         DungeonTerrain.BuildRockRingCode(contentRoot, floorSeed,
-            OneBigLevel, false);
+            OneBigLevel, false, OneBigLevel, false);
         if (eastRoot != null)
             DungeonTerrain.BuildRockRingCode(eastRoot, floorSeed + 555,
-                false, true);
+                false, true, true, false);
+        if (northWestRoot != null)
+            DungeonTerrain.BuildRockRingCode(northWestRoot, floorSeed + 1111,
+                true, false, false, true);
+        if (northEastRoot != null)
+            DungeonTerrain.BuildRockRingCode(northEastRoot, floorSeed + 1666,
+                false, true, false, true);
 #endif
 
         specialRooms.contentRoot = contentRoot;
@@ -612,7 +682,7 @@ public class FloorController : MonoBehaviour
             specialRooms.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
 
         float mapWidth = generator.width * generator.tileSize * (OneBigLevel ? 2f : 1f);
-        float mapHeight = generator.height * generator.tileSize;
+        float mapHeight = generator.height * generator.tileSize * (OneBigLevel ? 2f : 1f);
         Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
         if (playerTransform != null)
             playerTransform.position = new Vector3(0f, 1f, 0f);
@@ -654,7 +724,8 @@ public class FloorController : MonoBehaviour
     // unten). Gebaut wird vor dem Pfadfinder-Grid-Rebuild, damit
     // Gegner um die festen Props herum laufen.
     private ArenaRooms.Room[] BuildHalf(Transform parent, DungeonGenerator gen, int seed,
-        bool openEast, bool openWest, bool skipEastHouse)
+        bool openEast, bool openWest, bool openNorth, bool openSouth,
+        bool east, bool skipEastHouse, bool mainHall)
     {
         ThemeProfile themeProfile = ThemeProfile.Make(theme);
         themeProfile.Apply();
@@ -670,50 +741,52 @@ public class FloorController : MonoBehaviour
         float minZ = -gen.tileSize * 0.5f;
         float maxX = gen.width * gen.tileSize - gen.tileSize * 0.5f;
         float maxZ = gen.height * gen.tileSize - gen.tileSize * 0.5f;
-        ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ, openEast, openWest);
+        ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ,
+            openEast, openWest, openNorth, openSouth);
 
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
         ReturnalBiome.SkipEastHouse = skipEastHouse;
-        // Schöne Welt: West = Stadt, Ost = Wildnis (openWest ist
-        // die Ost-Halle mit Durchgang in der Westwand).
-        ReturnalBiome.EastHall = openWest;
+        // Schöne Welt: West-Hallen = Stadt, Ost-Hallen = Crimson-
+        // Wildnis (Identität hängt an der Spalte, nicht am Tor).
+        ReturnalBiome.EastHall = east;
         ReturnalBiome.Build(parent, rooms, seed);
-        ReturnalBiome.BuildCity(parent, rooms, seed, openWest);
+        ReturnalBiome.BuildCity(parent, rooms, seed, east);
 
 #if UNITY_EDITOR
         // Im Editor (Play ohne Szenen-Level) dieselben Pack-Props wie
         // beim Levelbau – im Player-Build fällt das weg, dann bleibt
         // der Code-Level. Fehlt das Pack, passiert still nichts.
-        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, openWest);
+        DungeonAssetProps.PlaceRoomProps(parent, rooms, seed, east);
         // Cyborg-Waechter auch im frischen Play-Level (vorher nur
-        // im Editor-Levelbau, Play loeschte ihn weg). Nur West-
-        // Halle (openWest = Ost-Halle), neben Safe Room/Quest.
-        if (!openWest && parent.Find("PackCyborgGuard") == null)
+        // im Editor-Levelbau, Play loeschte ihn weg). Nur in der
+        // Haupt-Halle (Südwest, neben Safe Room/Quest).
+        if (mainHall && parent.Find("PackCyborgGuard") == null)
             DungeonAssetProps.TryPlaceCyborgGuard(parent, new Vector3(29.2f, 0f, 32.4f), 215f);
-        DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest);
+        DungeonAssetProps.PlaceRockRing(parent, seed, openEast, openWest, openNorth, openSouth);
         DungeonAssetProps.PlaceInfernoBossArea(parent, rooms, seed);
         // Neue Packs (26.12.): Fallen-Truhen (Mimic), Vogelschwarm
-        // über der Halle, echte Veridian-Häuser in der West-Stadt.
-        DungeonAssetProps.PlaceMimicTraps(parent, openWest);
-        DungeonAssetProps.PlaceBirdFlocks(parent, openWest);
-        DungeonAssetProps.PlaceVeridianHouses(parent, openWest);
+        // über der Halle, echte Veridian-Häuser in den West-Städten.
+        DungeonAssetProps.PlaceMimicTraps(parent, east);
+        DungeonAssetProps.PlaceBirdFlocks(parent, east);
+        DungeonAssetProps.PlaceVeridianHouses(parent, east);
         // Zweite Asset-Runde (16:59): Alien-Kakteen-Gruppen.
-        DungeonAssetProps.PlaceAlienCacti(parent, openWest, seed);
+        DungeonAssetProps.PlaceAlienCacti(parent, east, seed);
 #else
         // Player-Build ohne Packs: Fallen-Truhen als Code-Variante.
-        MimicTrap.PlaceAll(parent, openWest);
+        MimicTrap.PlaceAll(parent, east);
 #endif
         // Welt-Deko (Markt/Lagerfeuer/Brunnen bzw. Friedhof/Ruinen,
         // Laternen an der Hauptstraße, Flussufer) – Code-Deko läuft
         // auch im Player-Build, Pack-Teile nur im Editor.
-        DungeonWorld.BuildHalfDeco(parent, rooms, seed, openWest);
+        DungeonWorld.BuildHalfDeco(parent, rooms, seed, east);
         return rooms;
     }
 
     // Raum-Zonen beider Hallen zu einer Liste (Ost-Zonen um
     // HalfWidth nach Osten versetzt, Welt-Koordinaten) – Spawns,
     // Truhen und Wellen nutzen dann das ganze große Level.
-    public static ArenaRooms.Room[] MergeRooms(ArenaRooms.Room[] west, ArenaRooms.Room[] east)
+    public static ArenaRooms.Room[] MergeRooms(ArenaRooms.Room[] west, ArenaRooms.Room[] east,
+        Vector2 offset)
     {
         var merged = new ArenaRooms.Room[west.Length + east.Length];
         west.CopyTo(merged, 0);
@@ -722,8 +795,8 @@ public class FloorController : MonoBehaviour
             merged[west.Length + i] = new ArenaRooms.Room
             {
                 valid = east[i].valid,
-                min = east[i].min + new Vector2(HalfWidth, 0f),
-                max = east[i].max + new Vector2(HalfWidth, 0f),
+                min = east[i].min + offset,
+                max = east[i].max + offset,
             };
         }
         return merged;
@@ -734,10 +807,10 @@ public class FloorController : MonoBehaviour
     // gerade die Ost-Segmente in lokalen Koordinaten – die werden
     // um HalfWidth versetzt dazu gepackt. Danach den Verbinder
     // durch den Durchgang mit AddSegment ergänzen.
-    public static void MergePathSegments(System.Collections.Generic.List<DungeonPaths.Segment> westSegs)
+    public static void MergePathSegments(System.Collections.Generic.List<DungeonPaths.Segment> westSegs,
+        Vector3 offset)
     {
         var merged = new System.Collections.Generic.List<DungeonPaths.Segment>(westSegs);
-        Vector3 offset = new Vector3(HalfWidth, 0f, 0f);
         foreach (var s in DungeonPaths.Segments)
             merged.Add(new DungeonPaths.Segment(s.a + offset, s.b + offset, s.width));
         var a = new Vector3[merged.Count];
@@ -796,7 +869,8 @@ public class FloorController : MonoBehaviour
             removed++;
         }
         foreach (string rootName in new[]
-                 { "DungeonCity_Level", "DungeonCity_Level_Ost" })
+                 { "DungeonCity_Level", "DungeonCity_Level_Ost",
+                   "DungeonCity_Level_NordWest", "DungeonCity_Level_NordOst" })
         {
             var root = GameObject.Find(rootName);
             if (root != null)

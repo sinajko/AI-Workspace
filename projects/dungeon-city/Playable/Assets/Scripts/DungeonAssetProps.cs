@@ -900,7 +900,8 @@ public static class DungeonAssetProps
     // sichtbar. Dazu Felsgruppen an Flussufern/Ecken und
     // Geröll vereinzelt im Level.
     public static void PlaceRockRing(Transform parent, int seed,
-                                     bool openEast, bool openWest)
+                                     bool openEast, bool openWest,
+                                     bool openNorth = false, bool openSouth = false)
     {
         if (parent == null) return;
         if (LoadPrefab(RockBigPrefabs[0]) == null) return;
@@ -940,6 +941,10 @@ public static class DungeonAssetProps
                 if (openEast && side == 3 && along > 20.5f && along < 39.5f)
                     continue;
                 if (openWest && side == 2 && along > 20.5f && along < 39.5f)
+                    continue;
+                if (openNorth && side == 1 && along > 20.5f && along < 39.5f)
+                    continue;
+                if (openSouth && side == 0 && along > 20.5f && along < 39.5f)
                     continue;
                 // Fluss-Durchlässe: Südwand x≈13,5 und 41,
                 // Nordwand x≈9 – Wasser fließt durch die Felsen.

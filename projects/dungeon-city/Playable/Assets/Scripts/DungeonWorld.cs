@@ -85,10 +85,14 @@ public static class DungeonWorld
     // Wegweiser und zwei Laternen am Verbinder-Weg. GateElectricArc
     // lässt im Play Mode kleine Lichtbögen zwischen den Säulen-
     // Glühkugeln springen (kein Collider, Öffnung bleibt frei).
-    public static void BuildPassagePlaza(Transform parent)
+    // zOffset: 0 = Süd-Tor (z=30), 60 = Nord-Tor (z=90) der
+    // doppelt so großen Map. Alle Positionen unten sind relativ
+    // zu z=30 gebaut und werden um zOffset verschoben.
+    public static void BuildPassagePlaza(Transform parent, float zOffset = 0f)
     {
         if (parent == null) return;
         var root = new GameObject("WeltDeko_Tor");
+        root.transform.position = new Vector3(0f, 0f, zOffset);
         root.transform.SetParent(parent, false);
         root.AddComponent<GateElectricArc>();
         Transform t = root.transform;
@@ -144,6 +148,54 @@ public static class DungeonWorld
         Lamp(t, new Vector3(52f, 0f, 31.2f), WarmGlow);
         Lamp(t, new Vector3(62f, 0f, 31.2f), ColdGlow);
         _ = rng;
+    }
+
+    // Tor-Platz am Nord-Durchgang (Map doppelt so groß):
+    // Säulen in der Wandlinie z=57 bei gateX-7/gateX+7 (Öffnung
+    // x 24..36 bzw. 84..96 bleibt frei), Balken mit Neon darüber,
+    // Runen-Ring und Laternen am Verbinder-Weg.
+    public static void BuildNorthGatePlaza(Transform parent, float gateX)
+    {
+        if (parent == null) return;
+        var root = new GameObject("WeltDeko_NordTor");
+        root.transform.SetParent(parent, false);
+        Transform t = root.transform;
+        float gz = 57f;
+        var disc = Part(t, PrimitiveType.Cylinder, "WorldNorthGatePlaza",
+            new Vector3(gateX, 0.025f, gz), new Vector3(8.4f, 0.05f, 8.4f),
+            new Color(0.30f, 0.27f, 0.24f), false);
+        var discMat = DungeonCityVisuals.CreateTexturedMaterial("floor_stone", new Vector2(3f, 3f));
+        if (discMat != null)
+        {
+            if (discMat.HasProperty("_BaseColor")) discMat.SetColor("_BaseColor", new Color(0.85f, 0.78f, 0.68f));
+            if (discMat.HasProperty("_Color")) discMat.SetColor("_Color", new Color(0.85f, 0.78f, 0.68f));
+            disc.GetComponent<Renderer>().material = discMat;
+        }
+        for (int i = 0; i < 16; i++)
+        {
+            float ang = i * Mathf.PI * 2f / 16f;
+            var rune = Part(t, PrimitiveType.Cube, "WorldNorthGateRune",
+                new Vector3(gateX + Mathf.Cos(ang) * 3.6f, 0.07f, gz + Mathf.Sin(ang) * 3.6f),
+                new Vector3(0.55f, 0.05f, 0.16f), WarmGlow, false, true);
+            rune.transform.localRotation = Quaternion.Euler(0f, -ang * Mathf.Rad2Deg, 0f);
+        }
+        GatePillar(t, new Vector3(gateX - 7f, 0f, gz));
+        GatePillar(t, new Vector3(gateX + 7f, 0f, gz));
+        Part(t, PrimitiveType.Cube, "WorldNorthGateBeam",
+            new Vector3(gateX, 3.75f, gz), new Vector3(14.5f, 0.5f, 0.9f), WoodDark, false);
+        Part(t, PrimitiveType.Cube, "WorldNorthGateNeon",
+            new Vector3(gateX, 3.45f, gz), new Vector3(13f, 0.08f, 0.2f), ColdGlow, false, true);
+#if UNITY_EDITOR
+        DungeonAssetProps.TryPlaceBannerAt(t, new Vector3(gateX - 7f, 3.25f, gz - 0.72f), 0f, 0.5f);
+        DungeonAssetProps.TryPlaceBannerAt(t, new Vector3(gateX + 7f, 3.25f, gz - 0.72f), 0f, 0.5f);
+        DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(gateX - 5.4f, 0f, gz - 1.4f), 0f);
+        DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(gateX + 5.4f, 0f, gz - 1.4f), 0f);
+        DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(gateX - 5.4f, 0f, gz + 1.4f), 0f);
+        DungeonAssetProps.TryPlaceBrazierAt(t, new Vector3(gateX + 5.4f, 0f, gz + 1.4f), 0f);
+#endif
+        Signpost(t, new Vector3(gateX + 2.8f, 0f, gz - 2.2f));
+        Lamp(t, new Vector3(gateX - 1.2f, 0f, gz - 5f), WarmGlow);
+        Lamp(t, new Vector3(gateX - 1.2f, 0f, gz + 5f), ColdGlow);
     }
 
     static void GatePillar(Transform parent, Vector3 pos)

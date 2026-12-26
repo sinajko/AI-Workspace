@@ -111,6 +111,42 @@ public static class DungeonPaths
         if (parent == null) return;
         Material curbMat = DungeonCityVisuals.CreateMaterial(new Color(0.16f, 0.15f, 0.14f));
         BuildSegment(parent, a, b, width, curbMat);
+        // Auch eintragen, damit Spawns/Props den Verbinder meiden
+        // (fehlte früher – der Ost-Verbinder war unsichtbar).
+        Segments.Add(new Segment(a, b, width));
+    }
+
+    // Nord-Verbinder der doppelt so großen Map (2x2 Hallen,
+    // Welt-Koordinaten): von der Süd-Halle durchs Nord-Tor
+    // (x 24..36 bei z=57) in die Nord-Halle, Route zwischen
+    // Süd-Haus und Süd-Block hindurch (geprüft). IsOnPath hält
+    // diese Strecken schon beim Bau jeder Halle frei, obwohl
+    // die Segmente erst nach allen Hallen gelegt werden.
+    public static readonly Segment[] NorthConnectors =
+    {
+        new Segment(new Vector3(27f, 0f, 42f), new Vector3(28.5f, 0f, 48f), MainRoadWidth),
+        new Segment(new Vector3(28.5f, 0f, 48f), new Vector3(28.5f, 0f, 57f), MainRoadWidth),
+        new Segment(new Vector3(28.5f, 0f, 57f), new Vector3(22.5f, 0f, 59.5f)),
+        new Segment(new Vector3(22.5f, 0f, 59.5f), new Vector3(21.85f, 0f, 62f)),
+        new Segment(new Vector3(21.85f, 0f, 62f), new Vector3(21.85f, 0f, 70f)),
+        new Segment(new Vector3(21.85f, 0f, 70f), new Vector3(27f, 0f, 72f)),
+        new Segment(new Vector3(87f, 0f, 42f), new Vector3(88.5f, 0f, 48f), MainRoadWidth),
+        new Segment(new Vector3(88.5f, 0f, 48f), new Vector3(88.5f, 0f, 57f), MainRoadWidth),
+        new Segment(new Vector3(88.5f, 0f, 57f), new Vector3(82.5f, 0f, 59.5f)),
+        new Segment(new Vector3(82.5f, 0f, 59.5f), new Vector3(81.85f, 0f, 62f)),
+        new Segment(new Vector3(81.85f, 0f, 62f), new Vector3(81.85f, 0f, 70f)),
+        new Segment(new Vector3(81.85f, 0f, 70f), new Vector3(87f, 0f, 72f)),
+    };
+
+    static bool NearSegment(Vector2 p, Segment s, float extraMargin)
+    {
+        float half = s.width * 0.5f + extraMargin;
+        Vector2 a = new Vector2(s.a.x, s.a.z);
+        Vector2 b = new Vector2(s.b.x, s.b.z);
+        Vector2 ab = b - a;
+        float len2 = ab.sqrMagnitude;
+        float t = len2 > 0.0001f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2) : 0f;
+        return (p - (a + ab * t)).sqrMagnitude < half * half;
     }
 
     // Liegt diese Position auf einem Weg (2D, x/z)? extraMargin gibt
@@ -119,18 +155,20 @@ public static class DungeonPaths
     // Segmente (noch kein Level gebaut) gilt alles als frei.
     public static bool IsOnPath(Vector3 worldPos, float extraMargin = 0f)
     {
-        if (Segments.Count == 0) return false;
         Vector2 p = new Vector2(worldPos.x, worldPos.z);
         foreach (var s in Segments)
+            if (NearSegment(p, s, extraMargin)) return true;
+        // Nord-Verbinder freihalten: Beim Bau einer Halle sind
+        // die Koordinaten lokal (0..57) – der Punkt wird in alle
+        // vier Hallen-Offsets übersetzt und gegen die Welt-
+        // Segmente geprüft. So steht keine Deko auf der Route,
+        // egal in welcher Halle sie gerade gebaut wird.
+        foreach (var s in NorthConnectors)
         {
-            float half = s.width * 0.5f + extraMargin;
-            Vector2 a = new Vector2(s.a.x, s.a.z);
-            Vector2 b = new Vector2(s.b.x, s.b.z);
-            Vector2 ab = b - a;
-            float len2 = ab.sqrMagnitude;
-            float t = len2 > 0.0001f ? Mathf.Clamp01(Vector2.Dot(p - a, ab) / len2) : 0f;
-            Vector2 closest = a + ab * t;
-            if ((p - closest).sqrMagnitude < half * half) return true;
+            if (NearSegment(p, s, extraMargin)) return true;
+            if (NearSegment(p + new Vector2(60f, 0f), s, extraMargin)) return true;
+            if (NearSegment(p + new Vector2(0f, 60f), s, extraMargin)) return true;
+            if (NearSegment(p + new Vector2(60f, 60f), s, extraMargin)) return true;
         }
         return false;
     }

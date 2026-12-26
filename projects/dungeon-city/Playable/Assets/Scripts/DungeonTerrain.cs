@@ -41,19 +41,21 @@ public static class DungeonTerrain
         // Naher Ring: dunkle Berge direkt hinter der Felswand.
         // Südseite ausgelassen (Kamera schaut von Süden, Berge
         // dort würden die Sicht versperren).
+        // Map doppelt so groß (120x120): Ringe um die neue
+        // Mitte (57,57), Radien entsprechend größer.
         BuildRing(root.transform, rng, variants, nearMat,
-                  26, 80f, 50f, 17f, 34f, true, seed);
+                  34, 82f, 82f, 17f, 34f, true, seed);
         // Ferner Ring: höhere, durch Nebel aufgehellte Silhouetten,
         // im Süden nur niedrige Hügel hinter der Kamera.
         BuildRing(root.transform, rng, variants, farMat,
-                  18, 98f, 64f, 28f, 54f, false, seed + 7);
+                  24, 102f, 102f, 28f, 54f, false, seed + 7);
     }
 
     static void BuildRing(Transform parent, System.Random rng, Mesh[] variants,
                           Material mat, int count, float radiusX, float radiusZ,
                           float minHeight, float maxHeight, bool near, int seed)
     {
-        Vector3 center = new Vector3(57f, 0f, 27f);
+        Vector3 center = new Vector3(57f, 0f, 57f); // Map-Mitte (2x2 Hallen)
         for (int i = 0; i < count; i++)
         {
             float angle = (i + (float)rng.NextDouble() * 0.7f) / count
@@ -162,7 +164,8 @@ public static class DungeonTerrain
     // stattdessen DungeonAssetProps.PlaceRockRing mit echten
     // Pack-Felsen.
     public static void BuildRockRingCode(Transform parent, int seed,
-                                         bool openEast, bool openWest)
+                                         bool openEast, bool openWest,
+                                         bool openNorth = false, bool openSouth = false)
     {
         if (parent == null) return;
         var rng = new System.Random(seed + 90210);
@@ -193,6 +196,10 @@ public static class DungeonTerrain
                 if (openEast && side == 3 && along > 20.5f && along < 39.5f)
                     continue;
                 if (openWest && side == 2 && along > 20.5f && along < 39.5f)
+                    continue;
+                if (openNorth && side == 1 && along > 20.5f && along < 39.5f)
+                    continue;
+                if (openSouth && side == 0 && along > 20.5f && along < 39.5f)
                     continue;
                 if (side == 0 && (Mathf.Abs(along - 13.5f) < 2.9f ||
                                   Mathf.Abs(along - 41f) < 2.9f)) continue;
