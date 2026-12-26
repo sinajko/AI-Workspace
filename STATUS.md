@@ -1,3 +1,8 @@
+## Dungeon City – Editor-Ansicht automatisch Play-Stand (27.12.2026, 00:20 Uhr)
+- Janis: "in der bearbeiten ansicht sind die wege noch die alten". Ursache: gespeicherte Szene war alter Bau-Stand, Play baut immer frisch, Editor nicht.
+- Fix: Bau-Version in LevelData (CurrentBuildVersion 2026122701, bei sichtbaren Level-Aenderungen erhoehen). LevelBuilderEditor prueft beim Start/Szenen-Oeffnen/Script-Reload: Szene aelter als Code -> Level automatisch neu bauen + speichern + alle Hallen zeigen, kein Klick noetig. Janis_Level immer unberuehrt, Hand-Aenderungen nur dort sicher.
+- Nur statische Checks. Test: Unity-Fenster anklicken (rekompilieren), kurz warten, Console "Editor-Ansicht ist jetzt Play-Stand", Bearbeiten-Ansicht zeigt neue saubere Wege. Falls nicht: Menue Dungeon City -> Level in Szene bauen, dann Strg+S.
+
 ## Dungeon City – Wege sauber statt Band-Flecken (27.12.2026, 00:18 Uhr)
 - Janis: "die wege sind immernoch kacke". Ursache: Waldboden-Band-Mesh je Segment, transparent ueberlappend an jedem Stoss = Flecken; Blatt-Textur (grau/orange) wirkte dreckig, Raender unsauber.
 - Fix: Band-Mesh komplett raus (BuildSegment registriert nur noch das Segment). Weg wird als sauberer Waldboden direkt in die Boden-Textur gemalt: Abstandsfeld (1024er Feld, pro Segment nur Bounding-Box gerastert) zu genau Janis' Zeichnungs-Linien, festgetretene Erde, Mitte heller, schmaler dunkler Saum, Kante weich (0,6 m) ins Moos, feine Koernung, seltene matte Blatt-/Stein-Sprenkler. Keine Stoesse/Flecken, folgt Terrain exakt, Bruecken/Tore unveraendert, ClearPaths/IsOnPath unveraendert (Wege komplett frei). Erd-Schulter um Wege schmaler/schwaecher, Leucht-Adern nicht auf Wegen. Alte ForestPath-Baender aus gespeicherter Szene werden beim Play geloescht.

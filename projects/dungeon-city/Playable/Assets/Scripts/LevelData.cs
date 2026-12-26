@@ -18,6 +18,14 @@ public class LevelData : MonoBehaviour
 
     public int seed = 1337;
 
+    // Bau-Version der gespeicherten Szene (Janis, 27.12. 00:20:
+    // "in der bearbeiten ansicht sind die wege noch die alten").
+    // Bei jeder sichtbaren Level-Aenderung erhoehen - der Editor
+    // baut die Szene dann beim Start selbst neu und speichert,
+    // damit Bearbeiten-Ansicht = Play-Stand. Janis_Level bleibt.
+    public const int CurrentBuildVersion = 2026122701;
+    public int buildVersion;
+
     // Steinwege (DungeonPaths): Start- und Endpunkte aller Segmente,
     // damit Play sie aus der Szene wieder eintragen kann (ArenaRooms
     // läuft bei einem Szenen-Level nicht, die Wege stehen aber schon

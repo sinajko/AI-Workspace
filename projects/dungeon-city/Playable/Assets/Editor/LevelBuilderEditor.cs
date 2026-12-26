@@ -45,6 +45,27 @@ public static class LevelBuilderEditor
                         GameObject.Find(RootNameNordOst) != null;
         if (allThere)
         {
+            // Editor-Ansicht = Play-Stand (Janis, 27.12. 00:20:
+            // alte Wege in der Bearbeiten-Ansicht): Ist die
+            // gespeicherte Szene aelter als der Code, baut der
+            // Editor sie selbst neu und speichert. Eigene Sachen
+            // unter Janis_Level bleiben immer unberuehrt.
+            var levelData = Object.FindObjectOfType<LevelData>();
+            int sceneVersion = levelData != null ? levelData.buildVersion : 0;
+            if (sceneVersion < LevelData.CurrentBuildVersion &&
+                !SessionState.GetBool("DC_AutoRebuilt", false))
+            {
+                SessionState.SetBool("DC_AutoRebuilt", true);
+                Debug.Log("Dungeon City: Szene ist alter Stand (Version " +
+                          sceneVersion + "), baue Editor-Level neu auf " +
+                          "Play-Stand und speichere. Janis_Level bleibt.");
+                BuildLevelInScene();
+                EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+                ShowAllHalls();
+                Debug.Log("Dungeon City: Editor-Ansicht ist jetzt Play-Stand " +
+                          "(Version " + LevelData.CurrentBuildVersion + ").");
+                return;
+            }
             if (!SessionState.GetBool("DC_HallsShown", false))
             {
                 SessionState.SetBool("DC_HallsShown", true);
@@ -274,6 +295,7 @@ public static class LevelBuilderEditor
         levelData.mapCellsX = Mathf.CeilToInt((maxX - minX) / levelData.cellSize);
         levelData.mapCellsZ = Mathf.CeilToInt((maxZ - minZ) / levelData.cellSize);
         levelData.seed = seed;
+        levelData.buildVersion = LevelData.CurrentBuildVersion;
 
         // Steinwege in die LevelData, damit Play sie aus der Szene
         // wieder eintragen kann (Spawns meiden die Wege auch mit
