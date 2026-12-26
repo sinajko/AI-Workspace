@@ -50,6 +50,7 @@ public class CameraDirector : MonoBehaviour
         sweepT += Time.deltaTime / 2.5f;
         float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sweepT));
         transform.position = Vector3.Lerp(sweepFrom, follow.target.position + follow.offset, k);
+        transform.LookAt(follow.target.position);
         transform.position += CameraShake2.CurrentOffset;
         if (sweepT >= 1f)
         {

@@ -269,3 +269,9 @@ Janis: „bau die wege geiler .. und denk an die häuser alle.." Details in STAT
 Janis: „du hast einzelne textuzrenb nur einla verwendet. vervielfälltige sie und bau sie ein wo sie passen" Details in STATUS.md „Dungeon City – Texturen vervielfältigt (26.12.2026)".
 
 - [ ] Play → START: (1) Wege/Plätze mit wechselndem Kopfsteinpflaster (Yughues-Varianten) statt überall gleich? (2) Häuser mit Fassaden-Schild über der Tür, Ruinen mit verwittertem Rest? (3) Außenmauern abwechselnd Fels/alte Stadtmauer/Neon-Adern, Ruinen-Mauern mit Fassaden-Texturen, Friedhof dunkler Blut-Boden? (4) Nichts pink, FPS ok?
+
+## Nächster Schritt – Spielfigur mittig im Play Mode prüfen (26.12.2026, 21:25 Uhr)
+
+Janis: „die spielfigur ist auch nicht in der mitte des games glaub ich" Details in STATUS.md „Dungeon City – Spielfigur mittig (26.12.2026)".
+
+- [ ] Play → START: Held exakt in der Bildmitte (stehen, laufen, kämpfen, Boss-Welle)? V Ego: Crosshair mittig, Waffe unten rechts? Zoom/Steuerung wie bisher?

@@ -435,3 +435,11 @@ Jetzt verwendet:
 - **floor_blood:** Friedhofsboden dunkel getönt (zusätzlich zu Safe/Treasure Room).
 - **ground_dark / floor_stone:** bleiben Basis an Mauern/Wegen/Plätzen, jetzt im Wechsel statt überall gleich.
 - Eine Haus-Textur (Atlas) bleibt, Balance/Janis_Level unberührt, nichts pink, keine neuen Dateien. Nur statische Checks, kein Unity-Lauf.
+
+## Dungeon City – Spielfigur mittig (26.12.2026, 21:25 Uhr)
+
+Janis: „die spielfigur ist auch nicht in der mitte des games glaub ich"
+
+Ursache: Follow-Offset (0,11,-12) zeigt mit 42,5° auf den Helden, Kamera-Rotation war aber fest 55° – Held stand über der Bildmitte. Dazu zog das Gegner-Tracking den Fokus bis 2,5 m weg und der Fokus-Smooth (dt*3) hing beim Laufen hinterher.
+
+Fix: SimpleFollow schaut per LookAt immer auf den Fokus (Held = Bildmitte), Intro-Sweep ebenso, Start-Rotation 42,5°, Gegner-Vorlauf auf max. 1,0 m / Gewicht 0,06 reduziert, Fokus-Smooth dt*8. Zoom (Boss), Steuerung und Ego unverändert; Ego-Crosshair war bereits exakt mittig (Screen.width/height * 0,5).

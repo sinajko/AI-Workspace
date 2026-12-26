@@ -164,7 +164,7 @@ public class BootstrapFull : MonoBehaviour
             go.tag = "MainCamera";
         }
         cam.transform.position = new Vector3(0,11,-12);
-        cam.transform.rotation = Quaternion.Euler(55,0,0);
+        cam.transform.rotation = Quaternion.Euler(42.5f,0,0); // Held mittig: atan(11/12)
         cam.clearFlags = CameraClearFlags.SolidColor;
         cam.backgroundColor = new Color(0.02f, 0.02f, 0.03f);
         // Without an AudioListener Unity plays no sound at all (the log

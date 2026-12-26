@@ -217,8 +217,10 @@ public class SimpleFollow : MonoBehaviour
     // so the fight stays in frame (the camera stays "behind" the enemy
     // the player is fighting). No enemy nearby = plain player follow.
     public float enemyTrackRange = 22f;
-    public float enemyTrackWeight = 0.15f;
-    public float enemyTrackMaxShift = 2.5f;
+    // Spielfigur in der Mitte (Janis, 26.12. 21:25): Gegner-
+    // Tracking nur noch dezenter Vorlauf, Held bleibt zentriert.
+    public float enemyTrackWeight = 0.06f;
+    public float enemyTrackMaxShift = 1.0f;
     Transform trackedEnemy;
     float nextScan;
     Vector3 smoothFocus;
@@ -241,10 +243,15 @@ public class SimpleFollow : MonoBehaviour
         }
         // Smooth the focus itself, so the camera glides instead of jumping.
         if (!focusInit) { smoothFocus = focus; focusInit = true; }
-        smoothFocus = Vector3.Lerp(smoothFocus, focus, Time.deltaTime * 3f);
+        smoothFocus = Vector3.Lerp(smoothFocus, focus, Time.deltaTime * 8f);
         // CameraDirector.Zoom pulls the camera back during boss waves.
         Vector3 off = offset * CameraDirector.Zoom;
         transform.position = Vector3.Lerp(transform.position, smoothFocus + off, Time.deltaTime * smooth);
+        // Spielfigur exakt in der Bildmitte (Janis, 26.12. 21:25):
+        // Kamera schaut immer auf den Fokus (Held). Vorher war die
+        // Rotation fest 55 Grad, der Offset (0,11,-12) zeigt aber
+        // mit 42,5 Grad auf den Helden – er stand ueber der Mitte.
+        transform.LookAt(smoothFocus);
         // Screen shake is a temporary offset on top, never a position snap.
         transform.position += CameraShake2.CurrentOffset;
     }
