@@ -1,3 +1,9 @@
+## Dungeon City – Janis Bearbeitung bleibt (27.12.2026, 00:27 Uhr)
+- Janis: "schau mal habe bearbeitet kannst du das sehen? und bleibt das jetzt immer?"
+- Geprueft: Editor-Log zeigt Auto-Neubau auf Version 2026122702 fertig + gespeichert, Play vorher "Level fertig gebaut". SampleScene.unity 00:27:10 gespeichert, 135 MB, Unity danach sauber geschlossen. Welche Objekte er genau bewegt hat, steht nicht im Log (Szene 135 MB, nicht direkt lesbar).
+- Sicherung: Kopie SampleScene-backup-janis-20261227.unity.bak im Projektordner auf PC. Zusaetzlich Auto-Backup der Szene vor jedem kuenftigen Auto-Neubau (LevelBuilderEditor).
+- Bleibt es? Unter Janis_Level: immer, Play/Editor-Neubau fassen es nie an. In DungeonCity_Level: bleibt in der Szene, bis naechste Bau-Version den Editor-Neubau ausloest (dann Backup) und Play baut immer frisch aus Code. Einfach: eigene Sachen unter Janis_Level ziehen + Strg+S.
+
 ## Dungeon City – Fliegende Objekte komplett raus (27.12.2026, 00:21 Uhr)
 - Janis: "es gibt irgentwie 100000 fliegende objekte entferne diese mal die brauchen wir snih"
 - Entfernt: schwebende Kristall-Splitter (FloatingShard) + Sporen-Wolken je Halle, 70 Gluehwuermchen je Halle, Vogelschwaerme (PlaceBirdFlocks No-Op, Aufrufe raus), schwebende Sporen/Staub um Spieler (AmbientDust). Alte Objekte aus gespeicherter Szene werden beim Play geloescht, Editor-Bau-Version 2026122702 (Szene baut sich selbst neu). Bleibt: Licht, kurze Effekte (Schuesse, Blitze, Feuer), Loot, FloatingText, Mond/Sterne, Regen.

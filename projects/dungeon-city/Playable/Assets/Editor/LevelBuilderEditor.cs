@@ -56,6 +56,30 @@ public static class LevelBuilderEditor
                 !SessionState.GetBool("DC_AutoRebuilt", false))
             {
                 SessionState.SetBool("DC_AutoRebuilt", true);
+                // Sicherung vor Auto-Neubau (Janis, 27.12. 00:27:
+                // "habe bearbeitet, bleibt das jetzt immer?"):
+                // Szene als .bak kopieren, damit keine Hand-
+                // Bearbeitung verloren geht, auch ausserhalb von
+                // Janis_Level.
+                try
+                {
+                    string scenePath = EditorSceneManager.GetActiveScene().path;
+                    if (!string.IsNullOrEmpty(scenePath))
+                    {
+                        string backup = System.IO.Path.Combine(
+                            System.IO.Path.GetDirectoryName(
+                                System.IO.Path.GetDirectoryName(scenePath)),
+                            "SampleScene-backup-" +
+                            System.DateTime.Now.ToString("yyyyMMdd-HHmmss") +
+                            ".unity.bak");
+                        System.IO.File.Copy(scenePath, backup, true);
+                        Debug.Log("Dungeon City: Szenen-Backup vor Neubau: " + backup);
+                    }
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning("Dungeon City: Szenen-Backup fehlgeschlagen: " + ex.Message);
+                }
                 Debug.Log("Dungeon City: Szene ist alter Stand (Version " +
                           sceneVersion + "), baue Editor-Level neu auf " +
                           "Play-Stand und speichere. Janis_Level bleibt.");
