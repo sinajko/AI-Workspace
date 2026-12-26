@@ -182,7 +182,9 @@ public static class DungeonExternalBuildings
                     c *= ruined ? 0.40f : 0.70f;
                 else
                     c *= ruined ? 0.55f : 0.85f;
-                c.a = 1f;
+                // Biom-1-Angleich: gruener/gedaempfter, damit
+                // Quaternius/Kenney/Code-Haeuser eine Welt sind.
+                c = new Color(c.r * 0.86f, c.g * 0.98f, c.b * 0.90f, 1f);
                 if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
                 if (m.HasProperty("_Color")) m.SetColor("_Color", c);
                 mats[i] = m;

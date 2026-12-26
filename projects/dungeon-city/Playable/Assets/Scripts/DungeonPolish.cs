@@ -42,7 +42,7 @@ public class DungeonPolish : MonoBehaviour
             {
                 sky = new Material(pack);
                 if (sky.HasProperty("_Exposure")) sky.SetFloat("_Exposure", 0.32f);
-                if (sky.HasProperty("_Tint")) sky.SetColor("_Tint", new Color(0.55f, 0.42f, 0.72f));
+                if (sky.HasProperty("_Tint")) sky.SetColor("_Tint", new Color(0.34f, 0.52f, 0.52f));
                 if (sky.HasProperty("_Rotation")) sky.SetFloat("_Rotation", 140f);
             }
 #endif
@@ -52,8 +52,8 @@ public class DungeonPolish : MonoBehaviour
                 if (sh != null)
                 {
                     sky = new Material(sh);
-                    sky.SetColor("_SkyTint", new Color(0.10f, 0.08f, 0.28f));
-                    sky.SetColor("_GroundColor", new Color(0.05f, 0.02f, 0.09f));
+                    sky.SetColor("_SkyTint", new Color(0.035f, 0.10f, 0.13f));
+                    sky.SetColor("_GroundColor", new Color(0.02f, 0.05f, 0.04f));
                     sky.SetFloat("_Exposure", 0.55f);
                     sky.SetFloat("_AtmosphereThickness", 1.35f);
                     sky.SetFloat("_SunSize", 0.035f);
@@ -75,7 +75,7 @@ public class DungeonPolish : MonoBehaviour
         // Mond + Halo + Sterne als Gruppe, folgt der Kamera in XZ.
         skyGroup = new GameObject("SkyGroup").transform;
         skyGroup.SetParent(transform, false);
-        Color moonCol = new Color(0.82f, 0.90f, 1f);
+        Color moonCol = new Color(0.72f, 0.84f, 0.80f);
         var moon = GameObject.CreatePrimitive(PrimitiveType.Sphere);
         moon.name = "Moon";
         moon.transform.SetParent(skyGroup, false);
@@ -91,7 +91,7 @@ public class DungeonPolish : MonoBehaviour
         halo.transform.localPosition = moon.transform.localPosition;
         halo.transform.localScale = Vector3.one * 52f;
         Object.Destroy(halo.GetComponent<Collider>());
-        Material haloMat = ShotFX.GlowMaterial(new Color(0.45f, 0.65f, 1f), 0.55f, 0.16f);
+        Material haloMat = ShotFX.GlowMaterial(new Color(0.22f, 0.48f, 0.50f), 0.55f, 0.16f);
         if (haloMat != null) halo.GetComponent<Renderer>().material = haloMat;
         halo.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
@@ -108,8 +108,8 @@ public class DungeonPolish : MonoBehaviour
             main.startSize = 1.6f;
             main.maxParticles = 420;
             main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(0.75f, 0.85f, 1f, 0.9f),
-                new Color(1f, 0.75f, 0.95f, 0.9f));
+                new Color(0.70f, 0.84f, 0.82f, 0.9f),
+                new Color(0.85f, 0.88f, 0.78f, 0.9f));
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
             var emission = ps.emission;
             emission.rateOverTime = 0f;
@@ -142,8 +142,8 @@ public class DungeonPolish : MonoBehaviour
             main.startSize = 0.045f;
             main.maxParticles = 220;
             main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(0.08f, 0.38f, 0.48f, 0.35f),
-                new Color(1f, 0.45f, 0.85f, 0.55f));
+                new Color(0.08f, 0.40f, 0.44f, 0.35f),
+                new Color(0.16f, 0.52f, 0.36f, 0.45f));
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             var emission = dust.emission;
             emission.rateOverTime = 26f;

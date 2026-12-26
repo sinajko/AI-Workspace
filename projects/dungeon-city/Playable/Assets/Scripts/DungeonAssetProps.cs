@@ -1856,11 +1856,11 @@ public static class DungeonAssetProps
                     emissive = true;
                 }
                 else if (n.Contains("shingle") || n.Contains("roof"))
-                    tint = new Color(0.92f, 0.78f, 0.68f);
+                    tint = new Color(0.62f, 0.66f, 0.72f); // Schiefer wie alle Daecher
                 else if (n.Contains("stone") || n.Contains("brick"))
-                    tint = new Color(1.02f, 0.96f, 0.88f);
+                    tint = new Color(0.80f, 0.88f, 0.82f); // Stein gruen-grau
                 else if (n.Contains("wood") || n.Contains("board") || n.Contains("log"))
-                    tint = new Color(1.00f, 0.90f, 0.80f);
+                    tint = new Color(0.82f, 0.86f, 0.78f); // Holz gedaempft
                 else continue;
                 var clone = new Material(mats[i]);
                 clone.name = mats[i].name + " (Hausstil)";

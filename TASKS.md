@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Biom-1-Design einheitlich pruefen (26.12.2026, 22:14 Uhr)
+- [ ] Play -> START, alle 4 Hallen: eine ueberwucherte Ruinen-Welt wie Returnal Biom 1 (Ruinenwaende mit Kreis-Loechern, Moos, Boden-Nebel, Teal-Glow dosiert, warmes Fenster-/Laternenlicht), Ost nur waermer statt rot/Magenta, nichts pink/hellblau, Wege/Tore/Fluesse frei, FPS/Konsole ok. Details STATUS.md oben.
+
 ## Naechster Schritt – Volle doppelte Map sehen (26.12.2026, 22:04 Uhr)
 - [ ] Unity oeffnen: Dialog "Map doppelt so gross" mit "Ja, alle 4 Hallen bauen" bestaetigen (baut + speichert alle 4 Hallen, Janis_Level bleibt). Danach Editor-Uebersicht zeigt 120x120. Play -> START: Banner + Leucht-Saeulen, durch Nord-Tor in Nord-Hallen laufen/fahren. Details STATUS.md oben.
 

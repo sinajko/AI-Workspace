@@ -157,11 +157,15 @@ public static class ReturnalBiome
             // Scheiben) + glowing mushrooms + glowing bushes.
             // Zonen-Identität: West = Stadt-Wiese (mehr Wiesen),
             // Ost = Wildnis (mehr Leuchtpilze, Pods, Kristalle).
-            int meadows = EastHall ? 14 : 20; // „alles voll mit Wiese" (Janis, 26.12.)
-            int mushrooms = EastHall ? 16 : 8;
-            int bushes = EastHall ? 13 : 10;
-            int pods = EastHall ? 10 : 6;
-            int crystals = EastHall ? 10 : 5;
+            // Biom 1 einheitlich (Janis, 26.12. 22:14): alle
+            // vier Hallen dieselbe ueberwucherte Ruinen-Sprache,
+            // gleiche Dichten - Ost nur etwas dunkler/waermer,
+            // kein Stilbruch mehr zwischen den Hallen.
+            int meadows = 18;
+            int mushrooms = 12;
+            int bushes = 12;
+            int pods = 8;
+            int crystals = 7;
             for (int i = 0; i < meadows; i++)
             {
                 Vector3 p = RandomPointInRoom(room, rng, 2.5f);
@@ -215,7 +219,7 @@ public static class ReturnalBiome
         // aus wie grüne Kreise (Janis, 26.12.), die Primitive
         // waren tausende GameObjects. Jetzt: keine Scheiben,
         // Halme als zwei Meshes, Pack-Gras als echte Pflanzen.
-        for (int i = 0; i < (EastHall ? 170 : 240); i++)
+        for (int i = 0; i < 210; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -226,7 +230,7 @@ public static class ReturnalBiome
                 0.8f + (float)rng.NextDouble() * 0.5f);
 #endif
         }
-        for (int i = 0; i < (EastHall ? 650 : 900); i++)
+        for (int i = 0; i < 800; i++)
         {
             Vector3 p = new Vector3(1f + (float)rng.NextDouble() * 55f, 0f,
                                     1f + (float)rng.NextDouble() * 55f);
@@ -252,7 +256,7 @@ public static class ReturnalBiome
         Water(parent, rng);
         // Scrap lying around: rusted metal pieces + barrels.
         // Ost-Halle mehr Schrott (Ruinen), West-Halle aufgeräumter.
-        for (int i = 0; i < (EastHall ? 18 : 8); i++)
+        for (int i = 0; i < 12; i++)
         {
             Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f, 2f + (float)rng.NextDouble() * 53f);
             if (NearSpecial(p) || NearRiver(p) || DungeonPaths.IsOnPath(p, 1.5f)) continue;
@@ -302,6 +306,7 @@ public static class ReturnalBiome
         // Inspiration, keine Original-Assets/Namen.
         BuildHills(parent, rng);
         BuildAlienLandmarks(parent, rng);
+        BuildOvergrowth(parent, rng);
     }
 
     // Underground city: many buildings, high-rises with lit floors and
@@ -318,9 +323,11 @@ public static class ReturnalBiome
         // Ost kalt (Wildnis/Ruinen: Cyan/Türkis).
         // Trailer-Look (20:10): Pink + Cyan als Neon-Akzente wie in
         // den Video-Bildern, West dazu warmes Stadt-Orange.
+        // Biom 1 einheitlich: Bernstein + tiefes Teal ueberall,
+        // Ost nur Reihenfolge getauscht (kein Pink/Magenta).
         Color[] neons = east
-            ? new[] { new Color(1f, 0.20f, 0.55f), new Color(0.05f, 0.42f, 0.52f), new Color(1f, 0.30f, 0.45f), new Color(0.06f, 0.42f, 0.36f) }
-            : new[] { new Color(1f, 0.62f, 0.16f), new Color(1f, 0.22f, 0.55f), new Color(0.06f, 0.40f, 0.50f), new Color(1f, 0.75f, 0.25f) };
+            ? new[] { new Color(0.06f, 0.44f, 0.48f), new Color(1f, 0.62f, 0.20f), new Color(0.08f, 0.48f, 0.38f), new Color(1f, 0.75f, 0.30f) }
+            : new[] { new Color(1f, 0.62f, 0.16f), new Color(0.06f, 0.44f, 0.48f), new Color(1f, 0.75f, 0.25f), new Color(0.08f, 0.48f, 0.38f) };
         // Full skyline ring around the edges: smaller high-rises (8-11 m)
         // on the north, east and west sides.
         // Kaputte Gebäude in der Ost-Halle (Janis, 26.12.): ein
@@ -504,7 +511,7 @@ public static class ReturnalBiome
                     shutter = new Color(0.24f, 0.20f, 0.10f),
                     door = new Color(0.34f, 0.22f, 0.12f),
                     roof = new Color(0.34f, 0.21f, 0.13f),
-                    sign = new Color(0.30f, 0.95f, 0.75f) };
+                    sign = new Color(0.10f, 0.52f, 0.46f) };
                 break;
             case 4:
                 st = new HouseStyle { facadeKind = SurfaceKind.Brick,
@@ -1717,13 +1724,13 @@ public static class ReturnalBiome
         if (ruined)
         {
             lit = r >= 0.94;
-            c = lit ? new Color(0.1f, 0.7f, 0.75f) : new Color(0.03f, 0.03f, 0.04f);
+            c = lit ? new Color(0.08f, 0.42f, 0.46f) : new Color(0.03f, 0.03f, 0.04f);
         }
         else
         {
             c = r < 0.68 ? new Color(0.95f, 0.72f, 0.35f)
                 : r < 0.90 ? new Color(0.08f, 0.10f, 0.14f)
-                           : new Color(0.16f, 0.75f, 0.78f);
+                           : new Color(0.10f, 0.46f, 0.48f);
             lit = r < 0.68 || r >= 0.90;
         }
         bool front = scale.z < scale.x;
@@ -2125,8 +2132,8 @@ public static class ReturnalBiome
         // aus vielen kleinen flachen Teilen + Zweigen.
         if (DungeonPaths.IsOnPath(pos, 0.7f) || NearRiver(pos, 0.7f)) return;
         float s = 0.85f + (float)rng.NextDouble() * 0.5f;
-        Color berry = EastHall ? new Color(0.25f, 0.95f, 0.85f)
-                               : new Color(0.45f, 1f, 0.55f);
+        Color berry = EastHall ? new Color(0.20f, 0.55f, 0.48f)
+                               : new Color(0.16f, 0.58f, 0.34f);
         bool pack = DungeonAssetProps.TryPlacePackBush(parent, pos,
             (int)(pos.x * 13f + pos.z * 7f));
         if (!pack)
@@ -2205,7 +2212,7 @@ public static class ReturnalBiome
     {
         // Jagged glowing crystal shard sticking out of the ground.
         // Cyan oder grün – der lilafarbene Kristall ist raus.
-        Color glow = rng.NextDouble() < 0.5f ? new Color(0.2f, 0.9f, 0.9f) : new Color(0.25f, 0.95f, 0.45f);
+        Color glow = rng.NextDouble() < 0.5f ? new Color(0.08f, 0.50f, 0.52f) : new Color(0.12f, 0.52f, 0.28f);
         var c = Part(parent, PrimitiveType.Cube, "AlienCrystal", pos + new Vector3(0, 0.6f, 0),
             new Vector3(0.4f, 1.4f, 0.4f), glow, false, true);
         c.transform.localRotation = Quaternion.Euler((float)rng.NextDouble() * 20f - 10f, (float)rng.NextDouble() * 90f, (float)rng.NextDouble() * 20f - 10f);
@@ -3138,15 +3145,186 @@ public static class ReturnalBiome
     //   strahlen, Landmarken als Sichtachsen-Ziele.
     // West leuchtet teal/cyan (Stadt-Kontrast warm), Ost
     // magenta/rot (Wüste). Keine Original-Assets oder -Namen.
+    // Biom-1-Palette (Overgrown Ruins): dunkles Gruen/Blau,
+    // Stein fast schwarz-gruen, Glow tiefes Teal. Ost dieselbe
+    // Sprache, nur einen Hauch waermer - kein Magenta/Hellblau.
     static Color AlienGlow()
     {
-        return EastHall ? new Color(1f, 0.16f, 0.55f)
-                        : new Color(0.10f, 0.95f, 0.85f);
+        return EastHall ? new Color(0.16f, 0.52f, 0.46f)
+                        : new Color(0.06f, 0.50f, 0.52f);
     }
     static Color AlienStone()
     {
-        return EastHall ? new Color(0.16f, 0.11f, 0.10f)
-                        : new Color(0.11f, 0.14f, 0.14f);
+        return EastHall ? new Color(0.12f, 0.13f, 0.11f)
+                        : new Color(0.10f, 0.14f, 0.13f);
+    }
+
+
+    // ---- Biom 1 einheitlich (Janis, 26.12. 22:14) ----
+    // Overgrown Ruins als Vorbild: ueberwucherte brutalistische
+    // Ruinenwaende mit Kreis-Loechern in JEDER Halle, Moos ueber
+    // allem, dicker Boden-Nebel (wie die manuell gesetzten
+    // Nebel-Volumen in Biom 1), dosierte biolumineszente Flora.
+    // Nur Inspiration, keine Original-Assets/Namen.
+    static void BuildOvergrowth(Transform parent, System.Random rng)
+    {
+        var root = new GameObject(EastHall ? "Overgrowth_Ost" : "Overgrowth_West");
+        root.transform.SetParent(parent, false);
+        Transform t = root.transform;
+
+        // Ruinenwand-Fragmente: gleiche Stein-Sprache wie die
+        // Monolithen, verteilt in der Halle statt nur am Rand.
+        var candidates = new[]
+        {
+            new Vector3(15f, 0f, 32f), new Vector3(42f, 0f, 14f),
+            new Vector3(14f, 0f, 12f), new Vector3(44f, 0f, 42f),
+            new Vector3(24f, 0f, 48f), new Vector3(48f, 0f, 30f),
+            new Vector3(10f, 0f, 44f), new Vector3(34f, 0f, 8f),
+            new Vector3(20f, 0f, 20f), new Vector3(38f, 0f, 50f),
+            new Vector3(8f, 0f, 28f),  new Vector3(50f, 0f, 48f),
+        };
+        int placed = 0;
+        foreach (var spot in candidates)
+        {
+            if (placed >= 6) break;
+            if (!LandmarkSpotFree(spot, 2.6f)) continue;
+            if (!IsPlotFree(spot, 2.4f, 1.0f)) continue;
+            float rotY = Mathf.Atan2(28f - spot.x, 28f - spot.z) * Mathf.Rad2Deg
+                         + (float)rng.NextDouble() * 40f - 20f;
+            RuinWallFragment(t, spot, rotY, rng);
+            ClaimPlot(spot, 2.4f, 1.0f);
+            placed++;
+        }
+
+        // Boden-Nebel-Baenke: flache, halbtransparente Schwaden
+        // ueber Wiese und Flussufern (kein Collider, Wege bleiben
+        // lesbar - Alpha niedrig, Hoehe unter Knie).
+        Material fogMat = FogBankMaterial();
+        if (fogMat != null)
+        {
+            for (int i = 0; i < 18; i++)
+            {
+                Vector3 p = new Vector3(3f + (float)rng.NextDouble() * 51f, 0.38f,
+                                        3f + (float)rng.NextDouble() * 51f);
+                if (NearSpecial(p)) continue;
+                var bank = Part(t, PrimitiveType.Sphere, "GroundFogBank", p,
+                    new Vector3(6f + (float)rng.NextDouble() * 6f, 0.75f,
+                                3f + (float)rng.NextDouble() * 3f),
+                    Color.white, false, true);
+                bank.GetComponent<Renderer>().material = fogMat;
+                bank.GetComponent<Renderer>().shadowCastingMode =
+                    UnityEngine.Rendering.ShadowCastingMode.Off;
+                bank.transform.localRotation = Quaternion.Euler(0f,
+                    (float)rng.NextDouble() * 360f, 0f);
+            }
+        }
+
+        // Moos-Huegelchen an Weg-/Mauerraendern + Glow-Flora:
+        // der gruene Teppich, der in Biom 1 alles verbindet.
+        Color mossDark = new Color(0.020f, 0.115f, 0.045f);
+        Color mossLight = new Color(0.045f, 0.210f, 0.075f);
+        for (int i = 0; i < 36; i++)
+        {
+            Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f,
+                                    2f + (float)rng.NextDouble() * 53f);
+            if (NearSpecial(p) || NearRiver(p, 0.6f) ||
+                DungeonPaths.IsOnPath(p, 0.9f)) continue;
+            float ms = 0.7f + (float)rng.NextDouble() * 1.1f;
+            var mound = Part(t, PrimitiveType.Sphere, "MossMound",
+                p + new Vector3(0f, 0.10f * ms, 0f),
+                new Vector3(ms, 0.34f * ms, ms * 0.85f),
+                Color.Lerp(mossDark, mossLight, (float)rng.NextDouble()), false);
+            mound.transform.localRotation = Quaternion.Euler(0f,
+                (float)rng.NextDouble() * 360f, 0f);
+            if (i % 3 == 0) Mushroom(t, p + new Vector3(0.5f, 0f, 0.3f), rng);
+        }
+        // Kleine Teal-Glow-Spitzen im Gras (dosiert).
+        for (int i = 0; i < 20; i++)
+        {
+            Vector3 p = new Vector3(2f + (float)rng.NextDouble() * 53f, 0f,
+                                    2f + (float)rng.NextDouble() * 53f);
+            if (NearSpecial(p) || NearRiver(p, 0.5f) ||
+                DungeonPaths.IsOnPath(p, 0.6f)) continue;
+            Part(t, PrimitiveType.Sphere, "GlowFloraTip",
+                p + new Vector3(0f, 0.22f, 0f),
+                new Vector3(0.13f, 0.20f, 0.13f), AlienGlow(), false, true);
+        }
+    }
+
+    // Gebrochene Ruinenwand: dunkle Steinplatte mit Kreis-
+    // Loechern, Moos-Kappe, Ranken, Trümmer - dieselbe Sprache
+    // wie Monolithen/Torbogen, in allen vier Hallen.
+    static void RuinWallFragment(Transform parent, Vector3 pos, float rotY,
+        System.Random rng)
+    {
+        var g = new GameObject("RuinWallFragment");
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = pos;
+        g.transform.localRotation = Quaternion.Euler(0f, rotY, 0f);
+        Transform t = g.transform;
+        Color stone = AlienStone();
+        Color glow = AlienGlow();
+        float w = 4.2f + (float)rng.NextDouble() * 1.4f;
+        float h = 2.6f + (float)rng.NextDouble() * 1.6f;
+
+        Part(t, PrimitiveType.Cube, "RuinWallBase", new Vector3(0f, 0.25f, 0f),
+            new Vector3(w + 0.5f, 0.5f, 1.3f), stone, true);
+        var wall = Part(t, PrimitiveType.Cube, "RuinWall",
+            new Vector3(0f, h * 0.5f + 0.4f, 0f),
+            new Vector3(w, h, 0.7f), stone, true);
+        wall.transform.localRotation = Quaternion.Euler(
+            (float)rng.NextDouble() * 2f - 1f, 0f,
+            (float)rng.NextDouble() * 2f - 1f);
+        // Abgebrochene Oberkante: versetzter Steinblock daneben.
+        var broken = Part(t, PrimitiveType.Cube, "RuinWallBroken",
+            new Vector3(w * 0.32f, h + 0.55f, 0f),
+            new Vector3(w * 0.4f, 0.7f, 0.65f), stone, false);
+        broken.transform.localRotation = Quaternion.Euler(0f, 0f, -7f);
+        // Moos-Kappe oben + Ranken an beiden Seiten.
+        Part(t, PrimitiveType.Sphere, "RuinWallMoss",
+            new Vector3(-w * 0.2f, h + 0.45f, 0f),
+            new Vector3(w * 0.55f, 0.35f, 0.95f),
+            new Color(0.030f, 0.160f, 0.060f), false);
+        Vines(t, new Vector3(w * 0.5f + 0.05f, 0f, 0.1f), h * 0.9f, rng);
+        Vines(t, new Vector3(-w * 0.5f - 0.05f, 0f, -0.1f), h * 0.7f, rng);
+        // Zwei Kreis-Loecher in der Front (+z), Teal-Ring.
+        foreach (float fx in new[] { -0.26f, 0.22f })
+        {
+            float y = h * (fx < 0f ? 0.68f : 0.45f) + 0.4f;
+            float r = fx < 0f ? 0.52f : 0.38f;
+            var ring = Part(t, PrimitiveType.Cylinder, "RuinWallRing",
+                new Vector3(w * fx, y, 0.37f),
+                new Vector3(r * 2f, 0.09f, r * 2f), glow, false, true);
+            ring.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var hole = Part(t, PrimitiveType.Cylinder, "RuinWallHole",
+                new Vector3(w * fx, y, 0.40f),
+                new Vector3(r * 1.45f, 0.09f, r * 1.45f),
+                new Color(0.01f, 0.02f, 0.02f), false, true);
+            hole.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        }
+        GlowMushroomsAt(t, new Vector3(-w * 0.35f, 0f, 0.9f), rng);
+        RubblePile(t, new Vector3(w * 0.3f, 0f, 1.0f), 0.9f, rng);
+    }
+
+    static Material fogBankMat;
+    static Material FogBankMaterial()
+    {
+        if (fogBankMat != null) return fogBankMat;
+        Color c = EastHall ? new Color(0.30f, 0.36f, 0.32f, 0.13f)
+                           : new Color(0.26f, 0.38f, 0.38f, 0.13f);
+        var m = DungeonCityVisuals.CreateMaterial(c, true);
+        if (m == null) return null;
+        // URP Unlit transparent schalten (Built-in-Fallback inklusive).
+        if (m.HasProperty("_Surface")) m.SetFloat("_Surface", 1f);
+        if (m.HasProperty("_Blend")) m.SetFloat("_Blend", 0f);
+        if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+        if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", c);
+        if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        m.SetOverrideTag("RenderType", "Transparent");
+        m.renderQueue = 3000;
+        fogBankMat = m;
+        return m;
     }
 
     static bool LandmarkSpotFree(Vector3 p, float margin)
@@ -4316,11 +4494,11 @@ public class RiverSparkle : MonoBehaviour
 public class BiomeMoodZone : MonoBehaviour
 {
     public static readonly Color WestFog = new Color(0.020f, 0.050f, 0.045f);
-    public static readonly Color EastFog = new Color(0.095f, 0.032f, 0.035f);
+    public static readonly Color EastFog = new Color(0.045f, 0.052f, 0.042f);
     public static readonly Color WestSky = new Color(0.24f, 0.34f, 0.36f);
-    public static readonly Color EastSky = new Color(0.40f, 0.25f, 0.27f);
+    public static readonly Color EastSky = new Color(0.30f, 0.33f, 0.31f);
     public static readonly Color WestSun = new Color(0.90f, 1f, 0.94f);
-    public static readonly Color EastSun = new Color(1f, 0.80f, 0.70f);
+    public static readonly Color EastSun = new Color(0.98f, 0.90f, 0.80f);
 
     Transform player;
     Light sun;
@@ -4355,14 +4533,14 @@ public class BiomeMoodZone : MonoBehaviour
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = Color.Lerp(WestFog, EastFog, blend);
-        float density = Mathf.Lerp(0.0135f, 0.0115f, blend);
+        float density = Mathf.Lerp(0.0135f, 0.0128f, blend);
         if (FirstPersonMode.IsActive) density = Mathf.Min(density, 0.0075f);
         RenderSettings.fogDensity = density;
         RenderSettings.ambientSkyColor = Color.Lerp(WestSky, EastSky, blend);
         RenderSettings.ambientEquatorColor = Color.Lerp(
-            new Color(0.16f, 0.20f, 0.19f), new Color(0.24f, 0.16f, 0.16f), blend);
+            new Color(0.16f, 0.20f, 0.19f), new Color(0.19f, 0.20f, 0.17f), blend);
         RenderSettings.ambientGroundColor = Color.Lerp(
-            new Color(0.07f, 0.09f, 0.07f), new Color(0.12f, 0.07f, 0.06f), blend);
+            new Color(0.07f, 0.09f, 0.07f), new Color(0.09f, 0.09f, 0.07f), blend);
         if (sun != null)
         {
             sun.color = Color.Lerp(WestSun, EastSun, blend);

@@ -54,7 +54,7 @@ public static class DungeonWorld
 
         MainRoadLamps(t, east, rng);
         MainRoadEdgeStones(t, east, rng);
-        if (!east) LanternStrings(t); // Lichterketten über der Stadt-Hauptstraße
+        LanternStrings(t); // Lichterketten ueber der Hauptstrasse, alle Hallen
         Riverbanks(t, rng);
 
         if (!east)
@@ -305,11 +305,13 @@ public static class DungeonWorld
         // Dichter + Trailer-Farben (20:10): alle 8 m statt 11 m,
         // West warm mit Pink/Cyan dazwischen wie in den Video-
         // Bildern, Ost Magenta/Cyan im Wechsel. Nur emissiv.
+        // Biom 1 einheitlich: warmes Bernstein + tiefes Teal
+        // in allen Hallen, Ost nur Reihenfolge getauscht.
         Color[] palette = east
-            ? new[] { new Color(1f, 0.25f, 0.50f), ColdGlow,
-                      new Color(1f, 0.35f, 0.30f), ColdGlow }
-            : new[] { WarmGlow, new Color(1f, 0.30f, 0.60f),
-                      WarmGlow, ColdGlow };
+            ? new[] { ColdGlow, WarmGlow, ColdGlow,
+                      new Color(1f, 0.62f, 0.20f) }
+            : new[] { WarmGlow, ColdGlow, WarmGlow,
+                      new Color(1f, 0.62f, 0.20f) };
         int side = 1;
         int i = 0;
         foreach (var spot in WalkPolyline(MainRoadPoints(east), 5f, 8f))
@@ -332,8 +334,8 @@ public static class DungeonWorld
     {
         Color[] colors =
         {
-            WarmGlow, new Color(1f, 0.30f, 0.60f),
-            ColdGlow, new Color(1f, 0.62f, 0.20f),
+            WarmGlow, ColdGlow,
+            new Color(1f, 0.62f, 0.20f), ColdGlow,
         };
         foreach (float x in new[] { 20.5f, 32.5f, 37.5f, 42f }) // Masten frei von Marktständen
         {
@@ -405,7 +407,7 @@ public static class DungeonWorld
             var stone = Part(parent, PrimitiveType.Cube,
                 rune ? "WorldRuneStone" : "WorldEdgeStone",
                 p + new Vector3(0f, 0.14f, 0f), new Vector3(0.34f, 0.28f, 0.34f),
-                rune ? (east ? new Color(1f, 0.25f, 0.50f) : WarmGlow) : StoneGrey, false, rune);
+                rune ? (east ? ColdGlow : WarmGlow) : StoneGrey, false, rune);
             stone.transform.localRotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 360f, 0f);
         }
     }

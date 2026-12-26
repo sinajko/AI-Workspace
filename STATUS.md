@@ -1,3 +1,10 @@
+## Dungeon City – Design einheitlich wie Returnal Biom 1 (26.12.2026, 22:14 Uhr)
+- Janis: "schonmal mega geil. jetzt mach das design der ganzen karte einheitlich geil :) schau dir returnal level an besonders von biom 1". Biom 1 (Overgrown Ruins) studiert: ueberwucherte brutalistische Alien-Ruinen, Kreis-Loecher in Steinarchitektur, dichter Boden-Nebel, dunkles Gruen/Blau + biolumineszentes Teal, warmes Licht als Kontrast. Nur Inspiration, keine Original-Assets/Namen.
+- Neu in jeder Halle (BuildOvergrowth): bis 6 Ruinenwand-Fragmente mit Kreis-Loechern/Moos-Kappe/Ranken/Truemmern (gepruefte Plaetze, Collider, Wege/Tore/Fluesse frei), 18 Boden-Nebel-Baenke (halbtransparent, kein Collider), 36 Moos-Huegelchen + Glow-Flora dosiert.
+- Vereinheitlicht: gleiche Deko-Dichten in allen 4 Hallen; eine Palette Bernstein + tiefes Teal (Alien-Glow, Kristalle, Beeren, Fenster, Neon-Schilder, Laternen, Runensteine, Lichterketten jetzt auch Ost); Ost-Boden gruen ueberwuchert statt roter Wueste (nur waermer/trockener), Ost-Nebel/Himmel/Sonne an West angenaehert; Himmel/Mond/Sterne/Sporen teal-dunkel statt lila/pink; Quaternius/Kenney/Veridian-Tints gruen-grau angeglichen (Schiefer-Daecher ueberall).
+- Balance/Gameplay unveraendert, Janis_Level unberuehrt, nichts pink/hellblau, keine neuen Lichter. Nur statische Checks, kein Unity-Lauf.
+- Test: Play -> START, alle 4 Hallen durchlaufen/fahren: eine Welt? Boden-Nebel/Moos/Ruinenwaende sichtbar, FPS/Konsole ok.
+
 ## Dungeon City – Nur die Haelfte gesehen: Auto-Check fuer alle 4 Hallen (26.12.2026, 22:04 Uhr)
 - Janis: "dachte hast das level design ueberarbeitet.. und ich sehe immernoch nur die haelfte" / "solltest es doch verdoppeln von der groesse her".
 - Ursache geprueft: Map ist verdoppelt (120x60 -> 120x120, 2x2 Hallen, Play baut immer frisch alle 4). Aber Editor-Session 21:49-22:02 Uhr hatte durchgehend Compile-Fehler (BK-Fog/VegetationSpawner), neuer Code lud nie, kein Play/Level-Build im Log; gespeicherte SampleScene (61 MB, 22:02 Uhr) war alter Stand. Nach Manifest-Fix Unity 22:03 Uhr neu geoeffnet, Compile erfolgreich (ExitCode 0), aber Szene nicht neu gebaut - deshalb nur Haelfte sichtbar.
