@@ -1,3 +1,11 @@
+## Dungeon City – Held echtes Modell + Trailer-Massstab (26.12.2026, 22:49 Uhr)
+- Janis: Figur hat noch Polygon-Rundung/kein richtiges Design, Schoenheitssachen, alles soll aussehen wie im Trailer-Video (bilder/stadt.webp + ego-axt.webp angesehen: nasse glanzende Strasse, warme Fenster, Pink/Cyan-Neon, riesige Klippen, Leuchtpilze, Kabelgewirr).
+- Held neu: Cyborg-Pawn-Modell (sein Asset-Store-Pack, schon auf PC) statt Code-Kugeln, 2,05 m, DoubleL-Animationen Idle/Walk/Run/Attack_A tempo-gekoppelt (HeroAnimDriver, Angriff bei Klick), Cyan-Visier-Band am Kopf-Bone, Mantel-Schuerze am Pelvis, DungeonAxe in rechter Hand, Energie-Ring links, Boden-Glow-Ring. Code-Held bleibt Fallback ohne Pack/Player-Build. Ehrlich: Modell ist ein Roboter/Cyborg, kein Mann mit Mantel wie hero.jpg – dafuer echtes geriggtes Modell mit echten Animationen; ein passendes Mann-Modell braeuchte ein neues Asset-Pack von Janis.
+- Trailer-Politur: Pink-Neon zurueck in StrayStreet-Palette (Schilder/Laternen/Plakate wie stadt.webp), Leuchtpilz-Gruppen (Cyan/Pink) am Strassenrand. Felswaende/Stray aus 42c750b davor.
+- Grenzen ehrlich: KI-Trailer-Detail (Wasserfaelle, Schloss-Silhouette, nasse Reflexionen in der Qualitaet) geht mit Code/Assets nur angenaehert, nicht 1:1.
+- Balance/Janis_Level unberuehrt. Nur statische Checks, kein Unity-Lauf.
+- Test: Play, Held laufen/rennen/schlagen, V Ego, Hauptstrasse Trailer-Vergleich.
+
 ## Dungeon City – Felswaende richtig + Stray als Vorbild (26.12.2026, 22:49 Uhr)
 - Janis: Felswaende waren nicht wie sie sein sollen; Returnal-Videos als Naehe, Leveldesign an Stray orientieren. Recherche: Returnal Biom 1 = organische Weltgrenzen, ueberwucherte Ruinen/Klippen, Kreis-Architektur; Stray = Kowloon-Gassenstadt, vertikal/dicht, Neon-Schilder, Kabel-/Lichterketten-Gewirr, warmes Bernstein gegen kuehles Teal, Details auf Augenhoehe. Nur Inspiration, keine Original-Assets.
 - Felswaende (DungeonAssetProps.PlaceRockRing): Klippen wieder an, aber neu – Aussen-Seiten zwei versetzte Reihen (vorne 6,5-10,5 m, hinten 9-13 m, Setback 3,2/7,4 m), Tor-Seiten 3,8-5,6 m, Abstand 3,6 m, tangential gestreckt. Ueberwuchs je Fels: Moos-Huegel, Ranken-Streifen, Teal-Leuchtpilze am Fuss. Tore (Schneise 21..39) und Fluss-Durchlaesse frei, unsichtbare Grenze dahinter. Code-Fallback PlaceCodeCliffWalls ohne Pack.

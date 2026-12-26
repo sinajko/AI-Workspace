@@ -368,6 +368,7 @@ public static class DungeonWorld
             new Color(1f, 0.62f, 0.20f),   // Bernstein
             ColdGlow,                       // tiefes Teal
             new Color(1f, 0.42f, 0.18f),   // Orange-Rot
+            new Color(1f, 0.22f, 0.55f),   // Trailer-Pink-Neon
             WarmGlow,
         };
         var darkMetal = new Color(0.16f, 0.17f, 0.19f);
@@ -482,6 +483,33 @@ public static class DungeonWorld
                         edge + new Vector3(0f, 0.75f, 0f),
                         new Vector3(0.65f, 0.55f, 0.65f),
                         new Color(0.10f, 0.26f, 0.12f), false);
+                }
+            }
+        }
+        // Leuchtpilz-Gruppen am Strassenrand wie im Trailer
+        // (stadt.webp: grosse Cyan-/Pink-Pilze im Vordergrund).
+        foreach (float mx in new[] { 21f, 30f, 39f })
+        {
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Vector3 mp = new Vector3(mx, 0f, 22.5f + side * 3.3f);
+                if (!LampSpotFree(mp)) continue;
+                for (int i = 0; i < 4; i++)
+                {
+                    float h = 0.35f + (float)rng.NextDouble() * 0.55f;
+                    Vector3 pp = mp + new Vector3(
+                        (float)rng.NextDouble() * 0.9f - 0.45f, 0f,
+                        (float)rng.NextDouble() * 0.6f - 0.3f);
+                    Part(parent, PrimitiveType.Cylinder, "StrayShroomStem",
+                        pp + new Vector3(0f, h * 0.5f, 0f),
+                        new Vector3(0.09f, h, 0.09f),
+                        new Color(0.75f, 0.78f, 0.80f), false);
+                    Part(parent, PrimitiveType.Sphere, "StrayShroomCap",
+                        pp + new Vector3(0f, h + 0.05f, 0f),
+                        new Vector3(0.42f, 0.16f, 0.42f),
+                        i % 2 == 0 ? ColdGlow
+                                   : new Color(1f, 0.22f, 0.55f),
+                        false, true);
                 }
             }
         }

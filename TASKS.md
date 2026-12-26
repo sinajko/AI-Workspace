@@ -4,6 +4,9 @@ Stand: 26.12.2026
 
 Es gibt nur eine aktive Aufgabe. Alles andere ist pausiert, bis diese Aufgabe abgehakt ist. Maßgeblich für den Projektstand ist zusätzlich `STATUS.md`.
 
+## Naechster Schritt – Held als echtes Modell + Trailer-Look pruefen (26.12.2026, 22:49 Uhr)
+- [ ] Play -> START: Held ist echtes Cyborg-Modell (keine Polygon-Kugeln), laeuft/rennt/schlaegt mit DoubleL-Animationen, Cyan-Visier, Mantel, Neon-Axt in der Hand, Energie-Ring. Hauptstrasse wie Trailer: Pink/Cyan-Neon, Leuchtpilze am Rand. Console „Held als echtes Modell“. V = Ego unveraendert. Details STATUS.md oben.
+
 ## Naechster Schritt – Felswaende (Returnal) + Stray-Stadt pruefen (26.12.2026, 22:49 Uhr)
 - [ ] Play -> START: grosse ueberwucherte Felswaende/Klippen als Weltgrenze (zwei Reihen, Moos/Ranken/Leuchtpilze), Tore offen. Hauptstrasse wie Stray: senkrechte Neon-Schilder, Kabel mit Haengelaternen ueber der Strasse, Klima-Kaesten/Rohre/Plakate, Kisten/Tonnen/Pflanzen am Rand, warm Bernstein gegen Teal. Kein Nebel/Pink/Hellblau. Details STATUS.md oben.
 

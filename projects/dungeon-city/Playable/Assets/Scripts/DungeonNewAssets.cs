@@ -681,7 +681,7 @@ public class CyborgRpgIdle : MonoBehaviour
     }
 
     // UE-Bonennamen des Cyborg-Pawn auf Humanoid-Bones abbilden.
-    static Avatar BuildHumanAvatar(Transform root)
+    public static Avatar BuildHumanAvatar(Transform root)
     {
         var bones = new Dictionary<string, Transform>();
         foreach (var t in root.GetComponentsInChildren<Transform>(true))
@@ -989,4 +989,105 @@ public class RippleRing : MonoBehaviour
             if (mat.HasProperty("_Color")) mat.SetColor("_Color", c);
         }
     }
+}
+
+// ----------------------------------------------------------------
+// Held als echtes Modell (Janis, 26.12. 22:49: Figur hat noch
+// Polygon-Rundung, kein richtiges Design): Cyborg-Pawn-Modell
+// mit DoubleL-Animationen Idle/Laufen/Rennen/Schlagen, Tempo
+// aus der echten Bewegung, Angriff bei Mausklick. Avatar wird
+// wie beim Waechter zur Laufzeit gebaut.
+// ----------------------------------------------------------------
+public class HeroAnimDriver : MonoBehaviour
+{
+    public AnimationClip idleClip, walkClip, runClip, attackClip;
+    Animator animator;
+    PlayableGraph graph;
+    AnimationMixerPlayable mixer;
+    AnimationClipPlayable pIdle, pWalk, pRun, pAttack;
+    Vector3 lastPos;
+    float smoothSpeed;
+    float attackT = 1f;
+
+    public void Init(Animator anim, AnimationClip idle,
+                     AnimationClip walk, AnimationClip run,
+                     AnimationClip attack)
+    {
+        animator = anim; idleClip = idle; walkClip = walk;
+        runClip = run; attackClip = attack;
+    }
+
+    void Start()
+    {
+        lastPos = transform.position;
+        if (!Application.isPlaying || animator == null ||
+            idleClip == null) return;
+        try
+        {
+            if (animator.avatar == null || !animator.avatar.isHuman)
+            {
+                Avatar built = CyborgRpgIdle.BuildHumanAvatar(transform);
+                if (built == null || !built.isValid || !built.isHuman)
+                    return;
+                animator.avatar = built;
+            }
+            animator.applyRootMotion = false;
+            graph = PlayableGraph.Create("HeroAnim");
+            mixer = AnimationMixerPlayable.Create(graph, 4);
+            pIdle = AnimationClipPlayable.Create(graph, idleClip);
+            pWalk = AnimationClipPlayable.Create(graph,
+                walkClip != null ? walkClip : idleClip);
+            pRun = AnimationClipPlayable.Create(graph,
+                runClip != null ? runClip : idleClip);
+            pAttack = AnimationClipPlayable.Create(graph,
+                attackClip != null ? attackClip : idleClip);
+            graph.Connect(pIdle, 0, mixer, 0);
+            graph.Connect(pWalk, 0, mixer, 1);
+            graph.Connect(pRun, 0, mixer, 2);
+            graph.Connect(pAttack, 0, mixer, 3);
+            mixer.SetInputWeight(0, 1f);
+            var output = AnimationPlayableOutput.Create(
+                graph, "HeroOutput", animator);
+            output.SetSourcePlayable(mixer);
+            graph.Play();
+        }
+        catch { }
+    }
+
+    void Update()
+    {
+        float dt = Mathf.Max(Time.deltaTime, 0.001f);
+        float speed = (transform.position - lastPos).magnitude / dt;
+        lastPos = transform.position;
+        smoothSpeed = Mathf.Lerp(smoothSpeed,
+                                 Mathf.Min(speed, 10f), dt * 8f);
+        if (!graph.IsValid() || !mixer.IsValid()) return;
+        if (Input.GetMouseButtonDown(0) && attackClip != null)
+        {
+            attackT = 0f;
+            pAttack.SetTime(0);
+            pAttack.SetSpeed(1.6);
+        }
+        float attackW = 0f;
+        if (attackT < 1f)
+        {
+            float dur = attackClip != null
+                ? Mathf.Max(attackClip.length / 1.6f, 0.25f) : 0.4f;
+            attackT = Mathf.Min(1f, attackT + dt / dur);
+            attackW = Mathf.Sin(attackT * Mathf.PI);
+        }
+        float walkW = Mathf.Clamp01(smoothSpeed / 2.5f) *
+                      (1f - Mathf.Clamp01((smoothSpeed - 4f) / 3f));
+        float runW = Mathf.Clamp01((smoothSpeed - 4f) / 3f);
+        float idleW = Mathf.Clamp01(1f - walkW - runW);
+        float rest = 1f - attackW;
+        mixer.SetInputWeight(0, idleW * rest);
+        mixer.SetInputWeight(1, walkW * rest);
+        mixer.SetInputWeight(2, runW * rest);
+        mixer.SetInputWeight(3, attackW);
+        pWalk.SetSpeed(Mathf.Clamp(smoothSpeed / 2.5f, 0.6f, 1.6f));
+        pRun.SetSpeed(Mathf.Clamp(smoothSpeed / 6f, 0.7f, 1.5f));
+    }
+
+    void OnDestroy() { if (graph.IsValid()) graph.Destroy(); }
 }

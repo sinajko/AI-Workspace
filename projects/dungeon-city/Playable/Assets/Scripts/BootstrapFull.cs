@@ -111,10 +111,23 @@ public class BootstrapFull : MonoBehaviour
         Color heroArmor = new Color(0.13f, 0.13f, 0.15f);
         Color heroPink = new Color(1f, 0.22f, 0.55f);
         Color heroVisor = new Color(0.15f, 0.85f, 1f);
-        var body = HumanoidBuilder.Build("PlayerBody", 2.2f, heroArmor, heroPink, 2, true, true, true, heroVisor);
+        // Echtes Modell statt Polygon-Figur (Janis, 22:49):
+        // Cyborg-Pawn + DoubleL-Animationen im Editor, sonst
+        // Code-Held als Fallback (Player-Build).
+        var body = new GameObject("PlayerBody");
         body.transform.SetParent(p.transform, false);
         body.transform.localPosition = new Vector3(0, -1, 0);
-        HumanoidBuilder.AddBackGun(body, heroPink);
+        bool modelHero = false;
+#if UNITY_EDITOR
+        modelHero = DungeonAssetProps.TryBuildHeroModel(
+            body.transform, 2.05f, heroPink, heroVisor);
+#endif
+        if (!modelHero)
+        {
+            var codeBody = HumanoidBuilder.Build("PlayerBodyCode", 2.2f, heroArmor, heroPink, 2, true, true, true, heroVisor);
+            codeBody.transform.SetParent(body.transform, false);
+            HumanoidBuilder.AddBackGun(codeBody, heroPink);
+        }
         var cc = p.AddComponent<CharacterController>();
         cc.height = 2.2f; cc.radius = 0.45f;
         // Root steht 1 m ueber den Fuessen: Capsule-Boden muss

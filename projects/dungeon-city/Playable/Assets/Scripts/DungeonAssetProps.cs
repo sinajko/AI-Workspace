@@ -694,6 +694,136 @@ public static class DungeonAssetProps
         catch { return false; }
     }
 
+    // Held als echtes 3D-Modell (Janis, 26.12. 22:49): Cyborg-
+    // Pawn statt Code-Kugeln, DoubleL Idle/Walk/Run/Attack,
+    // dazu Trailer-Design: Cyan-Visier am Kopf, Mantel-
+    // Schuerze hinten, Neon-Axt in der rechten Hand, Energie-
+    // Ring links, Boden-Glow-Ring. false = Code-Held-Fallback.
+    public static bool TryBuildHeroModel(Transform parent, float height,
+                                         Color accent, Color visor)
+    {
+        try
+        {
+            var prefab = LoadPrefab(CyborgPawnPrefab);
+            if (prefab == null) return false;
+            var hero = PrefabUtility.InstantiatePrefab(prefab, parent)
+                as GameObject;
+            if (hero == null) hero = Object.Instantiate(prefab, parent);
+            hero.name = "PackHeroModel";
+            hero.transform.localPosition = Vector3.zero;
+            hero.transform.localRotation = Quaternion.identity;
+            Bounds lb = LocalBounds(parent, hero);
+            if (lb.size.y > 0.1f)
+            {
+                float u = height / lb.size.y;
+                hero.transform.localScale = Vector3.one * u;
+                Bounds lb2 = LocalBounds(parent, hero);
+                Vector3 lp = hero.transform.localPosition;
+                lp.y = -lb2.min.y;
+                lp.x = -(lb2.center.x - parent.position.x);
+                lp.z = -(lb2.center.z - parent.position.z);
+                hero.transform.localPosition = lp;
+            }
+            DestroyColliders(hero);
+            DungeonMaterialFix.FixUnder(hero);
+            // Bones fuer Anbauteile finden (UE-Namen).
+            Transform head = null, handR = null, handL = null,
+                      pelvis = null;
+            foreach (var t in hero.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant();
+                if (n == "head") head = t;
+                else if (n.Contains("hand_r") || n == "handr") handR = t;
+                else if (n.Contains("hand_l") || n == "handl") handL = t;
+                else if (n == "pelvis") pelvis = t;
+            }
+            float s = height / 1.8f;
+            Material visorGlow = DungeonCityVisuals.CreateMaterial(visor, true);
+            Material pinkGlow = DungeonCityVisuals.CreateMaterial(accent, true);
+            if (head != null)
+            {
+                var band = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                band.name = "HeroVisor";
+                band.transform.SetParent(head, false);
+                band.transform.localPosition = new Vector3(0f, 0.02f, 0.10f);
+                band.transform.localScale = new Vector3(0.24f, 0.055f, 0.10f);
+                DungeonCityVisuals.DestroyObject(band.GetComponent<Collider>());
+                if (visorGlow != null)
+                    band.GetComponent<Renderer>().material = visorGlow;
+            }
+            if (pelvis != null)
+            {
+                var coat = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                coat.name = "HeroCoatBack";
+                coat.transform.SetParent(pelvis, false);
+                coat.transform.localPosition = new Vector3(0f, -0.38f, -0.20f);
+                coat.transform.localScale = new Vector3(0.52f, 0.85f, 0.06f);
+                coat.transform.localRotation = Quaternion.Euler(8f, 0f, 0f);
+                DungeonCityVisuals.DestroyObject(coat.GetComponent<Collider>());
+                coat.GetComponent<Renderer>().material =
+                    DungeonCityVisuals.CreateMaterial(
+                        new Color(0.09f, 0.07f, 0.07f), false);
+            }
+            if (handR != null)
+            {
+                var axePivot = new GameObject("HeroAxe");
+                axePivot.transform.SetParent(handR, false);
+                axePivot.transform.localPosition = Vector3.zero;
+                axePivot.transform.localRotation =
+                    Quaternion.Euler(90f, 0f, 0f);
+                DungeonAxe.Build(axePivot.transform, s, accent);
+            }
+            if (handL != null)
+            {
+                for (int i = 0; i < 14; i++)
+                {
+                    float a = i * Mathf.PI * 2f / 14f;
+                    var seg = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    seg.name = "HeroEnergyRing";
+                    seg.transform.SetParent(handL, false);
+                    seg.transform.localPosition = new Vector3(
+                        Mathf.Cos(a) * 0.17f, Mathf.Sin(a) * 0.17f, 0.08f);
+                    seg.transform.localScale =
+                        new Vector3(0.045f, 0.045f, 0.045f);
+                    DungeonCityVisuals.DestroyObject(
+                        seg.GetComponent<Collider>());
+                    if (visorGlow != null)
+                        seg.GetComponent<Renderer>().material = visorGlow;
+                }
+            }
+            // Boden-Glow-Ring wie Trailer-Zielmarkierung.
+            for (int i = 0; i < 24; i++)
+            {
+                float a = i * Mathf.PI * 2f / 24f;
+                var seg = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                seg.name = "HeroGlowRing";
+                seg.transform.SetParent(parent, false);
+                seg.transform.localPosition = new Vector3(
+                    Mathf.Cos(a) * 0.62f * s, 0.035f,
+                    Mathf.Sin(a) * 0.62f * s);
+                seg.transform.localScale =
+                    new Vector3(0.09f * s, 0.035f, 0.09f * s);
+                DungeonCityVisuals.DestroyObject(seg.GetComponent<Collider>());
+                if (visorGlow != null)
+                    seg.GetComponent<Renderer>().material = visorGlow;
+            }
+            var animator = hero.GetComponentInChildren<Animator>();
+            if (animator != null)
+            {
+                var driver = hero.AddComponent<HeroAnimDriver>();
+                driver.Init(animator,
+                    LoadClip(DoubleLIdleFbx),
+                    LoadClip("Assets/DoubleL/FBX Unity/One Hand Up/Movement/Walk/Base/InPlace/1Hand_Up_Walk_A_F_InPlace.fbx"),
+                    LoadClip("Assets/DoubleL/FBX Unity/One Hand Up/Movement/Run/Base/InPlace/1Hand_Up_Run_A_F_InPlace.fbx"),
+                    LoadClip("Assets/DoubleL/FBX Unity/One Hand Up/Attack_A/InPlace/1Hand_Up_Attack_A_1_InPlace.fbx"));
+            }
+            Debug.Log("Dungeon City: Held als echtes Modell " +
+                      "(Cyborg-Pawn + DoubleL-Animationen).");
+            return true;
+        }
+        catch { return false; }
+    }
+
     // Inferno-Lava im Boss-Bereich: 3 Lava-Tümpel (Raum 5 oben rechts
     // = Boss-Ecke, einer in Raum 2 unten rechts), mit kleinen
     // Lavastein-Felsen an der Wandseite und einem Kohlenbecken
