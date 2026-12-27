@@ -20,7 +20,7 @@ Nur kostenlose/CC0-Assets, Quellen dokumentieren.
 
 - [ ] Boden: eine große Textur, Waldboden-Wege, Steinplatten Stadt
 - [ ] Wege exakt nach Zeichnung, intensiv, frei von Deko
-- [ ] Außenwände: Felsen, Ruinenmauern, Tore
+- [x] Außenwände: Ruinenmauern rundum + Tor-Landmark Nord gebaut (Phase 2, Play-Test offen)
 - [ ] Hügel/Terrain: Erhebung See, Senken, Rampen
 - [ ] Bäume, Wiese, Gras, Felsen, Moos, Leuchtpilze
 - [ ] See in Bildform, Fluss fließend, Brücken mit Geländer

@@ -109,3 +109,21 @@ Nichts alles auf einmal hinknallen.
 - Änderungen auch im Bearbeiten-Modus sichtbar.
 - Eigene Sachen unter Janis_Level bleiben immer.
 - Kein Preis, kein Upload, kein Posten ohne Sinajkos OK.
+
+## Stand Phase 2 (27.12.2026, 20:22 Uhr)
+
+Sinajko: „letz go." Gemini-Vorschlag umgesetzt: Außenwände und
+Tor-Landmark gegenüber vom Spawn.
+
+- Ruinenmauer rundum bei ±100 m, Segmente 5–9 m hoch, Mooskappen,
+  Ecktürme, düsterer Zeichentrick (dunkler Stein, Teal, Amber).
+- Tor Nord: Pfeiler, Bogen, leuchtendes Teal-Portal (geschlossen),
+  Fackeln mit Licht, Wegsteine vom Spawn Richtung Tor.
+- Collider an allen Mauern/Tor, Held läuft per CharacterController
+  und kommt nicht raus, NavMeshObstacle (carving) als Basis.
+- Code: PlanBBootstrap.cs im Projekt Downloads/Dungeon-City-Plan-B,
+  auf PC kopiert und größenverifiziert (8.753 Bytes).
+- Ehrlich: Unity hat das Plan-B-Projekt noch nicht geöffnet
+  (kein Library-Ordner), Compiler-Log ist noch vom alten Projekt.
+  Test: Unity Hub → Add → Dungeon-City-Plan-B → Play, gegen die
+  Mauer laufen, Tor im Norden sehen. Danach Compiler-Log prüfen.
