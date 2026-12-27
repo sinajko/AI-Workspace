@@ -286,7 +286,8 @@ public static class DungeonGroundTexture
         // teal, Ost magenta – dezent, nur stellenweise, nicht
         // auf Wegen (earth-Maske frisst sie weg).
         float veinNoise = Noise(x * 0.22f, z * 0.22f, seed + 131);
-        float vein = Mathf.Clamp01(1f - Mathf.Abs(veinNoise - 0.5f) * 22f);
+        float vein = LevelPhase.GroundOnly ? 0f
+            : Mathf.Clamp01(1f - Mathf.Abs(veinNoise - 0.5f) * 22f);
         vein *= Mathf.Clamp01((macro - 0.45f) * 3f) * (1f - earth) * (1f - pathAlpha);
         if (vein > 0.02f)
         {
@@ -361,7 +362,8 @@ public static class DungeonGroundTexture
                 }
 
                 // Feuchte Ufer + Erde im Flussbett (unter dem Wasser).
-                for (int hall = 0; hall < 4; hall++)
+                // Phase 1: kein Fluss, also keine Ufer-Flecken.
+                for (int hall = 0; !LevelPhase.GroundOnly && hall < 4; hall++)
                 {
                     float ox = (hall % 2) * FloorController.HalfWidth;
                     float oz = (hall / 2) * FloorController.HalfWidth;
@@ -385,7 +387,9 @@ public static class DungeonGroundTexture
                 }
 
                 // Feste Orte: Erde an Gebäuden/Plätzen, Wiese im Park.
-                for (int hall = 0; hall < 4; hall++)
+                // Phase 1: keine Gebaeude/Plaetze, also keine Flecken
+                // (Spawn-Erde bleibt ueber den Weg-Anschluss lesbar).
+                for (int hall = 0; !LevelPhase.GroundOnly && hall < 4; hall++)
                 {
                     float ox = (hall % 2) * FloorController.HalfWidth;
                     float oz = (hall / 2) * FloorController.HalfWidth;
@@ -432,6 +436,7 @@ public static class DungeonGroundTexture
                 }
 
                 // Tor-Plätze in den gemeinsamen Wänden (alle vier).
+                if (!LevelPhase.GroundOnly)
                 e = Mathf.Max(e, CircleMask(x, z, 57f, 30f, 3.8f, 2.0f));
                 e = Mathf.Max(e, CircleMask(x, z, 57f, 90f, 3.8f, 2.0f));
                 e = Mathf.Max(e, CircleMask(x, z, 30f, 57f, 3.8f, 2.0f));

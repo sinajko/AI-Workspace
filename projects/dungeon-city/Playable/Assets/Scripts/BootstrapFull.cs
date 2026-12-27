@@ -89,8 +89,13 @@ public class BootstrapFull : MonoBehaviour
         hud.player = player.transform;
         hud.floor = floor;
 
-        DungeonLoading.Set(0.09f, "Questgeber, Wetter und Auto ...");
+        DungeonLoading.Set(0.09f, LevelPhase.Full
+            ? "Questgeber, Wetter und Auto ..."
+            : "Phase 1: nur Boden ...");
         yield return null;
+        // Phase 1-4: kein Questgeber/Wetter/Auto, nur Boden+Spieler.
+        if (LevelPhase.Full)
+        {
         // Quest giver near the safe room + rain and thunderstorm.
         QuestGiver.Ensure(new Vector3(24f,
             DungeonHeight.HeightAtWorld(24f, 30f), 30f));
@@ -101,6 +106,7 @@ public class BootstrapFull : MonoBehaviour
         // Fahrbares Auto nahe Spawn, neben der Hauptstrasse
         // (Janis, 26.12.: einsteigen und rumfahren, E-Taste).
         DrivableCar.Ensure(player.transform, camGo);
+        }
 
         // URP Volume (optional)
         if (!GetComponent<URPNeonSetupPlus>())

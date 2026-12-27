@@ -23,7 +23,7 @@ public class LevelData : MonoBehaviour
     // Bei jeder sichtbaren Level-Aenderung erhoehen - der Editor
     // baut die Szene dann beim Start selbst neu und speichert,
     // damit Bearbeiten-Ansicht = Play-Stand. Janis_Level bleibt.
-    public const int CurrentBuildVersion = 2026122706;
+    public const int CurrentBuildVersion = 2026122707;
     public int buildVersion;
 
     // Steinwege (DungeonPaths): Start- und Endpunkte aller Segmente,

@@ -337,6 +337,8 @@ public static class DungeonHeight
     // (lx/lz -3..57), periodisch = nahtlos an allen Toren.
     public static float HeightAtWorld(float x, float z)
     {
+        // Phase 1/2: flacher Boden, Huegel kommen in Phase 3.
+        if (!LevelPhase.Hills) return 0f;
         float lx = x - Mathf.Floor((x + 3f) / 60f) * 60f;
         float lz = z - Mathf.Floor((z + 3f) / 60f) * 60f;
         float h = BaseHeight(lx, lz);

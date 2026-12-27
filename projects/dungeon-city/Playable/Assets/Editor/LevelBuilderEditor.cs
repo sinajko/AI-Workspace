@@ -311,10 +311,13 @@ public static class LevelBuilderEditor
         // gespeicherten Szene: Boden-Hoehen-Mesh + alles aufs
         // Gelaende gehoben, je Halle (Verbinder/Torplaetze
         // haengen unter dem West-Root in Welt-Koordinaten).
-        DungeonHeight.Apply(root.transform);
-        if (eastRoot != null) DungeonHeight.Apply(eastRoot.transform);
-        if (northWestRoot != null) DungeonHeight.Apply(northWestRoot.transform);
-        if (northEastRoot != null) DungeonHeight.Apply(northEastRoot.transform);
+        if (LevelPhase.Hills)
+        {
+            DungeonHeight.Apply(root.transform);
+            if (eastRoot != null) DungeonHeight.Apply(eastRoot.transform);
+            if (northWestRoot != null) DungeonHeight.Apply(northWestRoot.transform);
+            if (northEastRoot != null) DungeonHeight.Apply(northEastRoot.transform);
+        }
 
         // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
         // eingemalt, Janis 26.12.) – Wege beider Hallen und der
@@ -324,11 +327,12 @@ public static class LevelBuilderEditor
             eastRoot != null ? eastRoot.transform : null,
             northWestRoot != null ? northWestRoot.transform : null,
             northEastRoot != null ? northEastRoot.transform : null, floorSeed);
-        DungeonReelTech.WetGround(root.transform);
+        if (LevelPhase.Full) DungeonReelTech.WetGround(root.transform);
 
         // Berg-Kulisse rund ums Level (Janis, 26.12.): Berge
         // außerhalb der Felswand, Level steht in einer Landschaft.
-        DungeonTerrain.BuildMountainBackdrop(root.transform, floorSeed);
+        if (LevelPhase.Nature)
+            DungeonTerrain.BuildMountainBackdrop(root.transform, floorSeed);
 
         // Finaler Weg-Sweep mit Welt-Segmenten + Hoehen-
         // Korrektur (Janis 23:48: nichts auf den Wegen).
@@ -468,6 +472,9 @@ public static class LevelBuilderEditor
         float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
         ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ,
             openEast, openWest, openNorth, openSouth);
+
+        // Phase 1: nur Boden + Wege in der Szene, sonst nichts.
+        if (LevelPhase.GroundOnly) return rooms;
 
         // Returnal biome + city. keepClearPoint hält den alten
         // Bogen-Platz (28, 0, 47) frei – dort steht kein Bogen

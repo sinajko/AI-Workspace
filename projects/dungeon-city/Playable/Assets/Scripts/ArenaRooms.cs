@@ -59,7 +59,7 @@ public static class ArenaRooms
         // Nordwand (z=maxZ).
         WallRun(parent, true, maxZ + WallThick * 0.5f, minX - WallThick, maxX + WallThick,
             openNorth ? Gaps(offX, offZ, false, PassageMinX, PassageMaxX) : null);
-        if (openNorth)
+        if (openNorth && LevelPhase.Walls)
             DungeonLights.AddFlickerLight(parent,
                 new Vector3((PassageMinX + PassageMaxX) * 0.5f, 2.2f, maxZ),
                 new Color(1f, 0.55f, 0.15f), 11f, 3.2f);
@@ -69,7 +69,7 @@ public static class ArenaRooms
         // Ostwand (x=maxX).
         WallRun(parent, false, maxX + WallThick * 0.5f, minZ - WallThick, maxZ + WallThick,
             openEast ? Gaps(offX, offZ, true, PassageMinZ, PassageMaxZ) : null);
-        if (openEast)
+        if (openEast && LevelPhase.Walls)
             DungeonLights.AddFlickerLight(parent,
                 new Vector3(maxX, 2.2f, (PassageMinZ + PassageMaxZ) * 0.5f),
                 new Color(1f, 0.55f, 0.15f), 11f, 3.2f);
@@ -109,7 +109,7 @@ public static class ArenaRooms
             Vector3.right, Vector3.right, Vector3.right,
             Vector3.left, Vector3.left, Vector3.left,
         };
-        for (int i = 0; i < torchSpots.Length; i++)
+        for (int i = 0; LevelPhase.Walls && i < torchSpots.Length; i++)
         {
             // An der gemeinsamen Wand (Durchgang zur anderen Halle)
             // keine Fackeln – sie würden doppelt stehen bzw. mitten

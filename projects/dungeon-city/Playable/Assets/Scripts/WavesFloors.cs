@@ -718,9 +718,11 @@ public class FloorController : MonoBehaviour
         // immer noch gleich eben): Boden wird Hoehen-Mesh,
         // alles Gebaute wird aufs Gelaende gehoben. Vor der
         // Boden-Textur, damit sie auf dem Gitter landet.
-        DungeonLoading.Set(0.80f, "Terrain: Huegel und Senken ...");
+        DungeonLoading.Set(0.80f, LevelPhase.Hills
+            ? "Terrain: Huegel und Senken ..."
+            : "Phase 1: nur Boden ...");
         yield return null;
-        DungeonHeight.Apply(contentRoot);
+        if (LevelPhase.Hills) DungeonHeight.Apply(contentRoot);
 
         // Eine Boden-Textur für beide Hallen (Wiese/Erde/Moos
         // eingemalt) – erst jetzt, weil die Weg-Segmente beider
@@ -730,14 +732,16 @@ public class FloorController : MonoBehaviour
         DungeonGroundTexture.Apply(contentRoot, eastRoot,
             northWestRoot, northEastRoot, floorSeed);
         // Reel-Technik: nasser Boden-Glanz nur Muster-Halle.
-        DungeonReelTech.WetGround(contentRoot);
+        if (LevelPhase.Full) DungeonReelTech.WetGround(contentRoot);
 
         // Berg-Kulisse rund ums Level + (ohne Packs im Player-
         // Build) Code-Felsring statt Mauer.
         DungeonLoading.Set(0.90f, "Berge und Sonderraeume ...");
         yield return null;
-        DungeonTerrain.BuildMountainBackdrop(contentRoot, floorSeed);
+        if (LevelPhase.Nature)
+            DungeonTerrain.BuildMountainBackdrop(contentRoot, floorSeed);
 #if !UNITY_EDITOR
+        if (LevelPhase.Nature)
         DungeonTerrain.BuildRockRingCode(contentRoot, floorSeed,
             OneBigLevel, false, OneBigLevel, false);
         if (eastRoot != null)
@@ -757,7 +761,11 @@ public class FloorController : MonoBehaviour
         // Sonderraeume auf Terrainhoehe (Safe Room ist flache
         // Senke, Boss/Truhe/Stacheln folgen dem Gelaende).
         center.y = DungeonHeight.HeightAtWorld(center.x, center.z);
-        if (floorIndex % 5 == 0)
+        if (!LevelPhase.Full)
+        {
+            // Phase 1-4: keine Sonderraeume, kein Vendor.
+        }
+        else if (floorIndex % 5 == 0)
             specialRooms.BuildBossArena(center);
         else if (floorIndex % 3 == 0)
             specialRooms.BuildTreasureRoom(center + new Vector3(3f, 0f, 3f));
@@ -819,9 +827,13 @@ public class FloorController : MonoBehaviour
             DungeonLoading.Hide();
             yield break;
         }
-        DungeonLoading.Set(0.99f, "Monster erwachen ...");
+        DungeonLoading.Set(0.99f, LevelPhase.Full
+            ? "Monster erwachen ..." : "Phase 1: Boden bereit, keine Monster.");
         yield return null;
-        waves.StartWaves(floorIndex);
+        if (LevelPhase.Full) waves.StartWaves(floorIndex);
+        else Debug.Log("Dungeon City: Phase " + LevelPhase.Current +
+            " - nur Boden + Wege, keine Monster/Haeuser/Deko. " +
+            "Janis testet, Phase 2 erst nach OK.");
         DungeonLoading.Set(1f, "Bereit!");
         yield return null;
         DungeonLoading.Hide();
@@ -837,7 +849,7 @@ public class FloorController : MonoBehaviour
             Debug.Log("Dungeon City: Map 120x120 m (2x2 Hallen, " +
                 "doppelt so groß) – neue Nord-Hallen durch die " +
                 "Nord-Tore bei x=30 und x=90, z=57.");
-            DungeonHUD.ShowMapBanner();
+            if (LevelPhase.Full) DungeonHUD.ShowMapBanner();
         }
     }
 
@@ -890,6 +902,17 @@ public class FloorController : MonoBehaviour
         float maxZ = gen.height * gen.tileSize - gen.tileSize * 0.5f;
         ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ,
             openEast, openWest, openNorth, openSouth);
+
+        if (LevelPhase.GroundOnly)
+        {
+            // Phase 1: Boden + Zeichnungs-Wege stehen (ArenaRooms
+            // traegt die Segmente ein, Boden-Textur malt sie).
+            // Kein Biome, keine Haeuser, keine Assets, keine Deko.
+            DungeonLoading.Set(p1, label + " fertig (nur Boden)");
+            Debug.Log("Dungeon City: Halle fertig (Phase 1, nur Boden): " + label);
+            done?.Invoke(rooms);
+            yield break;
+        }
 
         DungeonLoading.Set(Step(0.25f), label + ": Biome und Wege ...");
         yield return null;

@@ -1,3 +1,9 @@
+## Dungeon City - Phase 1: nur Boden (27.12.2026, 16:15 Uhr)
+- Janis: zu viel Zeugs auf einmal gemacht, strukturiert neu aufbauen, erst Terrain ohne Monster, erst nur Boden, dann Waende, Huegel, Baeume/Wiese/Felsen, Stueck fuer Stueck optimieren.
+- Neu LevelPhase.cs (Current=1) + PHASEN-PLAN.md: Phase 1 Boden, 2 Waende, 3 Huegel, 4 Baeume/Wiese/Felsen, 5 Rest. Eine Phase nach der anderen, Janis testet jede, naechste erst nach OK. Nichts geloescht, alles bleibt im Code, wird nur nicht gebaut.
+- Phase 1 gebaut: flacher Boden (DungeonHeight=0 bis Phase 3), eine Boden-Textur, Waldboden-Wege exakt Zeichnung, sauber ohne Fluss-/Haus-Flecken/Leucht-Adern, Spieler laeuft, Ladebalken. Aus: Monster/Wellen, Haeuser, Biome/Deko/Assets, Muster-Halle/Reel/Blender-Tor, Berge/Felsring, Sonderraeume/Vendor, Questgeber/Auto/Wetter/Polish, Fackeln/Tor-Lichter. Unsichtbare Grenz-Collider bleiben. Editor-Szene baut sich selbst neu (Bau-Version 2026122707, Backup vorher, Janis_Level unberuehrt), Bearbeiten-Ansicht = nur Boden.
+- Test: Play -> START, nur Boden + Wege, laufen, Console "Phase 1 - nur Boden + Wege". Urteil abwarten.
+
 ## Amazon Luna Decky-Plugin (27.12. 13:42)
 Plugin in projects/amazon-luna-decky/ hochgeladen (README + ANLEITUNG deutsch, Startoptionen, Framegen Aus/2x/3x/4x mit Lossless Scaling + Decky LSFG-VK falls installiert). Keine offizielle App, Browser-Vollbild luna.amazon.de, nicht auf echtem Steam Deck getestet. Repo privat: Download nur eingeloggt, Code -> Download ZIP, Ordner amazon-luna nach ~/homebrew/plugins/.
 
