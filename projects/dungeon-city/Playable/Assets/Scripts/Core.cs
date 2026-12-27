@@ -168,17 +168,17 @@ public class PlayerController : MonoBehaviour
     void Awake(){ cc = GetComponent<CharacterController>(); }
     void Update(){
         if (DrivableCar.IsDriving) return;
-        // Failsafe (Janis, 26.12. 22:24): Root deutlich unter
-        // der Terrainhoehe heisst durch den Boden gefallen -
-        // zurueck zum Spawn statt endlos zu fallen. Hoehen-
-        // Terrain (23:00): Senken bis -0,9 m sind legitim,
-        // darum gegen DungeonHeight pruefen statt fest 0,55.
-        // Nur auf der grossen Ebene; der alte Zwei-Ebenen-
-        // Modus hat legitime Raeume unter y=0.
+        // Failsafe (Janis, 26.12. 22:24; Gemini-Fix 27.12.):
+        // Einheitliche Bodenabfrage DungeonRiver (Boden-Mesh
+        // folgt ihr, nicht DungeonHeight). Erst eingreifen,
+        // wenn Root 2,5 m unter Boden oder unter y=-5 ist -
+        // Wasser/See/Bett sind legitime Hoehen, kein Teleport
+        // beim Waten oder auf Bruecken. Nur grosse Ebene.
+        float groundY = DungeonRiver.GroundHeightAtWorld(
+            transform.position.x, transform.position.z);
         if (FloorController.OneBigLevel &&
-            transform.position.y <
-                DungeonHeight.HeightAtWorld(transform.position.x,
-                    transform.position.z) + 0.55f)
+            (transform.position.y < groundY - 2.5f ||
+             transform.position.y < -5f))
         {
             cc.enabled = false;
             transform.position = SafeSpawn;

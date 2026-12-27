@@ -73,15 +73,35 @@ public static class DungeonRiver
 
     static float DistToLine(float x, float z)
     {
+        return DistToLine(x, z, out _);
+    }
+
+    // Abstand + Fortschritt (0 am See, 1 am Ausgang) des
+    // naechsten Linienpunkts - Gemini-Fix 27.12.: Flussbett
+    // muss der Wasserhoehe am jeweiligen Punkt folgen.
+    static float DistToLine(float x, float z, out float progress)
+    {
         float best = 1e9f;
+        progress = 0f;
+        float total = 0f;
+        for (int i = 0; i < Line.Length - 1; i++)
+            total += Vector2.Distance(Line[i], Line[i + 1]);
+        float acc = 0f;
         for (int i = 0; i < Line.Length - 1; i++)
         {
             Vector2 a = Line[i], b = Line[i + 1];
             Vector2 ab = b - a;
+            float len = ab.magnitude;
             float t = Mathf.Clamp01(Vector2.Dot(
                 new Vector2(x, z) - a, ab) / ab.sqrMagnitude);
             float d = Vector2.Distance(new Vector2(x, z), a + ab * t);
-            if (d < best) best = d;
+            if (d < best)
+            {
+                best = d;
+                progress = total > 0f
+                    ? (acc + len * t) / total : 0f;
+            }
+            acc += len;
         }
         return best;
     }
@@ -124,9 +144,15 @@ public static class DungeonRiver
             lake = 1.55f + 0.85f * Smooth(-6f, 0f, sd);
         else
             lake = 2.4f * (1f - Smooth(0f, 14f, sd));
-        float d = DistToLine(x, z);
-        float channel = -0.8f * (1f - Smooth(2.2f, 6.5f, d));
-        float h = Mathf.Max(lake, channel);
+        float d = DistToLine(x, z, out float prog);
+        // Gemini-Fix 27.12.: Bett 0,55 m unter der Wasserhoehe
+        // am Punkt (vorher fest -0,8 m, Wasser schwebte in der
+        // Mitte ~1,7 m ueber dem Bett). Nur absenken, nie
+        // Ufer anheben.
+        float bedY = WaterY(prog) - 0.55f;
+        float h = lake;
+        float blended = Mathf.Lerp(bedY, h, Smooth(2.2f, 6.5f, d));
+        h = Mathf.Min(h, blended);
         // Bach-Auslauf: Kerbe durchs Suedufer bei x=18..21,
         // damit See und Flussband nahtlos ineinander laufen.
         if (z < 157f && z > 138f)
@@ -140,11 +166,25 @@ public static class DungeonRiver
         return h;
     }
 
+    // See-Wasserhoehe, eine Quelle fuer See + Fluss-Auslauf.
+    public const float LakeWaterY = 2.02f;
+
     static float WaterY(float progress)
     {
-        // Vom See (2,0 m) stetig runter zum Ausgang (-0,25 m).
-        return Mathf.Lerp(2.0f, -0.25f,
-            progress * progress * (3f - 2f * progress));
+        // Gemini-Fix 27.12.: am See-Auslauf exakt auf
+        // LakeWaterY (2,02 m) angekoppelt, erste Strecke flach
+        // wie der See, dann stetig runter zum Ausgang.
+        float t = Mathf.Clamp01((progress - 0.02f) / 0.98f);
+        return Mathf.Lerp(LakeWaterY, -0.25f,
+            t * t * (3f - 2f * t));
+    }
+
+    // Einheitliche Bodenabfrage (Gemini-Fix 27.12.): Boden-
+    // Mesh folgt dieser Hoehe, also fragen Failsafe + Co.
+    // hier statt DungeonHeight (Huegel-Funktion).
+    public static float GroundHeightAtWorld(float x, float z)
+    {
+        return HeightAtWorld(x, z);
     }
 
     public static void Build(Transform parent)
@@ -211,6 +251,7 @@ public static class DungeonRiver
         // Ellipse, Wasser auf 2,02 m ueber dem Becken.
         BuildLake(root.transform, waterMat);
 
+        BuildWaterObstacles(root.transform);
         int bridges = BuildBridges(root.transform);
         Debug.Log("Dungeon City: Fluss gebaut (See NW, fliesst, "
             + bridges + " Bruecken an Weg-Kreuzungen).");
@@ -225,7 +266,7 @@ public static class DungeonRiver
         var uvs = new Vector2[n];
         for (int i = 0; i < n; i++)
         {
-            verts[i] = new Vector3(LakeShape[i].x, 2.02f,
+            verts[i] = new Vector3(LakeShape[i].x, LakeWaterY,
                                    LakeShape[i].y);
             uvs[i] = LakeShape[i] / 4f;
         }
@@ -348,6 +389,41 @@ public static class DungeonRiver
         return true;
     }
 
+    // Wasser als Hindernis (Gemini-Fix 27.12.): NavMesh-
+    // Obstacles entlang Fluss + See, damit Gegner-Wegfindung
+    // Wasser meidet und Bruecken nutzt. Eigenes Grid bleibt
+    // unberuehrt, Obstacles wirken aufs NavMesh.
+    static void BuildWaterObstacles(Transform parent)
+    {
+        for (int i = 0; i < Line.Length - 1; i++)
+        {
+            Vector2 a = Line[i], b = Line[i + 1];
+            Vector2 mid = (a + b) * 0.5f;
+            Vector2 dir = (b - a).normalized;
+            var go = new GameObject("WasserObstacle");
+            go.transform.SetParent(parent, false);
+            float prog = (float)i / (Line.Length - 1);
+            go.transform.position = new Vector3(mid.x,
+                WaterY(prog) - 0.5f, mid.y);
+            go.transform.rotation = Quaternion.Euler(0f,
+                Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg, 0f);
+            var obs = go.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+            obs.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+            obs.size = new Vector3(4.4f, 2f,
+                Vector2.Distance(a, b) + 1f);
+            obs.carving = true;
+        }
+        var lake = new GameObject("SeeObstacle");
+        lake.transform.SetParent(parent, false);
+        lake.transform.position = new Vector3(15f,
+            LakeWaterY - 0.5f, 175f);
+        var lakeObs =
+            lake.AddComponent<UnityEngine.AI.NavMeshObstacle>();
+        lakeObs.shape = UnityEngine.AI.NavMeshObstacleShape.Box;
+        lakeObs.size = new Vector3(30f, 2f, 32f);
+        lakeObs.carving = true;
+    }
+
     static int BuildBridges(Transform parent)
     {
         var wood = new Material(Shader.Find("Universal Render Pipeline/Lit"));
@@ -374,12 +450,40 @@ public static class DungeonRiver
                     placed.Add(hit);
                     Vector2 dir = (pb - pa).normalized;
                     float yaw = Mathf.Atan2(dir.x, dir.y) * Mathf.Rad2Deg;
-                    float y = HeightAtWorld(hit.x, hit.y) + 0.85f;
+                    // Gemini-Fix 27.12.: Deck buendig zu beiden
+                    // Ufern (Hoehe an den Enden messen, leichte
+                    // Neigung), statt fest +0,85 m ueber Bett.
+                    Vector2 endA = hit - dir * 4.2f;
+                    Vector2 endB = hit + dir * 4.2f;
+                    float bankA = HeightAtWorld(endA.x, endA.y);
+                    float bankB = HeightAtWorld(endB.x, endB.y);
+                    float deckY = (bankA + bankB) * 0.5f + 0.12f;
+                    float pitch = -Mathf.Atan2(bankB - bankA, 8.4f)
+                        * Mathf.Rad2Deg;
                     var bridge = new GameObject("Bruecke");
                     bridge.transform.SetParent(parent, false);
-                    bridge.transform.position = new Vector3(hit.x, y, hit.y);
-                    bridge.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
-                    // Deck aus Planken quer zum Fluss, entlang Weg.
+                    bridge.transform.position = new Vector3(
+                        hit.x, deckY - 0.09f, hit.y);
+                    bridge.transform.rotation =
+                        Quaternion.Euler(pitch, yaw, 0f);
+                    // EIN durchgehender Geh-Collider pro Bruecke
+                    // (vorher 7 Planken-Collider mit Luecken).
+                    var deck = bridge.AddComponent<BoxCollider>();
+                    deck.center = Vector3.zero;
+                    deck.size = new Vector3(3.4f, 0.18f, 8.4f);
+                    // Seiten-Stopper unsichtbar, damit niemand
+                    // seitlich von der Bruecke faellt.
+                    foreach (float sx in new[] { -1.65f, 1.65f })
+                    {
+                        var stop = new GameObject("SeitenStopper");
+                        stop.transform.SetParent(bridge.transform, false);
+                        stop.transform.localPosition =
+                            new Vector3(sx, 0.5f, 0f);
+                        var sc = stop.AddComponent<BoxCollider>();
+                        sc.size = new Vector3(0.15f, 1.0f, 8.4f);
+                    }
+                    // Deck aus Planken quer zum Fluss, entlang Weg,
+                    // nur Optik ohne eigene Collider.
                     for (int p = -3; p <= 3; p++)
                     {
                         var plank = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -389,6 +493,7 @@ public static class DungeonRiver
                         plank.transform.localScale = new Vector3(3.4f, 0.18f, 0.95f);
                         plank.GetComponent<Renderer>().sharedMaterial =
                             p % 2 == 0 ? wood : dark;
+                        DestroyObject(plank.GetComponent<Collider>());
                     }
                     // Gelaender + Pfosten.
                     foreach (float sx in new[] { -1.6f, 1.6f })

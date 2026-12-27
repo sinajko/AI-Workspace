@@ -1,3 +1,7 @@
+## Dungeon City - Gemini-Fixes Bruecken/Wasser/Failsafe (27.12.2026)
+- Gemini als Mitarbeiter (Janis: "mach ihn zu deinem mittarbeiter", keine Extra-Kosten, Browser-Weg): Code-Paket geprueft, 3 Probleme. Eingebaut: (1) Bruecken ein durchgehender Geh-Collider statt 7 Planken-Collider, Deck buendig zu beiden Ufern mit Neigung, unsichtbare Seiten-Stopper, Planken nur Optik. (2) Failsafe einheitliche Bodenabfrage DungeonRiver.GroundHeightAtWorld statt DungeonHeight, erst bei y < Boden-2,5 oder y < -5, Wasser separat legitim. (3) Fluss am See-Auslauf exakt LakeWaterY 2,02 angekoppelt, Flussbett folgt WaterY (0,55 m unter Wasser statt fest -0,8), NavMeshObstacle Wasser/See (carving).
+- Bau-Version 2026122716. Test: Play Bruecken laufen (kein Haengen), seitlich nicht runterfallen, Fluss/See waten ohne Teleport, Wasser liegt im Bett. Compiler-Log kontrolliert (Regel 16:23).
+
 ## Dungeon City - Spielbare Version wieder live (27.12.2026, 17:10 Uhr)
 - Janis: "bitte mach die spielbare version wieder live". Phase-1-Reduktion zurueckgenommen: LevelPhase.Current=5 (voll: Monster/Wellen, Haeuser, Biome/Deko/Assets, Muster-Halle/Reel/Blender-Tor, Berge, Sonderraeume, Questgeber/Auto/Wetter/Polish, Waende/Huegel/Natur).
 - Behalten: Level 160x200, neue Wege nach wege_1.png, Fluss/See/Bruecken, keine Trennungen in der Mitte. Bau-Version 2026122715 (Editor baut Szene neu, Backup, Janis_Level unberuehrt).
