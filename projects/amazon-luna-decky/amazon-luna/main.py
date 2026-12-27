@@ -31,11 +31,11 @@ BROWSERS = [
     ("com.microsoft.Edge", "Microsoft Edge"),
 ]
 
-# Fensterparameter aus dem Anleitungsvideo (Steam-Deck-Aufloesung, Kiosk).
+# Steam Deck nativ 1280x800, Skalierung 1, Kiosk-Vollbild.
 BROWSER_ARGS = [
-    "--window-size=1024,640",
-    "--force-device-scale-factor=1.25",
-    "--device-scale-factor=1.25",
+    "--window-size=1280,800",
+    "--force-device-scale-factor=1",
+    "--device-scale-factor=1",
     "--no-first-run",
     "--kiosk",
     LUNA_URL,

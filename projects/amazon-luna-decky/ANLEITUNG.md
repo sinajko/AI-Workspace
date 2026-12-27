@@ -134,3 +134,5 @@ danach im Menü wieder 2x einstellen, wenn Luna läuft.
 
 Update wie vorher: alte Version entfernen, Decky neu starten,
 neue ZIP (3.0.0) installieren, **Amazon Luna starten**.
+Fenstergröße ist jetzt **1280×800** (Steam Deck nativ),
+Skalierung 1, Kiosk-Vollbild.
