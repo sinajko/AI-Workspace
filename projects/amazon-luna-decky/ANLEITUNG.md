@@ -1,0 +1,101 @@
+# Amazon Luna als Decky-Plugin
+
+Ehrlich vorweg: Das ist keine offizielle App. Luna läuft im Browser im
+Vollbild, startet aber direkt aus dem Quick-Access-Menü (…-Taste) wie
+ein echtes Plugin. Nicht auf einem echten Steam Deck getestet – dein
+Test entscheidet.
+
+Du brauchst: Decky Loader, Google Chrome (oder Edge), Amazon Prime
+oder Luna-Abo, gutes WLAN (am besten 5 GHz).
+
+## Schritt für Schritt
+
+1. **Decky Loader muss installiert sein**
+   Falls noch nicht: decky.xyz im Browser öffnen und den Installer
+   ausführen. Danach erscheint im Quick-Access-Menü (…-Taste) ein
+   Stecker-Symbol.
+
+2. **Chrome installieren (nur falls noch nicht drauf)**
+   Steam-Taste → Power → **Zum Desktop wechseln**.
+   Discover öffnen (App-Store) → Google Chrome suchen → Installieren.
+   Einmal öffnen und auf luna.amazon.de mit deinem Amazon-Konto
+   einloggen. Dann bist du im Plugin schon eingeloggt.
+
+3. **Plugin kopieren**
+   Repo-ZIP von GitHub laden (privat, eingeloggt: Code → Download
+   ZIP), aufs Deck bringen und entpacken. Aus
+   `projects/amazon-luna-decky/` den Ordner `amazon-luna` in
+   diesen Ordner kopieren:
+   `~/homebrew/plugins/`
+   (im Dateimanager: Home → homebrew → plugins; versteckte Ordner
+   mit Strg+H anzeigen, falls nötig).
+
+   Alternativ im Gaming-Modus: …-Taste → Decky → Zahnrad →
+   „Plugin aus ZIP installieren" und die ZIP auswählen, falls deine
+   Decky-Version das anbietet.
+
+4. **Decky neu starten**
+   …-Taste → Decky → Zahnrad → **Decky Loader neu starten**.
+   Oder Deck einmal neu starten.
+
+5. **Luna starten**
+   …-Taste drücken → Decky (Stecker) → **Amazon Luna** →
+   **Amazon Luna starten**.
+   Luna öffnet sich im Vollbild. Einloggen und spielen.
+
+6. **Beenden**
+   …-Taste → Decky → Amazon Luna → **Luna beenden**.
+   Oder den Browser wie ein Spiel über die Steam-Taste schließen.
+
+## Probleme?
+
+- **Plugin taucht nicht auf:** Liegt der Ordner wirklich in
+  `~/homebrew/plugins/amazon-luna` und gibt es darin `plugin.json`,
+  `main.py` und `dist/index.js`? Dann Decky neu starten.
+- **„Kein Chrome/Edge gefunden":** Chrome im Desktop-Modus über
+  Discover installieren (Schritt 2), dann Plugin erneut öffnen.
+- **Schwarzer Bildschirm:** Chrome einmal im Desktop-Modus öffnen,
+  Cache leeren, Luna neu starten.
+- **Controller geht nicht:** Luna immer aus dem Gaming-Modus über
+  das Plugin starten, nicht aus dem Desktop.
+- **Ruckelt:** 5-GHz-WLAN nutzen, näher an den Router, andere
+  Downloads stoppen.
+
+## Deinstallieren
+
+Ordner `~/homebrew/plugins/amazon-luna` löschen und Decky neu starten.
+
+## Startoptionen
+
+Im Plugin gibt es jetzt ein Feld **Eigene Startoptionen**, wie die
+Startoptionen bei Steam-Spielen. Was du da einträgst, wird beim
+Luna-Start an Chrome angehängt und gespeichert. Beispiel:
+`--disable-gpu-sandbox`. Leer lassen geht auch. Ein `%command%`
+brauchst du nicht, das wird automatisch entfernt.
+
+## Framegen mit Luna (LSFG-VK)
+
+So läuft Framegen auf dem Deck: **Lossless Scaling** (bei Steam,
+kostenpflichtig) liefert die Technik, das Decky-Plugin **LSFG-VK**
+macht daraus einen Vulkan-Layer. Bei normalen Spielen trägt man
+`~/lsfg %command%` als Startoption ein.
+
+Im Luna-Plugin ist das jetzt eingebaut: **Framegen Aus / 2x / 3x / 4x**
+plus **Performance-Modus**. Das Plugin zeigt dir auch, ob LSFG-VK und
+Lossless Scaling gefunden wurden, setzt die passenden Einstellungen
+beim Start und bringt Chrome auf Vulkan.
+
+Voraussetzungen:
+1. Lossless Scaling bei Steam kaufen und installieren.
+2. Decky-Plugin LSFG-VK installieren und dort einmal „Install
+   lsfg-vk" drücken.
+3. Im Luna-Plugin Framegen auf **2x** und Performance-Modus **an**
+   stellen, Luna neu starten.
+
+Ehrliche Grenzen: Luna ist ein Video-Stream, kein echtes Spiel auf
+dem Deck. Framegen kann nur Zwischenbilder aus dem Stream rechnen,
+und nur, wenn Chrome wirklich über Vulkan läuft. Es kann Latenz
+(Verzögerung) und Bildfehler bringen, gerade bei schnellen Spielen.
+Die Stream-FPS von Luna bleiben die Basis, 4x macht aus 30 FPS keine
+echten 120. Wenn es ruckelt oder komisch aussieht: Framegen aus,
+Luna läuft dann wie vorher.
