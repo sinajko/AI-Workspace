@@ -60,6 +60,7 @@ public class DungeonGenerator : MonoBehaviour
     public int width=10, height=10; public float tileSize=8f; public float tileSizeZ=10f;
     public LayoutMode layout=LayoutMode.Open; public ThemeProfile theme;
     public Transform contentRoot;
+    public Vector3 hallOffset; // Welt-Platz der Halle (Fluss-Hoehen)
     Transform root;
     public Transform Build(int seedOffset=0){
         if (root) Destroy(root.gameObject);
@@ -104,19 +105,36 @@ public class DungeonGenerator : MonoBehaviour
         float maxZ = height * tileSizeZ - tileSizeZ * 0.5f;
         var ground = new GameObject("DungeonGround");
         ground.transform.SetParent(root, false);
+        // Hoehen-Gitter (Janis 27.12. 16:36 Fluss/See): See-
+        // Plateau NW + Flussbett, Rest eben. Welt-Offset der
+        // Halle steht in contentRoot.
+        Vector3 hallOff = hallOffset;
+        int gx = 40, gz = 50;
+        var verts = new System.Collections.Generic.List<Vector3>();
+        var uvs = new System.Collections.Generic.List<Vector2>();
+        var tris = new System.Collections.Generic.List<int>();
+        for (int j = 0; j <= gz; j++)
+            for (int i = 0; i <= gx; i++)
+            {
+                float lx = Mathf.Lerp(minX, maxX, (float)i / gx);
+                float lz = Mathf.Lerp(minZ, maxZ, (float)j / gz);
+                float h = DungeonRiver.HeightAtWorld(
+                    hallOff.x + lx, hallOff.z + lz);
+                verts.Add(new Vector3(lx, h, lz));
+                uvs.Add(new Vector2((float)i / gx, (float)j / gz));
+            }
+        for (int j = 0; j < gz; j++)
+            for (int i = 0; i < gx; i++)
+            {
+                int a = j * (gx + 1) + i, b = a + 1, c = a + gx + 1, d = c + 1;
+                tris.Add(a); tris.Add(c); tris.Add(b);
+                tris.Add(b); tris.Add(c); tris.Add(d);
+            }
         var mesh = new Mesh();
         mesh.name = "DungeonGround";
-        mesh.vertices = new[]
-        {
-            new Vector3(minX, 0f, minZ), new Vector3(maxX, 0f, minZ),
-            new Vector3(maxX, 0f, maxZ), new Vector3(minX, 0f, maxZ),
-        };
-        mesh.uv = new[]
-        {
-            new Vector2(0f, 0f), new Vector2(1f, 0f),
-            new Vector2(1f, 1f), new Vector2(0f, 1f),
-        };
-        mesh.triangles = new[] { 0, 2, 1, 0, 3, 2 };
+        mesh.vertices = verts.ToArray();
+        mesh.uv = uvs.ToArray();
+        mesh.triangles = tris.ToArray();
         mesh.RecalculateNormals();
         mesh.RecalculateBounds();
         ground.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -124,6 +142,8 @@ public class DungeonGenerator : MonoBehaviour
         if (theme != null && theme.groundMat != null)
             renderer.sharedMaterial = theme.groundMat;
         renderer.receiveShadows = true;
+        var meshCollider = ground.AddComponent<MeshCollider>();
+        meshCollider.sharedMesh = mesh;
         var groundCollider = ground.AddComponent<BoxCollider>();
         groundCollider.center = new Vector3(
             (minX + maxX) * 0.5f, -0.5f, (minZ + maxZ) * 0.5f);

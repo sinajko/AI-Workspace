@@ -1,3 +1,4 @@
+- [ ] Fluss testen (Janis 27.12. 16:36): See NW erhoeht, Wasser fliesst, Bruecken wo Fluss Wege kreuzt, Flussbett eingeschnitten. Play -> START, Fluss folgen, Bruecken laufen. Urteil abwarten.
 - [ ] Neue Wege testen (Janis 27.12. 16:27 wege_1.png): rote Linien exakt als Wege auf 160x200, alte braune Wege ersetzt, nur Phase 1 Boden. Play -> START, Wege wie Bild. Urteil abwarten.
 - [ ] REGEL (Janis 27.12. 16:23): Nach jeder Fertigung Editor.log auf Compiler-Fehler kontrollieren (Tundra build success, keine error CS), erst dann Fertig-Meldung. Bei Fehler erst fixen, erneut Log pruefen.
 - [ ] Phase 1 ohne Mittel-Trennung testen (Janis 27.12. 16:22): Play -> START, ein grosses 160x200-Level, keine Trennung in der Mitte, nur Aussen-Grenzen, intensive Wege. Urteil abwarten.

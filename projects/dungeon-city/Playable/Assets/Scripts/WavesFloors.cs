@@ -656,6 +656,7 @@ public class FloorController : MonoBehaviour
             eastRoot = eastObj.transform;
             eastObj.transform.SetParent(contentRoot, false);
             var eastGen = eastObj.AddComponent<DungeonGenerator>();
+            eastGen.hallOffset = new Vector3(HalfWidth, 0f, 0f);
             ArenaRooms.Room[] eastRooms = null;
             yield return StartCoroutine(BuildHalfRoutine(eastObj.transform, eastGen, floorSeed + 555,
                 openEast: false, openWest: true,
@@ -672,6 +673,7 @@ public class FloorController : MonoBehaviour
             northWestRoot = northWestObj.transform;
             northWestObj.transform.SetParent(contentRoot, false);
             var northWestGen = northWestObj.AddComponent<DungeonGenerator>();
+            northWestGen.hallOffset = new Vector3(0f, 0f, HalfDepth);
             ArenaRooms.Room[] northWestRooms = null;
             yield return StartCoroutine(BuildHalfRoutine(northWestObj.transform, northWestGen, floorSeed + 1111,
                 openEast: true, openWest: false,
@@ -688,6 +690,7 @@ public class FloorController : MonoBehaviour
             northEastRoot = northEastObj.transform;
             northEastObj.transform.SetParent(contentRoot, false);
             var northEastGen = northEastObj.AddComponent<DungeonGenerator>();
+            northEastGen.hallOffset = new Vector3(HalfWidth, 0f, HalfDepth);
             ArenaRooms.Room[] northEastRooms = null;
             yield return StartCoroutine(BuildHalfRoutine(northEastObj.transform, northEastGen, floorSeed + 1666,
                 openEast: false, openWest: true,
@@ -732,6 +735,11 @@ public class FloorController : MonoBehaviour
         yield return null;
         DungeonGroundTexture.Apply(contentRoot, eastRoot,
             northWestRoot, northEastRoot, floorSeed);
+        // Fluss (Janis 27.12. 16:36): See NW erhoeht, Wasser
+        // fliesst, Bruecken an Weg-Kreuzungen.
+        DungeonLoading.Set(0.88f, "Fluss und Bruecken ...");
+        yield return null;
+        DungeonRiver.Build(contentRoot);
         // Reel-Technik: nasser Boden-Glanz nur Muster-Halle.
         if (LevelPhase.Full) DungeonReelTech.WetGround(contentRoot);
 

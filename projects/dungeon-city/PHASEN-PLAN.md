@@ -51,3 +51,6 @@ Kreaturen, Runensteine. Bilder liegen lokal bei Lilly
 
 ## Regel: Compiler-Log kontrollieren
 - REGEL (Janis 27.12. 16:23): Nach jeder Fertigung Editor.log auf Compiler-Fehler kontrollieren (Tundra build success, keine error CS), erst dann Fertig-Meldung. Bei Fehler erst fixen, erneut Log pruefen.
+
+## Fluss (27.12. 16:36, Janis Bild)
+- See NW erhoeht, Fluss fliesst, Bruecken an Weg-Kreuzungen. Gelaende selbst: Janis_Level fuer eigene Sachen, Hoehen aus Code.

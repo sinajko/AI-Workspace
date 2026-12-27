@@ -1,3 +1,7 @@
+## Dungeon City - Fluss (27.12.2026, 16:36 Uhr)
+- Janis Bild: See oben links, Bach runter, Mitte quer, rechts hoch, runter, unten raus. DungeonRiver.cs: See-Plateau +2,4 m NW, Flussbett -0,8 m, Wasser fliesst (UV-Scroll), Flussbett-Textur CC0 Poly Haven river_small_rocks, Bruecken automatisch an Weg-Kreuzungen. Boden Hoehen-Gitter + MeshCollider. Bau-Version 2026122712. Compiler-Log kontrolliert (Regel 16:23).
+- Gelaende selbst bearbeiten: eigene Sachen unter Janis_Level (bleibt immer), Boden-Hoehen kommen aus Code (DungeonRiver.HeightAtWorld), Play baut frisch. Spaeter Unity-Terrain-Pinsel moeglich, dann Code-Boden ersetzen.
+
 ## Dungeon City - Neue Wege nach wege_1.png (27.12.2026, 16:27 Uhr)
 - Janis: "so sollen die wege sein.." Rote Linien Top-Down digitalisiert (13 Polylinien, Overlay-Check), alte Wege ersetzt, 160x200, Bau-Version 2026122711. Compiler-Log nach Fertigung kontrolliert (Regel 16:23).
 

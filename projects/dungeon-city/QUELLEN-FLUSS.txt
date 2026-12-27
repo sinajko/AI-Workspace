@@ -1,0 +1,4 @@
+Flussbett-Textur: Poly Haven "River Small Rocks" (river_small_rocks), CC0 1.0
+https://polyhaven.com/a/river_small_rocks
+Dateien auf Janis' PC: Assets/Resources/DungeonCity/riverbed_diff.jpg + riverbed_nor.jpg (1k)
+Wasser: Farbe + Normal-Map der Textur, UV-Scroll in Fliessrichtung.
