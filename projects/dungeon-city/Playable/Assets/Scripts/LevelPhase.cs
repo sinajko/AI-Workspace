@@ -1,3 +1,6 @@
+// Voll spielbar (Janis, 27.12. 17:10: Phase-1-Reduktion
+// zurueckgenommen, Current=5 = alles an: Monster, Haeuser,
+// Deko, Muster-Halle; 160x200, neue Wege, Fluss/See bleiben).
 // Strukturierter Neuaufbau (Janis, 27.12. 16:15): nicht mehr
 // alles auf einmal hinknallen. Eine Phase nach der anderen,
 // Janis testet jede Phase, erst nach seinem OK kommt die
@@ -13,7 +16,7 @@
 // Plan: projects/dungeon-city/PHASEN-PLAN.md
 public static class LevelPhase
 {
-    public const int Current = 1;
+    public const int Current = 5; // Voll spielbar (Janis 27.12. 17:10: spielbare Version wieder live)
 
     // Levelgroesse (Janis, 27.12. 16:21: 160 x 200 m statt
     // 120 x 120). 2x2 Hallen, jede 80 x 100 m. Welt-Bereich

@@ -1,3 +1,8 @@
+## Dungeon City - Spielbare Version wieder live (27.12.2026, 17:10 Uhr)
+- Janis: "bitte mach die spielbare version wieder live". Phase-1-Reduktion zurueckgenommen: LevelPhase.Current=5 (voll: Monster/Wellen, Haeuser, Biome/Deko/Assets, Muster-Halle/Reel/Blender-Tor, Berge, Sonderraeume, Questgeber/Auto/Wetter/Polish, Waende/Huegel/Natur).
+- Behalten: Level 160x200, neue Wege nach wege_1.png, Fluss/See/Bruecken, keine Trennungen in der Mitte. Bau-Version 2026122715 (Editor baut Szene neu, Backup, Janis_Level unberuehrt).
+- Test: Unity anklicken (rekompilieren, Szene neu), Play -> START GAME: Monster kommen, Haeuser/Deko sichtbar, Fluss/Bruecken da. Compiler-Log kontrolliert (Regel 16:23).
+
 ## Dungeon City - See-Form exakt wie gezeichnet (27.12.2026, 17:05 Uhr)
 - Janis: "der see ist nichtmal so wie ich ihn gezeichnet habe". Ursache: See war Ellipse (Zylinder Mitte 8/178, 42x38 m), zu weit westlich/noerdlich, rund, ohne Suedost-Spitze.
 - Fix: LakeShape-Polygon aus Bild Screenshot_2026-12-27_163133.jpg digitalisiert (Overlay-Check), Wasser als Polygon-Mesh 2,02 m, Terrain-Erhebung formfolgend (Ufer +2,4 m, Becken 1,55 m), Bach-Kerbe durch Suedufer x=18..21, Bau-Version 2026122714. Compiler-Log kontrolliert (Regel 16:23).

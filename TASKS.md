@@ -1,3 +1,8 @@
+## Dungeon City - Spielbare Version wieder live (27.12.2026, 17:10 Uhr)
+- Janis: "bitte mach die spielbare version wieder live". Phase-1-Reduktion zurueckgenommen: LevelPhase.Current=5 (voll: Monster/Wellen, Haeuser, Biome/Deko/Assets, Muster-Halle/Reel/Blender-Tor, Berge, Sonderraeume, Questgeber/Auto/Wetter/Polish, Waende/Huegel/Natur).
+- Behalten: Level 160x200, neue Wege nach wege_1.png, Fluss/See/Bruecken, keine Trennungen in der Mitte. Bau-Version 2026122715 (Editor baut Szene neu, Backup, Janis_Level unberuehrt).
+- Test: Unity anklicken (rekompilieren, Szene neu), Play -> START GAME: Monster kommen, Haeuser/Deko sichtbar, Fluss/Bruecken da. Compiler-Log kontrolliert (Regel 16:23).
+
 - [ ] See-Form testen (Janis 27.12. 17:05 "der see ist nichtmal so wie ich ihn gezeichnet habe"): Unity anklicken, Szene baut neu (Version 2026122714, Backup, Janis_Level bleibt), Bearbeiten-Uebersicht: See NW exakt Bildform (bis West-/Nordrand, Suedost-Spitze, gerade Suedkante, Bach-Zunge), Erhebung/Becken darunter, Bach-Anschluss. Play -> START: See + Fluss folgen.
 - [ ] Fluss sichtbar testen (Janis 27.12. 17:01 "fluesse sehe ich keine" + Bearbeiten-Modus): Unity anklicken, Szene baut sich neu (Version 2026122713, Backup, Janis_Level bleibt), Bearbeiten-Uebersicht: See NW, blauer Fluss, Bruecken an Weg-Kreuzungen. Play -> START: Fluss folgen, Bruecken laufen. Urteil abwarten.
 - [ ] Fluss testen (Janis 27.12. 16:36): See NW erhoeht, Wasser fliesst, Bruecken wo Fluss Wege kreuzt, Flussbett eingeschnitten. Play -> START, Fluss folgen, Bruecken laufen. Urteil abwarten.
