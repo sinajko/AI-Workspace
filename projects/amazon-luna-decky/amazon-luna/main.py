@@ -14,10 +14,16 @@ import os
 import shlex
 import pwd
 import subprocess
+import time
 
 import decky
 
 LUNA_URL = "https://luna.amazon.de"
+VERSION = "2.0.0"
+# Klammer-Trick: Das Muster steht so in der eigenen Befehlszeile (runuser),
+# darf sich aber nicht selbst treffen. Vorher meldete pgrep immer "laeuft",
+# dadurch startete das Plugin gar nichts ("Luna laeuft schon").
+RUN_PATTERN = "[l]una[.]amazon[.]de"
 
 # Reihenfolge: Chrome zuerst, Edge als Alternative.
 BROWSERS = [
@@ -61,15 +67,66 @@ def _user_env(user: str) -> dict:
         uid = pwd.getpwnam(user).pw_uid
     except KeyError:
         uid = 1000
-    return {
+    env = {
         "HOME": _deck_home(user),
         "USER": user,
         "LOGNAME": user,
         "XDG_RUNTIME_DIR": f"/run/user/{uid}",
+        "DBUS_SESSION_BUS_ADDRESS": f"unix:path=/run/user/{uid}/bus",
         # Xwayland unter Gamescope; Chrome/Edge laufen damit im Game Mode.
         "DISPLAY": ":0",
-        "PATH": "/usr/local/bin:/usr/bin:/bin",
+        "PATH": "/usr/local/bin:/usr/bin:/bin:/var/lib/flatpak/exports/bin",
     }
+    # Echte Werte aus der laufenden Gamescope-/Steam-Sitzung uebernehmen,
+    # falls vorhanden (DISPLAY kann z. B. :1 sein, Wayland-Socket fehlt sonst).
+    env.update(_session_env(uid))
+    return env
+
+
+def _session_env(uid: int) -> dict:
+    """DISPLAY/Wayland/DBus aus Gamescope- oder Steam-Prozess lesen."""
+    wanted = ("DISPLAY", "WAYLAND_DISPLAY", "XDG_RUNTIME_DIR",
+              "DBUS_SESSION_BUS_ADDRESS", "XAUTHORITY", "XDG_SESSION_TYPE",
+              "XDG_CURRENT_DESKTOP")
+    found = {}
+    try:
+        pids = [d for d in os.listdir("/proc") if d.isdigit()]
+    except OSError:
+        return found
+    for pid in pids:
+        try:
+            if os.stat(f"/proc/{pid}").st_uid != uid:
+                continue
+            with open(f"/proc/{pid}/comm", encoding="utf-8", errors="replace") as fh:
+                comm = fh.read().strip().lower()
+            if comm not in ("gamescope", "steam", "steamwebhelper", "kwin_wayland"):
+                continue
+            with open(f"/proc/{pid}/environ", "rb") as fh:
+                raw = fh.read().split(b"\0")
+            for item in raw:
+                if b"=" not in item:
+                    continue
+                key, _, value = item.partition(b"=")
+                key = key.decode("utf-8", "replace")
+                if key in wanted and value:
+                    found.setdefault(key, value.decode("utf-8", "replace"))
+            if "DISPLAY" in found and "WAYLAND_DISPLAY" in found:
+                break
+        except OSError:
+            continue
+    return found
+
+
+def _log_path(user: str) -> str:
+    return os.path.join(_deck_home(user), "amazon-luna.log")
+
+
+def _log_tail(user: str, lines: int = 12) -> str:
+    try:
+        with open(_log_path(user), encoding="utf-8", errors="replace") as fh:
+            return "".join(fh.readlines()[-lines:]).strip()
+    except OSError:
+        return ""
 
 
 def _as_user_cmd(user: str, argv: list) -> list:
@@ -155,7 +212,7 @@ class Plugin:
     async def _is_running(self) -> bool:
         user = _deck_user()
         code, _ = await _run(
-            _as_user_cmd(user, ["pgrep", "-f", "luna.amazon.de"]), timeout=10.0
+            _as_user_cmd(user, ["pgrep", "-f", RUN_PATTERN]), timeout=10.0
         )
         return code == 0
 
@@ -170,6 +227,8 @@ class Plugin:
             "url": LUNA_URL,
             "settings": _load_settings(),
             "lsfg": _lsfg_status(_deck_user()),
+            "version": VERSION,
+            "log_tail": _log_tail(_deck_user()),
         }
 
     async def get_settings(self) -> dict:
@@ -234,26 +293,64 @@ class Plugin:
             flatpak_cmd = [os.path.join(_deck_home(user), "lsfg"), *flatpak_cmd]
         argv = _as_user_cmd(user, flatpak_cmd)
         decky.logger.info(f"Starte Luna mit {name}: {' '.join(argv)}")
+        log_path = _log_path(user)
         try:
-            # Abgekoppelt starten, damit der Browser unabhaengig vom
-            # Plugin-Backend weiterlaeuft.
-            subprocess.Popen(
-                argv,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                stdin=subprocess.DEVNULL,
-                start_new_session=True,
+            log_fh = open(log_path, "a", encoding="utf-8")
+            log_fh.write(f"\n=== Luna-Start {time.strftime('%Y-%m-%d %H:%M:%S')} "
+                         f"mit {name}: {' '.join(argv)}\n")
+            log_fh.flush()
+        except OSError:
+            log_fh = subprocess.DEVNULL
+        try:
+            proc = subprocess.Popen(
+                argv, stdout=log_fh, stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL, start_new_session=True,
             )
         except OSError as exc:
             decky.logger.error(f"Luna-Start fehlgeschlagen: {exc}")
             return {"ok": False, "message": f"Start fehlgeschlagen: {exc}"}
+        # Kurz warten: Stirbt der Browser sofort, Fehler ehrlich melden
+        # statt "startet ..." zu sagen und nichts zu zeigen.
+        for _ in range(30):
+            if proc.poll() is not None:
+                break
+            await asyncio.sleep(0.1)
+        if proc.poll() is not None and not await self._is_running():
+            tail = _log_tail(user, 6)
+            decky.logger.error(f"Luna sofort beendet (Code {proc.returncode}): {tail}")
+            return {"ok": False,
+                    "message": (f"{name} ist sofort wieder zu (Code "
+                                f"{proc.returncode}). Log: ~/amazon-luna.log"
+                                + (f" Letzte Zeilen: {tail}" if tail else ""))}
         return {"ok": True, "message": f"Luna startet mit {name} ..."}
+
+    async def diagnose(self) -> dict:
+        """Diagnose fuer das Menue: Browser, Sitzung, Log."""
+        user = _deck_user()
+        app_id, name = await self._find_browser()
+        env = _user_env(user)
+        lines = [
+            f"Plugin-Version: {VERSION}",
+            f"Benutzer: {user}, Home: {_deck_home(user)}",
+            f"Browser: {name or 'keiner gefunden'} ({app_id or '-'})",
+            f"Luna laeuft: {'ja' if await self._is_running() else 'nein'}",
+            f"DISPLAY: {env.get('DISPLAY', '-')}, "
+            f"WAYLAND_DISPLAY: {env.get('WAYLAND_DISPLAY', '-')}",
+            f"XDG_RUNTIME_DIR: {env.get('XDG_RUNTIME_DIR', '-')}",
+            f"DBus: {'ja' if env.get('DBUS_SESSION_BUS_ADDRESS') else 'nein'}",
+        ]
+        tail = _log_tail(user, 8)
+        if tail:
+            lines.append("Log (~/amazon-luna.log):\n" + tail)
+        else:
+            lines.append("Log: noch leer (~/amazon-luna.log)")
+        return {"ok": app_id is not None, "message": "\n".join(lines)}
 
     async def stop_luna(self) -> dict:
         """Laufenden Luna-Browser beenden."""
         user = _deck_user()
         code, _ = await _run(
-            _as_user_cmd(user, ["pkill", "-f", "luna.amazon.de"]), timeout=10.0
+            _as_user_cmd(user, ["pkill", "-f", RUN_PATTERN]), timeout=10.0
         )
         if code == 0:
             return {"ok": True, "message": "Luna beendet."}

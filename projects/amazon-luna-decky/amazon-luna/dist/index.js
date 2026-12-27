@@ -86,6 +86,7 @@ function FaMoon (props) {
 const getStatus = callable("get_status");
 const startLuna = callable("start_luna");
 const stopLuna = callable("stop_luna");
+const diagnose = callable("diagnose");
 const saveSettings = callable("save_settings");
 function Content() {
     const [status, setStatus] = SP_REACT.useState();
@@ -93,6 +94,8 @@ function Content() {
     const [launchOptions, setLaunchOptions] = SP_REACT.useState("");
     const [framegen, setFramegen] = SP_REACT.useState(0);
     const [performanceMode, setPerformanceMode] = SP_REACT.useState(true);
+    const [diagText, setDiagText] = SP_REACT.useState("");
+    const [lastMessage, setLastMessage] = SP_REACT.useState("");
     const refresh = async () => {
         try {
             const s = await getStatus();
@@ -122,6 +125,7 @@ function Content() {
         try {
             await saveSettings(launchOptions, framegen, performanceMode);
             const result = await startLuna();
+            setLastMessage(result.message);
             toaster.toast({ title: "Amazon Luna", body: result.message });
         }
         catch (e) {
@@ -150,6 +154,20 @@ function Content() {
             refresh();
         }
     };
+    const onDiagnose = async () => {
+        setBusy(true);
+        try {
+            const result = await diagnose();
+            setDiagText(result.message);
+        }
+        catch (e) {
+            setDiagText("Diagnose fehlgeschlagen: " + String(e));
+        }
+        finally {
+            setBusy(false);
+            refresh();
+        }
+    };
     const statusText = status === undefined
         ? "Pruefe Browser ..."
         : !status.installed
@@ -162,7 +180,12 @@ function Content() {
         : status.lsfg.wrapper || status.lsfg.layer
             ? `Framegen bereit: LSFG-VK gefunden${status.lsfg.lossless_scaling ? ", Lossless Scaling gefunden" : ", Lossless Scaling nicht gefunden (Steam, kostenpflichtig)"}.`
             : "Framegen: LSFG-VK nicht gefunden. Decky-Plugin LSFG-VK installieren und Lossless Scaling bei Steam kaufen/installieren.";
-    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Amazon Luna", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { padding: "4px 0" }, children: statusText }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: busy || (status !== undefined && !status.installed), onClick: onStart, children: "Amazon Luna starten" }) }), status?.running && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: busy, onClick: onStop, children: "Luna beenden" }) }))] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Startoptionen", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.TextField, { label: "Eigene Startoptionen", description: "Wie Steam-Startoptionen, werden an Chrome angehaengt. Beispiel: --disable-gpu-sandbox", value: launchOptions, onChange: (e) => setLaunchOptions(e.target.value), onBlur: () => save(launchOptions, framegen, performanceMode) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => save(launchOptions, framegen, performanceMode), children: "Startoptionen speichern" }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Framegen (LSFG-VK)", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { padding: "4px 0" }, children: lsfgText }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.DropdownItem, { label: "Framegen", description: "Aus, 2x, 3x oder 4x. Gilt ab dem naechsten Luna-Start.", rgOptions: [
+    return (SP_JSX.jsxs(SP_JSX.Fragment, { children: [SP_JSX.jsxs(DFL.PanelSection, { title: "Amazon Luna", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { padding: "4px 0" }, children: statusText }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: busy || (status !== undefined && !status.installed), onClick: onStart, children: "Amazon Luna starten" }) }), status?.running && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: busy, onClick: onStop, children: "Luna beenden" }) })), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", disabled: busy, onClick: onDiagnose, children: "Diagnose anzeigen" }) }), !!lastMessage && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { padding: "4px 0", whiteSpace: "pre-wrap" }, children: lastMessage }) })), !!diagText && (SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: {
+                                padding: "4px 0",
+                                whiteSpace: "pre-wrap",
+                                fontSize: "12px",
+                                opacity: 0.85,
+                            }, children: diagText }) })), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsxs("div", { style: { padding: "4px 0", opacity: 0.6, fontSize: "12px" }, children: ["Version ", status?.version ?? "2.0.0", " - Log: ~/amazon-luna.log"] }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Startoptionen", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.TextField, { label: "Eigene Startoptionen", description: "Wie Steam-Startoptionen, werden an Chrome angehaengt. Beispiel: --disable-gpu-sandbox", value: launchOptions, onChange: (e) => setLaunchOptions(e.target.value), onBlur: () => save(launchOptions, framegen, performanceMode) }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.ButtonItem, { layout: "below", onClick: () => save(launchOptions, framegen, performanceMode), children: "Startoptionen speichern" }) })] }), SP_JSX.jsxs(DFL.PanelSection, { title: "Framegen (LSFG-VK)", children: [SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx("div", { style: { padding: "4px 0" }, children: lsfgText }) }), SP_JSX.jsx(DFL.PanelSectionRow, { children: SP_JSX.jsx(DFL.DropdownItem, { label: "Framegen", description: "Aus, 2x, 3x oder 4x. Gilt ab dem naechsten Luna-Start.", rgOptions: [
                                 { data: 0, label: "Aus" },
                                 { data: 2, label: "2x" },
                                 { data: 3, label: "3x" },

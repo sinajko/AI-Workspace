@@ -33,3 +33,10 @@ Ausführliche deutsche Anleitung: [ANLEITUNG.md](ANLEITUNG.md)
 - Gutes WLAN, am besten 5 GHz
 
 Von Sinajko.
+
+## Version 2.0.0
+
+Fix: Plugin dachte immer, Luna läuft schon, und startete nichts.
+Jetzt mit Diagnose-Button, Log-Datei `~/amazon-luna.log` und
+Fehleranzeige im Menü. Alte Version deinstallieren, neue ZIP
+installieren (siehe ANLEITUNG.md).

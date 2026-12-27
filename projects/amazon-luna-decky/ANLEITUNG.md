@@ -22,10 +22,8 @@ oder Luna-Abo, gutes WLAN (am besten 5 GHz).
    einloggen. Dann bist du im Plugin schon eingeloggt.
 
 3. **Plugin kopieren**
-   Repo-ZIP von GitHub laden (privat, eingeloggt: Code → Download
-   ZIP), aufs Deck bringen und entpacken. Aus
-   `projects/amazon-luna-decky/` den Ordner `amazon-luna` in
-   diesen Ordner kopieren:
+   ZIP `amazon-luna-decky.zip` aufs Deck bringen und entpacken.
+   Den Ordner `amazon-luna` in diesen Ordner kopieren:
    `~/homebrew/plugins/`
    (im Dateimanager: Home → homebrew → plugins; versteckte Ordner
    mit Strg+H anzeigen, falls nötig).
@@ -99,3 +97,24 @@ und nur, wenn Chrome wirklich über Vulkan läuft. Es kann Latenz
 Die Stream-FPS von Luna bleiben die Basis, 4x macht aus 30 FPS keine
 echten 120. Wenn es ruckelt oder komisch aussieht: Framegen aus,
 Luna läuft dann wie vorher.
+
+## Version 2.0.0 – startet nichts? (27.12.2026)
+
+Fehler in Version 1: Das Plugin dachte immer, Luna läuft schon,
+und hat darum gar nichts gestartet. Dazu kamen fehlende
+Sitzungs-Einstellungen (DISPLAY/Wayland/DBus) und kein Log.
+
+Neu in 2.0.0: Start wirklich ausführen, echte Sitzungs-Werte aus
+Gamescope übernehmen, Log-Datei `~/amazon-luna.log`, Fehler werden
+im Menü angezeigt, Button **Diagnose anzeigen**.
+
+Update:
+1. Alte Version deinstallieren: …-Taste → Decky → Amazon Luna →
+   Zahnrad/Entfernen, oder Ordner `~/homebrew/plugins/amazon-luna`
+   löschen. Decky neu starten.
+2. Neue ZIP `amazon-luna-decky.zip` (Version 2.0.0) wie vorher
+   installieren: Entwicklermodus → Plugin aus ZIP installieren.
+3. Amazon Luna öffnen, **Diagnose anzeigen** drücken: Browser,
+   DISPLAY und Log müssen da stehen.
+4. **Amazon Luna starten**. Wenn es wieder nicht startet, steht
+   jetzt der Fehler im Menü und im Log – den Text an Lilly schicken.

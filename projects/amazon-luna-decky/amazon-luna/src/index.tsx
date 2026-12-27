@@ -23,6 +23,8 @@ interface LunaStatus {
   url: string;
   settings: LunaSettings;
   lsfg: { wrapper: boolean; layer: boolean; lossless_scaling: boolean };
+  version?: string;
+  log_tail?: string;
 }
 
 interface LunaResult {
@@ -33,6 +35,7 @@ interface LunaResult {
 const getStatus = callable<[], LunaStatus>("get_status");
 const startLuna = callable<[], LunaResult>("start_luna");
 const stopLuna = callable<[], LunaResult>("stop_luna");
+const diagnose = callable<[], LunaResult>("diagnose");
 const saveSettings = callable<
   [launch_options: string, framegen: number, performance_mode: boolean],
   LunaResult
@@ -44,6 +47,8 @@ function Content() {
   const [launchOptions, setLaunchOptions] = useState("");
   const [framegen, setFramegen] = useState(0);
   const [performanceMode, setPerformanceMode] = useState(true);
+  const [diagText, setDiagText] = useState("");
+  const [lastMessage, setLastMessage] = useState("");
 
   const refresh = async () => {
     try {
@@ -75,6 +80,7 @@ function Content() {
     try {
       await saveSettings(launchOptions, framegen, performanceMode);
       const result = await startLuna();
+      setLastMessage(result.message);
       toaster.toast({ title: "Amazon Luna", body: result.message });
     } catch (e) {
       toaster.toast({
@@ -95,6 +101,19 @@ function Content() {
       toaster.toast({ title: "Amazon Luna", body: result.message });
     } catch (e) {
       console.error("Amazon Luna: Beenden fehlgeschlagen", e);
+    } finally {
+      setBusy(false);
+      refresh();
+    }
+  };
+
+  const onDiagnose = async () => {
+    setBusy(true);
+    try {
+      const result = await diagnose();
+      setDiagText(result.message);
+    } catch (e) {
+      setDiagText("Diagnose fehlgeschlagen: " + String(e));
     } finally {
       setBusy(false);
       refresh();
@@ -139,6 +158,37 @@ function Content() {
             </ButtonItem>
           </PanelSectionRow>
         )}
+        <PanelSectionRow>
+          <ButtonItem layout="below" disabled={busy} onClick={onDiagnose}>
+            Diagnose anzeigen
+          </ButtonItem>
+        </PanelSectionRow>
+        {!!lastMessage && (
+          <PanelSectionRow>
+            <div style={{ padding: "4px 0", whiteSpace: "pre-wrap" }}>
+              {lastMessage}
+            </div>
+          </PanelSectionRow>
+        )}
+        {!!diagText && (
+          <PanelSectionRow>
+            <div
+              style={{
+                padding: "4px 0",
+                whiteSpace: "pre-wrap",
+                fontSize: "12px",
+                opacity: 0.85,
+              }}
+            >
+              {diagText}
+            </div>
+          </PanelSectionRow>
+        )}
+        <PanelSectionRow>
+          <div style={{ padding: "4px 0", opacity: 0.6, fontSize: "12px" }}>
+            Version {status?.version ?? "2.0.0"} - Log: ~/amazon-luna.log
+          </div>
+        </PanelSectionRow>
       </PanelSection>
       <PanelSection title="Startoptionen">
         <PanelSectionRow>
