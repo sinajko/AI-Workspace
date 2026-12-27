@@ -1,0 +1,77 @@
+# Dungeon City Plan B – Bedarfsliste
+
+Alles, was man brauchen kann. Abhaken, wenn vorhanden und eingebaut.
+Nur kostenlose/CC0-Assets, Quellen dokumentieren.
+
+## Level-Teile (200 x 200)
+
+- [ ] Boden: eine große Textur, Waldboden-Wege, Steinplatten Stadt
+- [ ] Wege exakt nach Zeichnung, intensiv, frei von Deko
+- [ ] Außenwände: Felsen, Ruinenmauern, Tore
+- [ ] Hügel/Terrain: Erhebung See, Senken, Rampen
+- [ ] Bäume, Wiese, Gras, Felsen, Moos, Leuchtpilze
+- [ ] See in Bildform, Fluss fließend, Brücken mit Geländer
+- [ ] Lava-Zone mit Lava-Textur und Licht
+- [ ] Stadt: Häuser, Marktstände, Brunnen, Laternen, Schilder
+- [ ] Ruinen: zerbrochene Mauern, Runensteine, Tor als Ziel
+- [ ] Boss-Arena, Kampfplätze, Spawn-Platz
+- [ ] Deko-Gruppen: Kisten, Fässer, Wagen, Zäune, Statuen
+
+## Gegner (nach Konzeptbildern)
+
+- [ ] Crawler: vierbeinig, ein Leuchtauge, schnell, Nahkampf
+- [ ] Shooter Drone: schwebend, Tentakel, schießt Energie
+- [ ] Spitter: viele Leuchtpunkte, spuckt aus Distanz
+- [ ] Jumper: groß, Stachelkrone, springt auf Spieler
+- [ ] Ghul: humanoid, rotes Schwert, schwer
+- [ ] Kraken: Boss, acht Tentakel, Spuck-Angriff, alle 5 Wellen
+- [ ] Kreaturen extra: Spinne, Schlange, Fledermaus
+- [ ] Animationen: Idle, Laufen, Angriff, Treffer, Tod
+- [ ] Spawn-Zonen, Wellen-System, Gegner-Wegfindung um Wasser
+
+## Spieler und Kampf
+
+- [ ] Held: Mann mit Mantel, Axt als klassische Streitaxt
+- [ ] Animationen: Idle, Laufen, Angriff, Ausweichen, Tod
+- [ ] Diablo-Steuerung: Klicken laufen/angreifen, Fähigkeiten 1-4
+- [ ] Ego-Modus V mit Fadenkreuz
+- [ ] Fähigkeiten: Wirbel, Energie-Bogen, Dash, Heilung
+- [ ] Leben, Mana, Ausdauer, Schaden-Zahlen, Treffer-Effekte
+- [ ] Blut dunkelrot, Partikel, Lichtblitze sparsam
+
+## Loot und Systeme
+
+- [ ] Drops: Gold, Waffen, Rüstung, Tränke, Leuchtstrahl selten
+- [ ] Seltenheit: normal, magisch, selten, legendär, Farben
+- [ ] Inventar mit Raster, Ausrüstung anlegen, Werte vergleichen
+- [ ] Level-Up-Auswahl 1 von 3
+- [ ] Questgeber und Händler in der Stadt, Dialog mit E
+- [ ] Gold- und Verkaufs-System
+- [ ] Speichern/Laden: Stand, Inventar, Level
+- [ ] Game-Over- und Neustart-Bildschirm
+
+## UI
+
+- [ ] Lebens- und Mana-Kugeln unten, Fähigkeitenleiste
+- [ ] Minimap oben rechts, Taste M, Wege/Fluss/Gegner
+- [ ] Titelschirm mit Ladebalken
+- [ ] Inventar-, Charakter- und Quest-Fenster
+- [ ] Schadenszahlen, Loot-Namen am Boden, Tooltips
+- [ ] Pause-Menü, Einstellungen, Lautstärke
+
+## Sound
+
+- [ ] Musik: dunkler Loop, Stadt ruhig, Kampf treibend, Boss
+- [ ] SFX: Schläge, Treffer, Monster, Loot, Schritte, Wasser
+- [ ] Positions-Audio: Monster nur in der Nähe hörbar
+- [ ] Wetter: Regen, Donner, Wind als Stimmung
+
+## Technik
+
+- [ ] Unity 2022.3, URP, Bloom und Farbkorrektur an
+- [ ] Compiler-Log nach jeder Fertigung kontrollieren
+- [ ] Bearbeiten-Modus zeigt immer den aktuellen Stand
+- [ ] Performance: Instancing für Gras/Steine, FPS stabil
+- [ ] Texturen PBR CC0: Stein, Holz, Moos, Wasser, Lava
+- [ ] Quellen-Dateien für alle externen Assets
+- [ ] Backup der Szene vor jedem Auto-Rebuild
