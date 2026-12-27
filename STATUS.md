@@ -1,3 +1,7 @@
+## Dungeon City - See-Form exakt wie gezeichnet (27.12.2026, 17:05 Uhr)
+- Janis: "der see ist nichtmal so wie ich ihn gezeichnet habe". Ursache: See war Ellipse (Zylinder Mitte 8/178, 42x38 m), zu weit westlich/noerdlich, rund, ohne Suedost-Spitze.
+- Fix: LakeShape-Polygon aus Bild Screenshot_2026-12-27_163133.jpg digitalisiert (Overlay-Check), Wasser als Polygon-Mesh 2,02 m, Terrain-Erhebung formfolgend (Ufer +2,4 m, Becken 1,55 m), Bach-Kerbe durch Suedufer x=18..21, Bau-Version 2026122714. Compiler-Log kontrolliert (Regel 16:23).
+
 ## Dungeon City - Fluss sichtbar + Bearbeiten-Modus (27.12.2026, 17:01 Uhr)
 - Janis: "ich will die aenderungen auch im bearbeiten modus sehen" + "fluesse sehe ich keine". Ursachen: (1) LevelBuilderEditor baute Fluss nur im Play, nie in die Szene. (2) Flussband-Dreiecke zeigten nach unten (von oben wegge-cullt). (3) Weg-Sweep kannte Fluss/Bruecke/Planke nicht und schob Bruecken-Teile vom Weg. (4) Auto-Rebuild nur einmal pro Unity-Sitzung statt pro Bau-Version.
 - Fix: DungeonRiver.Build auch in BuildLevelInScene, Band-Wicklung nach oben + Material doppelseitig + Transparent-Keyword, SweepKeep um Fluss/SeeWasser/Bruecke/Planke/Gelaender/Pfosten, Auto-Rebuild-Schluessel pro Bau-Version, Bau-Version 2026122713 (Backup vor Neubau, Janis_Level unberuehrt).

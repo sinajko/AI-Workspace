@@ -38,6 +38,26 @@ public static class DungeonRiver
         new Vector2(95f,2f), new Vector2(96f,-8f),
     };
 
+    // See-Form exakt aus Janis' Bild (27.12. 16:36, Overlay-
+    // Check): grosse Flaeche Nordwest bis an West-/Nordrand,
+    // Ostufer schraeg zur Suedost-Spitze (39,3/153,2), gerade
+    // Suedkante z=153, Bach-Zunge bei x=18..21 nach Sueden.
+    // Janis 17:05: "der see ist nichtmal so wie ich ihn
+    // gezeichnet habe" - vorher Ellipse (Mitte 8/178, 42x38).
+    static readonly Vector2[] LakeShape =
+    {
+        new Vector2(-4f,195f), new Vector2(18f,194.5f),
+        new Vector2(31f,193f), new Vector2(33.5f,188f),
+        new Vector2(33.5f,180f), new Vector2(34.8f,170f),
+        new Vector2(36.5f,163f), new Vector2(38.5f,156f),
+        new Vector2(39.3f,153.2f), new Vector2(22f,153.2f),
+        new Vector2(21.2f,149.5f), new Vector2(18f,149.5f),
+        new Vector2(17.5f,153.2f), new Vector2(8f,153.5f),
+        new Vector2(2f,153.3f), new Vector2(-1f,155f),
+        new Vector2(-3f,160f), new Vector2(-3.5f,172f),
+        new Vector2(-4f,185f),
+    };
+
     // Im Editor (Bearbeiten-Modus) muss sofort geloescht
     // werden, sonst bleiben Collider in der Szene.
     static void DestroyObject(Object obj)
@@ -68,17 +88,52 @@ public static class DungeonRiver
         return t * t * (3f - 2f * t);
     }
 
-    // Terrain: See-Plateau Nordwest +2,4 m (Wasser kann
-    // fliessen), Flussbett -0,8 m eingeschnitten, Rest eben.
+    // Abstand zur See-Form, negativ = im See.
+    static float LakeSignedDist(float x, float z)
+    {
+        var pt = new Vector2(x, z);
+        float best = 1e9f;
+        bool inside = false;
+        for (int i = 0, j = LakeShape.Length - 1;
+             i < LakeShape.Length; j = i++)
+        {
+            Vector2 a = LakeShape[j], b = LakeShape[i];
+            Vector2 ab = b - a;
+            float t = Mathf.Clamp01(Vector2.Dot(pt - a, ab)
+                                    / ab.sqrMagnitude);
+            best = Mathf.Min(best, Vector2.Distance(pt, a + ab * t));
+            if ((a.y > z) != (b.y > z)
+                && x < (b.x - a.x) * (z - a.y) / (b.y - a.y) + a.x)
+                inside = !inside;
+        }
+        return inside ? -best : best;
+    }
+
+    // Terrain: Erhebung unter/um den See (Ufer +2,4 m, Becken
+    // 1,55 m, Wasser 2,02 m - Wasser kann zum Bach fliessen),
+    // Flussbett -0,8 m eingeschnitten, Rest eben.
     public static float HeightAtWorld(float x, float z)
     {
-        float lake = 2.4f * (1f - Smooth(24f, 44f, x))
-                          * Smooth(138f, 158f, z);
+        float sd = LakeSignedDist(x, z);
+        float lake;
+        if (sd < 0f)
+            lake = 1.55f + 0.85f * Smooth(-6f, 0f, sd);
+        else
+            lake = 2.4f * (1f - Smooth(0f, 14f, sd));
         float d = DistToLine(x, z);
         float channel = -0.8f * (1f - Smooth(2.2f, 6.5f, d));
-        // Am See kein Kanal-Einschnitt ins Plateau-Ufer.
-        float lakeMask = (1f - Smooth(24f, 40f, x)) * Smooth(145f, 160f, z);
-        return lake + channel * (1f - lakeMask);
+        float h = Mathf.Max(lake, channel);
+        // Bach-Auslauf: Kerbe durchs Suedufer bei x=18..21,
+        // damit See und Flussband nahtlos ineinander laufen.
+        if (z < 157f && z > 138f)
+        {
+            float od = Mathf.Abs(x - 19.6f);
+            float cut = 1f - Smooth(2.2f, 5.5f, od);
+            float bed = Mathf.Lerp(1.45f, 0.4f,
+                                   Smooth(154f, 140f, z));
+            h = Mathf.Lerp(h, Mathf.Min(h, bed), cut);
+        }
+        return h;
     }
 
     static float WaterY(float progress)
@@ -148,18 +203,89 @@ public static class DungeonRiver
         BuildRibbon(root.transform, pts, prog, 6.2f, -0.45f, bedMat, "Flussbett");
         BuildRibbon(root.transform, pts, prog, 4.4f, 0f, waterMat, "FlussWasser");
 
-        // See Nordwest auf dem Plateau.
-        var lake = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        lake.name = "SeeWasser";
-        lake.transform.SetParent(root.transform, false);
-        lake.transform.position = new Vector3(8f, 1.95f, 178f);
-        lake.transform.localScale = new Vector3(42f, 0.12f, 38f);
-        DestroyObject(lake.GetComponent<Collider>());
-        lake.GetComponent<Renderer>().sharedMaterial = waterMat;
+        // See Nordwest: Polygon exakt wie gezeichnet statt
+        // Ellipse, Wasser auf 2,02 m ueber dem Becken.
+        BuildLake(root.transform, waterMat);
 
         int bridges = BuildBridges(root.transform);
         Debug.Log("Dungeon City: Fluss gebaut (See NW, fliesst, "
             + bridges + " Bruecken an Weg-Kreuzungen).");
+    }
+
+    // See als flaches Polygon-Mesh (Ear-Clipping), UV in
+    // Weltkoordinaten, damit die Fliess-Textur passt.
+    static void BuildLake(Transform parent, Material mat)
+    {
+        int n = LakeShape.Length;
+        var verts = new Vector3[n];
+        var uvs = new Vector2[n];
+        for (int i = 0; i < n; i++)
+        {
+            verts[i] = new Vector3(LakeShape[i].x, 2.02f,
+                                   LakeShape[i].y);
+            uvs[i] = LakeShape[i] / 4f;
+        }
+        var idx = new List<int>();
+        for (int i = 0; i < n; i++) idx.Add(i);
+        var tris = new List<int>();
+        int guard = 0;
+        while (idx.Count > 3 && guard++ < 1000)
+        {
+            bool clipped = false;
+            for (int i = 0; i < idx.Count; i++)
+            {
+                int a = idx[(i + idx.Count - 1) % idx.Count];
+                int b = idx[i];
+                int c = idx[(i + 1) % idx.Count];
+                Vector2 pa = LakeShape[a], pb = LakeShape[b],
+                        pc = LakeShape[c];
+                // Polygon ist im Uhrzeigersinn (x rechts, z hoch
+                // gesehen gegen den Uhrzeiger im XZ-Plan) -
+                // konvex, wenn Kreuzprodukt negativ.
+                float cross = (pb.x - pa.x) * (pc.y - pa.y)
+                            - (pb.y - pa.y) * (pc.x - pa.x);
+                if (cross >= 0f) continue;
+                bool ear = true;
+                foreach (int k in idx)
+                {
+                    if (k == a || k == b || k == c) continue;
+                    if (PointInTri(LakeShape[k], pa, pb, pc))
+                    { ear = false; break; }
+                }
+                if (!ear) continue;
+                tris.Add(a); tris.Add(b); tris.Add(c);
+                idx.RemoveAt(i);
+                clipped = true;
+                break;
+            }
+            if (!clipped) break;
+        }
+        if (idx.Count == 3)
+        { tris.Add(idx[0]); tris.Add(idx[1]); tris.Add(idx[2]); }
+        var mesh = new Mesh { name = "SeeWasser" };
+        mesh.vertices = verts; mesh.uv = uvs;
+        mesh.triangles = tris.ToArray();
+        mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        var go = new GameObject("SeeWasser");
+        go.transform.SetParent(parent, false);
+        go.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var rend = go.AddComponent<MeshRenderer>();
+        rend.sharedMaterial = mat;
+        rend.receiveShadows = true;
+    }
+
+    static bool PointInTri(Vector2 p, Vector2 a, Vector2 b,
+                           Vector2 c)
+    {
+        float d1 = (p.x - b.x) * (a.y - b.y)
+                 - (a.x - b.x) * (p.y - b.y);
+        float d2 = (p.x - c.x) * (b.y - c.y)
+                 - (b.x - c.x) * (p.y - c.y);
+        float d3 = (p.x - a.x) * (c.y - a.y)
+                 - (c.x - a.x) * (p.y - a.y);
+        bool neg = d1 < 0f || d2 < 0f || d3 < 0f;
+        bool pos = d1 > 0f || d2 > 0f || d3 > 0f;
+        return !(neg && pos);
     }
 
     static void BuildRibbon(Transform parent, List<Vector2> pts,
