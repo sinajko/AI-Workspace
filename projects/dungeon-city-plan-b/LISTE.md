@@ -88,3 +88,13 @@ Nur kostenlose/CC0-Assets, Quellen dokumentieren.
 - [ ] Texturen handgemalt/CC0: Stein, Holz, Moos, Wasser, Lava
 - [ ] Quellen-Dateien für alle externen Assets
 - [ ] Backup der Szene vor jedem Auto-Rebuild
+
+## Assets vorhanden (27.12.2026, 20:18 Uhr)
+
+- [x] Low Poly Skeleton (asoliddev, gratis): heruntergeladen, in Plan-B-Projekt importiert, 3 Skelette am Spawn als Test
+- [x] Cyber Monsters 2 (heute importiert, altes Projekt) – für Crawler/Shooter/Spitter/Jumper prüfen
+- [x] BookHeadMonster (heute importiert, altes Projekt)
+- [x] DreamTree2 (heute importiert, altes Projekt) – Bäume Phase 4
+- [x] Better Landscape Pack Vol.1 (heute importiert, altes Projekt) – Terrain Phase 3/4
+- [x] Character Stats (heute importiert, altes Projekt) – Systeme
+- [x] Neues Unity-Projekt: Downloads/Dungeon-City-Plan-B, Phase 1 Boden 200x200 Zeichentrick düster
