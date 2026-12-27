@@ -25,7 +25,11 @@ public static class DungeonRiver
     // Welt-Polylinie (x,z), See Nordwest -> Ausgang Sueden.
     static readonly Vector2[] Line =
     {
-        new Vector2(17f,147f), new Vector2(18f,120f),
+        // Start IM See (Janis 17:05: Fluss muss am See sein,
+        // Wasser laeuft vom See da lang) - kein Abstand
+        // zwischen See-Zunge und Flussband.
+        new Vector2(19.6f,158f), new Vector2(19.6f,150f),
+        new Vector2(18f,120f),
         new Vector2(19f,92f), new Vector2(23f,62f),
         new Vector2(35f,54f), new Vector2(55f,58f),
         new Vector2(79f,73f), new Vector2(99f,76f),
