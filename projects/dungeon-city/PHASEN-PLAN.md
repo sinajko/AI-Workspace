@@ -40,3 +40,11 @@ Schalter: Assets/Scripts/LevelPhase.cs (Current).
 - Haeuser, Deko, Moos, Blender-Tor, Reel-Technik,
   Questgeber/Auto/Wetter, Monster/Wellen - Stueck fuer
   Stueck zurueck, jedes mit Test.
+
+## Konzeptbilder (Referenz, 27.12.2026)
+Janis hat fuenf Konzeptbilder gefunden und geschickt, nur
+gespeichert, nichts gebaut. Vorlage fuer spaetere Phasen:
+Enemy Types (Crawler, Shooter Drone, Spitter, Jumper), Held
+mit Mantel vor Tor (Lava gegen Teal), Waffen/Kraken/Ghul,
+Kreaturen, Runensteine. Bilder liegen lokal bei Lilly
+(your_files/dungeon-city-konzept/), nicht im Repo.
