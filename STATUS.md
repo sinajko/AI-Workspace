@@ -1,3 +1,6 @@
+## Dungeon City - Neue Wege nach wege_1.png (27.12.2026, 16:27 Uhr)
+- Janis: "so sollen die wege sein.." Rote Linien Top-Down digitalisiert (13 Polylinien, Overlay-Check), alte Wege ersetzt, 160x200, Bau-Version 2026122711. Compiler-Log nach Fertigung kontrolliert (Regel 16:23).
+
 ## Regel: Compiler-Log kontrollieren (27.12.2026, 16:23 Uhr)
 - REGEL (Janis 27.12. 16:23): Nach jeder Fertigung Editor.log auf Compiler-Fehler kontrollieren (Tundra build success, keine error CS), erst dann Fertig-Meldung. Bei Fehler erst fixen, erneut Log pruefen.
 - Anlass: Dungeon.cs Zeile 59, Kommentar frass Felder layout/theme (CS0103/CS1061), gefixt.

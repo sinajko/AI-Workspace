@@ -1,3 +1,4 @@
+- [ ] Neue Wege testen (Janis 27.12. 16:27 wege_1.png): rote Linien exakt als Wege auf 160x200, alte braune Wege ersetzt, nur Phase 1 Boden. Play -> START, Wege wie Bild. Urteil abwarten.
 - [ ] REGEL (Janis 27.12. 16:23): Nach jeder Fertigung Editor.log auf Compiler-Fehler kontrollieren (Tundra build success, keine error CS), erst dann Fertig-Meldung. Bei Fehler erst fixen, erneut Log pruefen.
 - [ ] Phase 1 ohne Mittel-Trennung testen (Janis 27.12. 16:22): Play -> START, ein grosses 160x200-Level, keine Trennung in der Mitte, nur Aussen-Grenzen, intensive Wege. Urteil abwarten.
 - [ ] Phase 1 Level 160x200 testen (Janis 27.12. 16:21 "mach das level 160 x 200"): Play -> START, Boden 160x200 m, intensive Wege proportional skaliert (seine Zeichnung), Spawn auf Weg, Grenzen aussen. Nur Boden, keine Monster/Deko. Urteil abwarten.

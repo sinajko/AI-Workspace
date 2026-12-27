@@ -138,30 +138,23 @@ public static class DungeonPaths
     // auf den Nordrand (z=114) geklemmt; Linienenden an den
     // Raendern enden am Map-Rand. KEINE zusaetzlichen Wege,
     // keine regelmaessigen Achsen, keine Verbinder mehr.
+    // Neue Zeichnung Janis 27.12. 16:27 (wege_1.png, Top-Down,
+    // rote Linien exakt, Overlay-Check, alte braune Wege ersetzt).
     public static readonly Vector2[][] DrawingLines =
     {
-        // West-Aussenlinie + Nordrand + Ost-Vertikale bis Sueden.
-        new[] { V(22,65), V(13,62), V(7,63), V(5,72), V(5,88), V(6,102), V(8,113), V(14,115), V(24,116), V(32,115), V(42,114), V(55,114), V(66,114), V(71,111), V(72,103), V(80,103), V(87,104), V(89,98), V(89,86), V(89,70), V(89,58), V(89,50), V(89,38), V(90,24), V(90,12) },
-        // D-Schleife Osten.
-        new[] { V(90,32), V(96,33), V(102,30), V(103,22), V(100,14), V(94,11), V(90,12) },
-        // Mittlere Nord-Linie.
-        new[] { V(22,65), V(21,76), V(21,85), V(26,88), V(36,90), V(46,93), V(53,96), V(54,86), V(54,74), V(54,67) },
-        // Diagonale + Vertikale x=22 zum Suedrand.
-        new[] { V(54,67), V(44,62), V(34,58), V(25,55), V(22,55), V(22,44), V(22,32), V(22,18), V(22,6), V(22,-1) },
-        // Vertikale x=32 am Nordrand.
-        new[] { V(32,114), V(32,102), V(32,89) },
-        // Suedwest-Kurve (Spawn/Auto) + Mittel-Vertikale.
-        new[] { V(3,-1), V(3,8), V(4,16), V(8,21), V(15,24), V(24,27), V(34,29), V(40,32), V(47,34), V(54,36), V(56,38), V(55,48), V(54,60), V(54,67) },
-        // Sued-Mitte + Bodenlinie nach Osten.
-        new[] { V(40,32), V(40,20), V(40,8), V(41,1), V(47,2), V(55,4), V(63,4), V(68,6), V(76,9), V(84,11), V(90,12) },
-        // Abzweig zum Suedrand.
-        new[] { V(68,6), V(68,-1) },
-        // Ost-Aussenlinie.
-        new[] { V(89,50), V(98,55), V(108,57), V(112,58), V(112,44), V(112,28), V(112,14), V(111,4), V(104,1), V(95,-1), V(88,-1) },
-        // Stummel Mitte-Ost.
-        new[] { V(71,59), V(79,61), V(86,64), V(89,65) },
-        // Grosser Bogen oben, auf die Map geklemmt.
-        new[] { V(65,114), V(78,114), V(92,112), V(101,104), V(98,93), V(92,87), V(89,85) },
+        new[] { V(-0.4f,48.4f), V(-0.4f,68.4f), V(-0.4f,92.2f), V(-0.4f,108.3f), V(2.4f,111.0f), V(14.7f,110.8f), V(24.5f,109.3f), V(26.0f,102.0f), V(26.3f,92.2f), V(26.0f,74.6f), V(27.0f,59.0f) },
+        new[] { V(-1.8f,92.2f), V(14.7f,91.8f), V(26.3f,92.2f), V(43.2f,93.0f), V(54.9f,93.8f), V(57.7f,94.5f), V(49.5f,88.6f), V(41.4f,82.3f), V(38.4f,78.1f), V(40.4f,74.0f), V(46.3f,73.1f) },
+        new[] { V(10.6f,72.7f), V(20.6f,73.3f), V(27.0f,73.1f), V(33.1f,71.1f), V(33.1f,59.0f), V(45.1f,58.4f), V(69.7f,58.6f), V(88.8f,58.9f), V(91.8f,59.0f) },
+        new[] { V(10.6f,72.7f), V(10.4f,52.1f), V(9.8f,34.0f), V(11.2f,26.9f), V(17.1f,24.4f), V(35.3f,24.7f), V(58.6f,24.9f), V(79.5f,25.2f), V(95.2f,25.2f) },
+        new[] { V(11.2f,26.9f), V(10.6f,19.5f), V(14.7f,14.5f), V(26.0f,13.2f), V(33.5f,15.0f), V(35.1f,20.3f), V(34.5f,24.7f) },
+        new[] { V(-0.3f,27.2f), V(-0.1f,11.6f), V(1.4f,2.9f), V(7.0f,-0.3f), V(30.4f,-1.3f), V(54.9f,-1.8f), V(58.6f,-0.3f), V(58.7f,11.6f), V(58.6f,24.9f) },
+        new[] { V(95.2f,25.2f), V(101.3f,25.7f), V(102.3f,32.8f), V(102.3f,43.4f), V(102.6f,47.8f), V(112.3f,48.1f), V(114.8f,47.8f) },
+        new[] { V(114.8f,47.8f), V(115.2f,32.8f), V(113.9f,19.1f), V(108.5f,10.3f), V(98.6f,6.2f), V(88.8f,7.5f), V(81.9f,15.0f), V(78.7f,24.7f) },
+        new[] { V(64.3f,82.3f), V(64.0f,99.5f), V(64.8f,109.3f), V(79.5f,110.3f), V(99.1f,110.5f), V(110.9f,110.0f), V(111.9f,96.4f), V(112.3f,81.8f) },
+        new[] { V(64.3f,82.3f), V(74.6f,83.3f), V(86.9f,84.3f), V(88.8f,79.6f), V(88.8f,68.4f), V(88.8f,58.9f) },
+        new[] { V(88.8f,77.7f), V(100.1f,81.4f), V(112.3f,81.8f), V(112.4f,65.9f), V(112.3f,48.1f) },
+        new[] { V(80.0f,46.5f), V(68.7f,46.9f), V(60.8f,45.6f), V(58.7f,39.7f), V(60.3f,30.9f), V(67.2f,26.2f), V(78.7f,24.7f) },
+        new[] { V(-0.4f,48.4f), V(-0.4f,45.9f), V(4.9f,46.1f), V(9.8f,46.5f) },
     };
     static Vector2 V(float x, float z) { return new Vector2(x, z); }
 
