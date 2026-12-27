@@ -19,7 +19,7 @@ import time
 import decky
 
 LUNA_URL = "https://luna.amazon.de"
-VERSION = "3.0.0"
+VERSION = "4.0.0"
 # Klammer-Trick: Das Muster steht so in der eigenen Befehlszeile (runuser),
 # darf sich aber nicht selbst treffen. Vorher meldete pgrep immer "laeuft",
 # dadurch startete das Plugin gar nichts ("Luna laeuft schon").
@@ -37,6 +37,8 @@ BROWSER_ARGS = [
     "--force-device-scale-factor=1",
     "--device-scale-factor=1",
     "--no-first-run",
+    "--ozone-platform=x11",
+    "--disable-dev-shm-usage",
     "--kiosk",
     LUNA_URL,
 ]
@@ -79,7 +81,23 @@ def _user_env(user: str) -> dict:
     }
     # Echte Werte aus der laufenden Gamescope-/Steam-Sitzung uebernehmen,
     # falls vorhanden (DISPLAY kann z. B. :1 sein, Wayland-Socket fehlt sonst).
-    env.update(_session_env(uid))
+    session = _session_env(uid)
+    # v4: Werte aus Steam/pressure-vessel sind innen gueltig, auf dem
+    # Host aber nicht (XAUTHORITY=/run/pressure-vessel/... existiert
+    # dort nicht). Solche Werte verwerfen statt weiterreichen.
+    for key in list(session):
+        if "pressure-vessel" in session[key]:
+            del session[key]
+    if session.get("XAUTHORITY") and not os.path.exists(session["XAUTHORITY"]):
+        del session["XAUTHORITY"]
+    env.update(session)
+    # DBus immer auf den echten Session-Bus des Benutzers zwingen.
+    # Ein uebernommener Wert zeigte auf einen nicht existierenden
+    # Socket: "Failed to get portal proxy: No such file" (v3).
+    bus = f"/run/user/{uid}/bus"
+    if os.path.exists(bus):
+        env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={bus}"
+    env["XDG_RUNTIME_DIR"] = f"/run/user/{uid}"
     return env
 
 
@@ -171,8 +189,8 @@ def _load_settings() -> dict:
         out["launch_options"] = data["launch_options"][:500]
     if data.get("framegen") in (0, 2, 3, 4):
         out["framegen"] = data["framegen"]
-    if data.get("settings_version") != 3:
-        # v3: einmalig Framegen aus, damit der erste Start ohne
+    if data.get("settings_version") != 4:
+        # v4: einmalig Framegen aus, damit der erste Start ohne
         # lsfg-Wrapper getestet wird (v2 starb mit Framegen an).
         out["framegen"] = 0
     if isinstance(data.get("performance_mode"), bool):
@@ -183,7 +201,7 @@ def _save_settings(settings: dict) -> None:
     path = _settings_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
-        json.dump({**settings, "settings_version": 3}, fh)
+        json.dump({**settings, "settings_version": 4}, fh)
 
 def _lsfg_status(user: str) -> dict:
     home = _deck_home(user)
@@ -274,13 +292,22 @@ class Plugin:
         except ValueError:
             extra = settings["launch_options"].split()
         browser_args = [*BROWSER_ARGS[:-1], *extra, LUNA_URL]
-        flatpak_cmd = ["flatpak", "run"]
-        # Sitzungs-Werte in die Flatpak-Sandbox durchreichen. Ohne das
-        # ist DISPLAY innen leer und Chrome stirbt sofort:
-        # "Cannot autolaunch D-Bus without X11 $DISPLAY" (v2-Fehler).
+        flatpak_cmd = ["flatpak", "run",
+                       "--socket=x11", "--socket=wayland",
+                       "--socket=session-bus",
+                       "--talk-name=org.freedesktop.portal.Desktop",
+                       "--talk-name=org.freedesktop.portal.Flatpak"]
+        # v4, Kern-Fix: DBUS_SESSION_BUS_ADDRESS, XDG_RUNTIME_DIR und
+        # XAUTHORITY NICHT per --env in die Sandbox zwingen. Flatpak
+        # setzt innen selbst seinen Portal-Proxy (/run/flatpak/bus);
+        # der Host-Pfad /run/user/1000/bus existiert innen nicht und
+        # Chrome starb mit "Failed to initialize (is the Flatpak
+        # D-Bus portal working?): Failed to get portal proxy: Could
+        # not connect: No such file" (v3). Aussen (fuer flatpak run
+        # selbst) stehen die korrekten Werte in _user_env.
+        # Nur DISPLAY/Wayland muessen innen ankommen (v2-Fehler).
         session = _user_env(user)
-        for key in ("DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS",
-                    "XDG_RUNTIME_DIR", "XAUTHORITY"):
+        for key in ("DISPLAY", "WAYLAND_DISPLAY"):
             if session.get(key):
                 flatpak_cmd.append(f"--env={key}={session[key]}")
         framegen = settings["framegen"]
@@ -349,7 +376,8 @@ class Plugin:
             f"DISPLAY: {env.get('DISPLAY', '-')}, "
             f"WAYLAND_DISPLAY: {env.get('WAYLAND_DISPLAY', '-')}",
             f"XDG_RUNTIME_DIR: {env.get('XDG_RUNTIME_DIR', '-')}",
-            f"DBus: {'ja' if env.get('DBUS_SESSION_BUS_ADDRESS') else 'nein'}",
+            f"DBus: {env.get('DBUS_SESSION_BUS_ADDRESS', '-')}",
+            f"XAUTHORITY: {env.get('XAUTHORITY', '(keins, ok)')}",
         ]
         tail = _log_tail(user, 8)
         if tail:

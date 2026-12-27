@@ -186,7 +186,7 @@ function Content() {
         )}
         <PanelSectionRow>
           <div style={{ padding: "4px 0", opacity: 0.6, fontSize: "12px" }}>
-            Version {status?.version ?? "3.0.0"} - Log: ~/amazon-luna.log
+            Version {status?.version ?? "4.0.0"} - Log: ~/amazon-luna.log
           </div>
         </PanelSectionRow>
       </PanelSection>

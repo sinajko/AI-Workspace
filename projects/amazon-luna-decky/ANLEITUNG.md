@@ -136,3 +136,24 @@ Update wie vorher: alte Version entfernen, Decky neu starten,
 neue ZIP (3.0.0) installieren, **Amazon Luna starten**.
 Fenstergröße ist jetzt **1280×800** (Steam Deck nativ),
 Skalierung 1, Kiosk-Vollbild.
+
+## Version 4.0.0 – D-Bus-Portal-Fehler (28.12.2026)
+
+Fehler in 3.0.0: „Failed to initialize (is the Flatpak D-Bus portal
+working?): Failed to get portal proxy: Could not connect: No such
+file", Chrome Code 1. Ursache: Version 3 hat den Host-Pfad
+`/run/user/1000/bus` per `--env` in die Flatpak-Sandbox gezwungen.
+Innen existiert der nicht – Flatpak hat dort seinen eigenen
+Portal-Proxy. Dazu kam ein `XAUTHORITY`-Pfad aus Steams
+pressure-vessel, der auf dem Host nicht existiert.
+
+Neu in 4.0.0: DBus/XDG_RUNTIME_DIR/XAUTHORITY werden nicht mehr in
+die Sandbox gezwungen, außen steht der korrekte Bus
+`unix:path=/run/user/1000/bus`. Flatpak bekommt `--socket=x11`,
+`--socket=wayland`, `--socket=session-bus` und Portal-Freigaben
+(`--talk-name=org.freedesktop.portal.*`). Nur DISPLAY/Wayland gehen
+per `--env` rein. Framegen wird einmalig wieder auf Aus gesetzt.
+
+Update: alte Version entfernen, Decky neu starten, neue ZIP
+(4.0.0) installieren, **Diagnose anzeigen** (DBus muss
+`unix:path=/run/user/1000/bus` zeigen), dann **Amazon Luna starten**.
