@@ -359,7 +359,7 @@ public static class DungeonReelTech
         var go = new GameObject("ReelReflectionProbe");
         go.transform.SetParent(parent, false);
         go.transform.localPosition = new Vector3(27f, 6f, 27f);
-        var probe = go.AddComponent<UnityEngine.Rendering.ReflectionProbe>();
+        var probe = go.AddComponent<UnityEngine.ReflectionProbe>();
         probe.size = new Vector3(62f, 24f, 62f);
         probe.resolution = 256;
         probe.intensity = 1.15f;
