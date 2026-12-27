@@ -53,22 +53,22 @@ public static class ArenaRooms
         // openWest = Ost-Halle, openSouth = Nord-Halle.
         float offX = openWest ? 80f : 0f;
         float offZ = openSouth ? 100f : 0f;
-        // Suedwand (z=minZ): Tor x 24..36 lokal, wenn offen.
-        WallRun(parent, true, minZ - WallThick * 0.5f, minX - WallThick, maxX + WallThick,
-            openSouth ? Gaps(offX, offZ, false, PassageMinX, PassageMaxX) : null);
-        // Nordwand (z=maxZ).
-        WallRun(parent, true, maxZ + WallThick * 0.5f, minX - WallThick, maxX + WallThick,
-            openNorth ? Gaps(offX, offZ, false, PassageMinX, PassageMaxX) : null);
+        // Keine Trennungen in der Mitte (Janis, 27.12. 16:22):
+        // ein grosses 160x200-Level, gemeinsame Seiten bekommen
+        // gar keine Wand/Grenze mehr, nur Aussenwaende bleiben.
+        if (!openSouth)
+            WallRun(parent, true, minZ - WallThick * 0.5f, minX - WallThick, maxX + WallThick, null);
+        if (!openNorth)
+            WallRun(parent, true, maxZ + WallThick * 0.5f, minX - WallThick, maxX + WallThick, null);
         if (openNorth && LevelPhase.Walls)
             DungeonLights.AddFlickerLight(parent,
                 new Vector3((PassageMinX + PassageMaxX) * 0.5f, 2.2f, maxZ),
                 new Color(1f, 0.55f, 0.15f), 11f, 3.2f);
         // Westwand (x=minX): Tor z 24..36 lokal, wenn offen.
-        WallRun(parent, false, minX - WallThick * 0.5f, minZ - WallThick, maxZ + WallThick,
-            openWest ? Gaps(offX, offZ, true, PassageMinZ, PassageMaxZ) : null);
-        // Ostwand (x=maxX).
-        WallRun(parent, false, maxX + WallThick * 0.5f, minZ - WallThick, maxZ + WallThick,
-            openEast ? Gaps(offX, offZ, true, PassageMinZ, PassageMaxZ) : null);
+        if (!openWest)
+            WallRun(parent, false, minX - WallThick * 0.5f, minZ - WallThick, maxZ + WallThick, null);
+        if (!openEast)
+            WallRun(parent, false, maxX + WallThick * 0.5f, minZ - WallThick, maxZ + WallThick, null);
         if (openEast && LevelPhase.Walls)
             DungeonLights.AddFlickerLight(parent,
                 new Vector3(maxX, 2.2f, (PassageMinZ + PassageMaxZ) * 0.5f),

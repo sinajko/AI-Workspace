@@ -1,3 +1,4 @@
+- [ ] Phase 1 ohne Mittel-Trennung testen (Janis 27.12. 16:22): Play -> START, ein grosses 160x200-Level, keine Trennung in der Mitte, nur Aussen-Grenzen, intensive Wege. Urteil abwarten.
 - [ ] Phase 1 Level 160x200 testen (Janis 27.12. 16:21 "mach das level 160 x 200"): Play -> START, Boden 160x200 m, intensive Wege proportional skaliert (seine Zeichnung), Spawn auf Weg, Grenzen aussen. Nur Boden, keine Monster/Deko. Urteil abwarten.
 - [ ] Phase 1 Wege intensiver testen (Janis 27.12. 16:21 "mach die wege intensiver"): Play -> START, Wege deutlich heller/breiter/schaerfere Kante, exakt seine Zeichnung, sonst nur Boden. Urteil abwarten, Phase 2 erst nach OK.
 - [ ] Phase 1 Boden testen (Janis 27.12. 16:15 strukturierter Neuaufbau): Play -> START, nur flacher Boden + Waldboden-Wege (Zeichnung), keine Monster/Haeuser/Deko/Baeume/Felsen/Waende. Urteil abwarten, Phase 2 Waende erst nach OK. Plan projects/dungeon-city/PHASEN-PLAN.md, Schalter LevelPhase.Current=1.

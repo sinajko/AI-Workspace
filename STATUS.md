@@ -1,3 +1,7 @@
+## Dungeon City - Phase 1: keine Trennungen in der Mitte (27.12.2026, 16:22 Uhr)
+- Janis: "mach die trennungen in der mitte weg oder brauzchen wir die?" Antwort: brauchen wir nicht. Gemeinsame Hallen-Seiten bekommen gar keine Wand/unsichtbare Grenze mehr (ArenaRooms: open-Seiten ohne WallRun), nur Aussen-Grenzen bleiben. Ein grosses 160x200-Level. Bau-Version 2026122710.
+- Test: Play -> START, ueber die Mitte laufen ohne anzustossen, Aussen-Grenzen halten.
+
 ## Dungeon City - Phase 1: Level 160x200 + Wege intensiver (27.12.2026, 16:21 Uhr)
 - Janis: "mach die wege intensiver" + "mach das level 160 x 200". Wege heller/breiter/schaerfere Kante (Commit 67039cf), dann Map 120x120 -> 160x200 m: 2x2 Hallen je 80x100, Welt x -4..156, z -5..195, Zeichnung proportional skaliert (LevelPhase.ScaleX/ScaleZ), Spawn (4,4) auf Spawn-Kurve, unsichtbare Grenzen/Tor-Luecken/Naht-Kreuzungen skaliert, Boden-Textur 2048x2560, Pfadfinder 160x200, Editor-Uebersicht Mitte (76,95). Bau-Version 2026122709. Nur Phase 1 Boden+Wege, keine Monster/Deko.
 - Test: Play -> START, Wege klar sichtbar, Level spuerbar groesser, bis an alle Raender laufen, Console "Map 160x200".
