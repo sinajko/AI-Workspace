@@ -118,3 +118,19 @@ Update:
    DISPLAY und Log müssen da stehen.
 4. **Amazon Luna starten**. Wenn es wieder nicht startet, steht
    jetzt der Fehler im Menü und im Log – den Text an Lilly schicken.
+
+## Version 3.0.0 – Chrome sofort wieder zu (27.12.2026)
+
+Fehler in 2.0.0: „Cannot autolaunch D-Bus without X11 $DISPLAY“.
+DISPLAY/DBus standen zwar außen, wurden aber nicht in die
+Flatpak-Sandbox von Chrome durchgereicht. Dazu lief der
+lsfg-Wrapper davor, weil Framegen auf 2x stand.
+
+Neu in 3.0.0: `flatpak run` bekommt jetzt `--env=DISPLAY`,
+`--env=DBUS_SESSION_BUS_ADDRESS`, `--env=XDG_RUNTIME_DIR` (und
+XAUTHORITY/Wayland, falls vorhanden). Framegen wird beim Update
+einmalig auf **Aus** zurückgesetzt: erst ohne Framegen testen,
+danach im Menü wieder 2x einstellen, wenn Luna läuft.
+
+Update wie vorher: alte Version entfernen, Decky neu starten,
+neue ZIP (3.0.0) installieren, **Amazon Luna starten**.

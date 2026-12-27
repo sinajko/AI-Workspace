@@ -19,7 +19,7 @@ import time
 import decky
 
 LUNA_URL = "https://luna.amazon.de"
-VERSION = "2.0.0"
+VERSION = "3.0.0"
 # Klammer-Trick: Das Muster steht so in der eigenen Befehlszeile (runuser),
 # darf sich aber nicht selbst treffen. Vorher meldete pgrep immer "laeuft",
 # dadurch startete das Plugin gar nichts ("Luna laeuft schon").
@@ -171,6 +171,10 @@ def _load_settings() -> dict:
         out["launch_options"] = data["launch_options"][:500]
     if data.get("framegen") in (0, 2, 3, 4):
         out["framegen"] = data["framegen"]
+    if data.get("settings_version") != 3:
+        # v3: einmalig Framegen aus, damit der erste Start ohne
+        # lsfg-Wrapper getestet wird (v2 starb mit Framegen an).
+        out["framegen"] = 0
     if isinstance(data.get("performance_mode"), bool):
         out["performance_mode"] = data["performance_mode"]
     return out
@@ -179,7 +183,7 @@ def _save_settings(settings: dict) -> None:
     path = _settings_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as fh:
-        json.dump(settings, fh)
+        json.dump({**settings, "settings_version": 3}, fh)
 
 def _lsfg_status(user: str) -> dict:
     home = _deck_home(user)
@@ -271,6 +275,14 @@ class Plugin:
             extra = settings["launch_options"].split()
         browser_args = [*BROWSER_ARGS[:-1], *extra, LUNA_URL]
         flatpak_cmd = ["flatpak", "run"]
+        # Sitzungs-Werte in die Flatpak-Sandbox durchreichen. Ohne das
+        # ist DISPLAY innen leer und Chrome stirbt sofort:
+        # "Cannot autolaunch D-Bus without X11 $DISPLAY" (v2-Fehler).
+        session = _user_env(user)
+        for key in ("DISPLAY", "WAYLAND_DISPLAY", "DBUS_SESSION_BUS_ADDRESS",
+                    "XDG_RUNTIME_DIR", "XAUTHORITY"):
+            if session.get(key):
+                flatpak_cmd.append(f"--env={key}={session[key]}")
         framegen = settings["framegen"]
         if framegen:
             # LSFG-VK: neue + alte Env-Namen, damit beide Plugin-Versionen greifen.
