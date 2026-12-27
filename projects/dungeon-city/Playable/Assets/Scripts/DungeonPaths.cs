@@ -253,6 +253,9 @@ public static class DungeonPaths
     {
         "ForestPath", "StonePath", "MainRoad", "Path", "DungeonGround",
         "Wall", "Bridge", "River", "Water", "House", "External",
+        // Fluss/See/Bruecken (Janis 27.12. 17:01 unsichtbar):
+        // Sweep darf Bruecken-Planken nicht vom Weg schieben.
+        "Fluss", "SeeWasser", "Bruecke", "Planke", "Gelaender", "Pfosten",
         "Veridian", "Village", "Safe", "WorldGate", "WorldNorthGate",
         "Gate", "Arch", "AlienArch", "Janis", "Player", "Quest",
         "Vendor", "Mimic", "Chest", "Spawn",

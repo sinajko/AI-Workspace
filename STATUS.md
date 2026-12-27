@@ -1,3 +1,8 @@
+## Dungeon City - Fluss sichtbar + Bearbeiten-Modus (27.12.2026, 17:01 Uhr)
+- Janis: "ich will die aenderungen auch im bearbeiten modus sehen" + "fluesse sehe ich keine". Ursachen: (1) LevelBuilderEditor baute Fluss nur im Play, nie in die Szene. (2) Flussband-Dreiecke zeigten nach unten (von oben wegge-cullt). (3) Weg-Sweep kannte Fluss/Bruecke/Planke nicht und schob Bruecken-Teile vom Weg. (4) Auto-Rebuild nur einmal pro Unity-Sitzung statt pro Bau-Version.
+- Fix: DungeonRiver.Build auch in BuildLevelInScene, Band-Wicklung nach oben + Material doppelseitig + Transparent-Keyword, SweepKeep um Fluss/SeeWasser/Bruecke/Planke/Gelaender/Pfosten, Auto-Rebuild-Schluessel pro Bau-Version, Bau-Version 2026122713 (Backup vor Neubau, Janis_Level unberuehrt).
+- Test: Unity anklicken (rekompilieren, Szene neu + gespeichert), Bearbeiten-Uebersicht See NW/Fluss/Bruecken sehen, Play Fluss folgen. Compiler-Log kontrolliert (Regel 16:23).
+
 ## Dungeon City - Fluss (27.12.2026, 16:36 Uhr)
 - Janis Bild: See oben links, Bach runter, Mitte quer, rechts hoch, runter, unten raus. DungeonRiver.cs: See-Plateau +2,4 m NW, Flussbett -0,8 m, Wasser fliesst (UV-Scroll), Flussbett-Textur CC0 Poly Haven river_small_rocks, Bruecken automatisch an Weg-Kreuzungen. Boden Hoehen-Gitter + MeshCollider. Bau-Version 2026122712. Compiler-Log kontrolliert (Regel 16:23).
 - Gelaende selbst bearbeiten: eigene Sachen unter Janis_Level (bleibt immer), Boden-Hoehen kommen aus Code (DungeonRiver.HeightAtWorld), Play baut frisch. Spaeter Unity-Terrain-Pinsel moeglich, dann Code-Boden ersetzen.

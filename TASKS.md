@@ -1,3 +1,4 @@
+- [ ] Fluss sichtbar testen (Janis 27.12. 17:01 "fluesse sehe ich keine" + Bearbeiten-Modus): Unity anklicken, Szene baut sich neu (Version 2026122713, Backup, Janis_Level bleibt), Bearbeiten-Uebersicht: See NW, blauer Fluss, Bruecken an Weg-Kreuzungen. Play -> START: Fluss folgen, Bruecken laufen. Urteil abwarten.
 - [ ] Fluss testen (Janis 27.12. 16:36): See NW erhoeht, Wasser fliesst, Bruecken wo Fluss Wege kreuzt, Flussbett eingeschnitten. Play -> START, Fluss folgen, Bruecken laufen. Urteil abwarten.
 - [ ] Neue Wege testen (Janis 27.12. 16:27 wege_1.png): rote Linien exakt als Wege auf 160x200, alte braune Wege ersetzt, nur Phase 1 Boden. Play -> START, Wege wie Bild. Urteil abwarten.
 - [ ] REGEL (Janis 27.12. 16:23): Nach jeder Fertigung Editor.log auf Compiler-Fehler kontrollieren (Tundra build success, keine error CS), erst dann Fertig-Meldung. Bei Fehler erst fixen, erneut Log pruefen.

@@ -38,6 +38,15 @@ public static class DungeonRiver
         new Vector2(95f,2f), new Vector2(96f,-8f),
     };
 
+    // Im Editor (Bearbeiten-Modus) muss sofort geloescht
+    // werden, sonst bleiben Collider in der Szene.
+    static void DestroyObject(Object obj)
+    {
+        if (obj == null) return;
+        if (Application.isPlaying) Object.Destroy(obj);
+        else Object.DestroyImmediate(obj);
+    }
+
     static float DistToLine(float x, float z)
     {
         float best = 1e9f;
@@ -93,9 +102,13 @@ public static class DungeonRiver
         if (bedTex != null) bedMat.mainTexture = bedTex;
         bedMat.color = new Color(0.55f, 0.60f, 0.58f);
         bedMat.SetFloat("_Smoothness", 0.35f);
+        // Janis 27.12. 17:01: "fluesse sehe ich keine" - Band
+        // war von oben wegge-cullt. Doppelseitig als Sicherung.
+        bedMat.SetFloat("_Cull", 0f);
 
         var waterMat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-        waterMat.color = new Color(0.05f, 0.35f, 0.55f, 0.78f);
+        waterMat.color = new Color(0.05f, 0.42f, 0.62f, 0.82f);
+        waterMat.SetFloat("_Cull", 0f);
         if (norTex != null)
         {
             waterMat.SetTexture("_BumpMap", norTex);
@@ -107,6 +120,7 @@ public static class DungeonRiver
         waterMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
         waterMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
         waterMat.SetInt("_ZWrite", 0);
+        waterMat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         waterMat.renderQueue = 3000;
         var flow = root.AddComponent<RiverFlow>();
         flow.waterMat = waterMat;
@@ -140,7 +154,7 @@ public static class DungeonRiver
         lake.transform.SetParent(root.transform, false);
         lake.transform.position = new Vector3(8f, 1.95f, 178f);
         lake.transform.localScale = new Vector3(42f, 0.12f, 38f);
-        Object.Destroy(lake.GetComponent<Collider>());
+        DestroyObject(lake.GetComponent<Collider>());
         lake.GetComponent<Renderer>().sharedMaterial = waterMat;
 
         int bridges = BuildBridges(root.transform);
@@ -172,8 +186,10 @@ public static class DungeonRiver
             if (i < n - 1)
             {
                 int a = i * 2;
-                tris.Add(a); tris.Add(a + 2); tris.Add(a + 1);
-                tris.Add(a + 1); tris.Add(a + 2); tris.Add(a + 3);
+                // Reihenfolge so, dass die Flaeche nach OBEN zeigt
+                // (vorher Normalen nach unten = unsichtbar).
+                tris.Add(a); tris.Add(a + 1); tris.Add(a + 2);
+                tris.Add(a + 1); tris.Add(a + 3); tris.Add(a + 2);
             }
         }
         var mesh = new Mesh { name = name };
@@ -253,7 +269,7 @@ public static class DungeonRiver
                         rail.transform.localPosition = new Vector3(sx, 0.85f, 0f);
                         rail.transform.localScale = new Vector3(0.12f, 0.12f, 7.4f);
                         rail.GetComponent<Renderer>().sharedMaterial = dark;
-                        Object.Destroy(rail.GetComponent<Collider>());
+                        DestroyObject(rail.GetComponent<Collider>());
                         foreach (float pz in new[] { -3.4f, 0f, 3.4f })
                         {
                             var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -264,7 +280,7 @@ public static class DungeonRiver
                             post.transform.localScale =
                                 new Vector3(0.16f, 0.9f, 0.16f);
                             post.GetComponent<Renderer>().sharedMaterial = dark;
-                            Object.Destroy(post.GetComponent<Collider>());
+                            DestroyObject(post.GetComponent<Collider>());
                         }
                     }
                     count++;

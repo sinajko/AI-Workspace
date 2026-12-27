@@ -53,10 +53,16 @@ public static class LevelBuilderEditor
             // unter Janis_Level bleiben immer unberuehrt.
             var levelData = Object.FindObjectOfType<LevelData>();
             int sceneVersion = levelData != null ? levelData.buildVersion : 0;
+            // Pro Bau-Version nur einmal automatisch - aber jede
+            // neue Version loest wieder aus, auch in derselben
+            // Unity-Sitzung (Janis 27.12. 17:01: Aenderungen
+            // auch im Bearbeiten-Modus sehen).
+            string autoKey = "DC_AutoRebuilt_" +
+                             LevelData.CurrentBuildVersion;
             if (sceneVersion < LevelData.CurrentBuildVersion &&
-                !SessionState.GetBool("DC_AutoRebuilt", false))
+                !SessionState.GetBool(autoKey, false))
             {
-                SessionState.SetBool("DC_AutoRebuilt", true);
+                SessionState.SetBool(autoKey, true);
                 // Sicherung vor Auto-Neubau (Janis, 27.12. 00:27:
                 // "habe bearbeitet, bleibt das jetzt immer?"):
                 // Szene als .bak kopieren, damit keine Hand-
@@ -327,6 +333,11 @@ public static class LevelBuilderEditor
             eastRoot != null ? eastRoot.transform : null,
             northWestRoot != null ? northWestRoot.transform : null,
             northEastRoot != null ? northEastRoot.transform : null, floorSeed);
+        // Fluss/See/Bruecken auch im Bearbeiten-Modus (Janis
+        // 27.12. 17:01: "fluesse sehe ich keine") - wurde vorher
+        // nur im Play gebaut, in der Szene fehlte er komplett.
+        // Welt-Koordinaten unter dem West-Root (steht auf 0,0,0).
+        DungeonRiver.Build(root.transform);
         if (LevelPhase.Full) DungeonReelTech.WetGround(root.transform);
 
         // Berg-Kulisse rund ums Level (Janis, 26.12.): Berge
