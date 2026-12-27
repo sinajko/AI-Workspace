@@ -1,3 +1,7 @@
+## Dungeon City - Phase 1: Wege intensiver (27.12.2026, 16:21 Uhr)
+- Janis: "mach die wege intensiver". Nur Wege in DungeonGroundTexture: +0,4 m je Seite breiter (Mittellinien unveraendert seine Zeichnung), Kanten-Auslauf 0,6 -> 0,28 m schaerfer, Wegfarben deutlich heller/warmer (Mitte hell ausgetreten), dunkler Saum staerker. Nichts anderes geaendert, keine Monster/Deko. Bau-Version 2026122708, Editor baut Szene neu (Backup, Janis_Level unberuehrt).
+- Test: Play -> START, Wege klar sichtbar vom Spawn, laufen, Urteil abwarten.
+
 ## Dungeon City - Phase 1: nur Boden (27.12.2026, 16:15 Uhr)
 - Janis: zu viel Zeugs auf einmal gemacht, strukturiert neu aufbauen, erst Terrain ohne Monster, erst nur Boden, dann Waende, Huegel, Baeume/Wiese/Felsen, Stueck fuer Stueck optimieren.
 - Neu LevelPhase.cs (Current=1) + PHASEN-PLAN.md: Phase 1 Boden, 2 Waende, 3 Huegel, 4 Baeume/Wiese/Felsen, 5 Rest. Eine Phase nach der anderen, Janis testet jede, naechste erst nach OK. Nichts geloescht, alles bleibt im Code, wird nur nicht gebaut.

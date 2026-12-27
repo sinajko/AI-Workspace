@@ -248,20 +248,24 @@ public static class DungeonGroundTexture
         // Moos auslaufend, feine Koernung, seltene matte
         // Blatt-/Stein-Sprenkler. Kein Band-Mesh, keine Stoesse.
         float dEdge = SampleMask(pathDist, x, z, PathMaskW, PathMaskH);
-        float pathAlpha = 1f - Smooth01((dEdge + 0.05f) / 0.6f);
+        // Wege intensiver (Janis, 27.12. 16:21): breiter
+        // (+0,4 m je Seite, Mittellinien = seine Zeichnung),
+        // Kante schaerfer (0,28 statt 0,6 m Auslauf), Farben
+        // deutlich heller/warmer gegen den dunklen Boden.
+        float pathAlpha = 1f - Smooth01((dEdge - 0.40f) / 0.28f);
         if (pathAlpha > 0.001f)
         {
-            Color pathDark = new Color(0.072f, 0.054f, 0.037f);
-            Color pathLight = new Color(0.148f, 0.108f, 0.070f);
+            Color pathDark = new Color(0.205f, 0.145f, 0.082f);
+            Color pathLight = new Color(0.425f, 0.305f, 0.172f);
             Color path = Color.Lerp(pathDark, pathLight,
                 Mathf.Clamp01(detail * 0.55f + micro * 0.55f));
             // Mitte ausgetretener/heller als der Rand.
             float center = Smooth01((-dEdge - 0.15f) / 0.85f);
-            path = Color.Lerp(path, new Color(0.175f, 0.130f, 0.084f),
-                              center * 0.55f);
+            path = Color.Lerp(path, new Color(0.560f, 0.410f, 0.235f),
+                              center * 0.65f);
             // Schmaler dunklerer Saum an der Wegkante.
-            float rim = 1f - Smooth01(Mathf.Abs(dEdge + 0.10f) / 0.28f);
-            float rimShade = 1f - rim * 0.22f;
+            float rim = 1f - Smooth01(Mathf.Abs(dEdge - 0.40f) / 0.30f);
+            float rimShade = 1f - rim * 0.45f;
             path = new Color(path.r * rimShade, path.g * rimShade,
                              path.b * rimShade);
             // Feine Koernung + seltene matte Sprenkler (Blatt/Stein).
@@ -271,9 +275,9 @@ public static class DungeonGroundTexture
             float speck = Hash01(Mathf.FloorToInt(x * 11f),
                                  Mathf.FloorToInt(z * 11f), seed + 149);
             if (speck > 0.94f)
-                path = Color.Lerp(path, new Color(0.150f, 0.088f, 0.040f), 0.45f);
+                path = Color.Lerp(path, new Color(0.380f, 0.220f, 0.100f), 0.45f);
             else if (speck < 0.035f)
-                path = Color.Lerp(path, new Color(0.110f, 0.112f, 0.100f), 0.5f);
+                path = Color.Lerp(path, new Color(0.300f, 0.305f, 0.275f), 0.5f);
             col = Color.Lerp(col, path, pathAlpha);
         }
 
