@@ -284,11 +284,11 @@ public static class LevelBuilderEditor
                 openEast: true, openWest: false,
                 openNorth: false, openSouth: true,
                 east: false, skipEastHouse: true, withSafeRoomAndCyborg: false);
-            northWestRoot.transform.position = new Vector3(0f, 0f, FloorController.HalfWidth);
+            northWestRoot.transform.position = new Vector3(0f, 0f, FloorController.HalfDepth);
             floorRooms = FloorController.MergeRooms(floorRooms, northWestRooms,
-                new Vector2(0f, FloorController.HalfWidth));
+                new Vector2(0f, FloorController.HalfDepth));
             FloorController.MergePathSegments(savedSegs,
-                new Vector3(0f, 0f, FloorController.HalfWidth));
+                new Vector3(0f, 0f, FloorController.HalfDepth));
             savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
 
             northEastRoot = new GameObject(RootNameNordOst);
@@ -297,14 +297,14 @@ public static class LevelBuilderEditor
                 openEast: false, openWest: true,
                 openNorth: false, openSouth: true,
                 east: true, skipEastHouse: false, withSafeRoomAndCyborg: false);
-            northEastRoot.transform.position = new Vector3(FloorController.HalfWidth, 0f, FloorController.HalfWidth);
+            northEastRoot.transform.position = new Vector3(FloorController.HalfWidth, 0f, FloorController.HalfDepth);
             floorRooms = FloorController.MergeRooms(floorRooms, northEastRooms,
-                new Vector2(FloorController.HalfWidth, FloorController.HalfWidth));
+                new Vector2(FloorController.HalfWidth, FloorController.HalfDepth));
             FloorController.MergePathSegments(savedSegs,
-                new Vector3(FloorController.HalfWidth, 0f, FloorController.HalfWidth));
+                new Vector3(FloorController.HalfWidth, 0f, FloorController.HalfDepth));
 
             maxX += FloorController.HalfWidth;
-            maxZ += FloorController.HalfWidth;
+            maxZ += FloorController.HalfDepth;
         }
 
         // Hoehen-Terrain (Janis, 26.12. 23:00) auch in der
@@ -435,7 +435,7 @@ public static class LevelBuilderEditor
         var view = SceneView.lastActiveSceneView;
         if (view != null)
         {
-            view.pivot = new Vector3(57f, 0f, 57f);
+            view.pivot = new Vector3(76f, 0f, 95f); // Map-Mitte 160x200
             view.rotation = Quaternion.Euler(55f, 0f, 0f);
             view.size = 95f;
             view.cameraSettings.farClip = 1200f;
@@ -467,9 +467,9 @@ public static class LevelBuilderEditor
 
         // Nur Außenwände + Raum-Zonen (keine Trennwände mehr).
         float minX = -generator.tileSize * 0.5f;
-        float minZ = -generator.tileSize * 0.5f;
+        float minZ = -generator.tileSizeZ * 0.5f;
         float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;
-        float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
+        float maxZ = generator.height * generator.tileSizeZ - generator.tileSizeZ * 0.5f;
         ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ,
             openEast, openWest, openNorth, openSouth);
 
@@ -524,7 +524,7 @@ public static class LevelBuilderEditor
             var special = parent.gameObject.AddComponent<SpecialRooms>();
             special.contentRoot = parent;
             Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
-                                         generator.height * generator.tileSize * 0.5f);
+                                         generator.height * generator.tileSizeZ * 0.5f);
             special.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
         }
         // Nichts im Weg (Janis 23:39/23:48): Sweep erst am
@@ -588,9 +588,9 @@ public static class LevelBuilderEditor
         generator.Build(floorSeed);
 
         float minX = -generator.tileSize * 0.5f;
-        float minZ = -generator.tileSize * 0.5f;
+        float minZ = -generator.tileSizeZ * 0.5f;
         float maxX = generator.width * generator.tileSize - generator.tileSize * 0.5f;
-        float maxZ = generator.height * generator.tileSize - generator.tileSize * 0.5f;
+        float maxZ = generator.height * generator.tileSizeZ - generator.tileSizeZ * 0.5f;
         ArenaRooms.Room[] floorRooms = ArenaRooms.Build(root2.transform, minX, minZ, maxX, maxZ);
 
         ReturnalBiome.keepClearPoint = CaveLevel.Entrance;
@@ -609,7 +609,7 @@ public static class LevelBuilderEditor
         var special = root2.AddComponent<SpecialRooms>();
         special.contentRoot = root2.transform;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
-                                     generator.height * generator.tileSize * 0.5f);
+                                     generator.height * generator.tileSizeZ * 0.5f);
         special.BuildSafeRoom(center + new Vector3(0f, 0f, 4f));
 
         // Exit portal back up, at the same relative spot as the old cave exit.

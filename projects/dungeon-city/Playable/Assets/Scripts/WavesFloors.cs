@@ -520,7 +520,8 @@ public class FloorController : MonoBehaviour
     // Breite einer Level-Hälfte; die Ost-Hälfte steht um so viel
     // versetzt neben der West-Hälfte (Arena x = -3..57, Ost-Halle
     // x = 57..117).
-    public const float HalfWidth = 60f;
+    public const float HalfWidth = 80f; // Halle 80 m breit, Map 160x200
+    public const float HalfDepth = 100f; // Halle 100 m tief
     // Verbinder-Steinweg durch den Durchgang (z = 24..36):
     // West-Ring (47,27) -> Durchgang-Mitte (57,30) -> Ost-Ring (67,27).
     public static readonly Vector3 ConnectorA = new Vector3(47f, 0f, 27f);
@@ -678,9 +679,9 @@ public class FloorController : MonoBehaviour
                 east: false, skipEastHouse: true, mainHall: false,
                 0.50f, 0.64f, "Stadt Nordwest",
                 r => northWestRooms = r));
-            northWestObj.transform.position = new Vector3(0f, 0f, HalfWidth);
-            floorRooms = MergeRooms(floorRooms, northWestRooms, new Vector2(0f, HalfWidth));
-            MergePathSegments(savedSegs, new Vector3(0f, 0f, HalfWidth));
+            northWestObj.transform.position = new Vector3(0f, 0f, HalfDepth);
+            floorRooms = MergeRooms(floorRooms, northWestRooms, new Vector2(0f, HalfDepth));
+            MergePathSegments(savedSegs, new Vector3(0f, 0f, HalfDepth));
             savedSegs = new System.Collections.Generic.List<DungeonPaths.Segment>(DungeonPaths.Segments);
 
             var northEastObj = new GameObject("LevelNordOst");
@@ -694,9 +695,9 @@ public class FloorController : MonoBehaviour
                 east: true, skipEastHouse: false, mainHall: false,
                 0.65f, 0.78f, "Ruinen Nordost",
                 r => northEastRooms = r));
-            northEastObj.transform.position = new Vector3(HalfWidth, 0f, HalfWidth);
-            floorRooms = MergeRooms(floorRooms, northEastRooms, new Vector2(HalfWidth, HalfWidth));
-            MergePathSegments(savedSegs, new Vector3(HalfWidth, 0f, HalfWidth));
+            northEastObj.transform.position = new Vector3(HalfWidth, 0f, HalfDepth);
+            floorRooms = MergeRooms(floorRooms, northEastRooms, new Vector2(HalfWidth, HalfDepth));
+            MergePathSegments(savedSegs, new Vector3(HalfWidth, 0f, HalfDepth));
 
             // Verbinder-Steinwege durch alle Durchgänge – Ost/West
             // in Hauptweg-Breite, Nord-Verbinder als geprüfte
@@ -757,7 +758,7 @@ public class FloorController : MonoBehaviour
 
         specialRooms.contentRoot = contentRoot;
         Vector3 center = new Vector3(generator.width * generator.tileSize * 0.5f, 0f,
-                                     generator.height * generator.tileSize * 0.5f);
+                                     generator.height * generator.tileSizeZ * 0.5f);
         // Sonderraeume auf Terrainhoehe (Safe Room ist flache
         // Senke, Boss/Truhe/Stacheln folgen dem Gelaende).
         center.y = DungeonHeight.HeightAtWorld(center.x, center.z);
@@ -792,12 +793,12 @@ public class FloorController : MonoBehaviour
         if (AlwaysFreshBuild) RemoveSceneLevelRoots();
 
         float mapWidth = generator.width * generator.tileSize * (OneBigLevel ? 2f : 1f);
-        float mapHeight = generator.height * generator.tileSize * (OneBigLevel ? 2f : 1f);
+        float mapHeight = generator.height * generator.tileSizeZ * (OneBigLevel ? 2f : 1f);
         Transform playerTransform = GameObject.FindGameObjectWithTag("Player")?.transform;
         PlacePlayerAtSpawn(playerTransform);
 
         pathfinder.Configure(
-            new Vector3(-generator.tileSize * 0.5f, 0f, -generator.tileSize * 0.5f),
+            new Vector3(-generator.tileSize * 0.5f, 0f, -generator.tileSizeZ * 0.5f),
             Mathf.CeilToInt(mapWidth / pathCellSize),
             Mathf.CeilToInt(mapHeight / pathCellSize),
             pathCellSize);
@@ -846,7 +847,7 @@ public class FloorController : MonoBehaviour
             // (Janis, 26.12. 20:01: „das ist nicht grösser" –
             // gebaut war sie, nur die Nord-Hallen waren nicht
             // zu sehen/finden).
-            Debug.Log("Dungeon City: Map 120x120 m (2x2 Hallen, " +
+            Debug.Log("Dungeon City: Map 160x200 m (2x2 Hallen, " +
                 "doppelt so groß) – neue Nord-Hallen durch die " +
                 "Nord-Tore bei x=30 und x=90, z=57.");
             if (LevelPhase.Full) DungeonHUD.ShowMapBanner();
@@ -869,7 +870,7 @@ public class FloorController : MonoBehaviour
         if (playerTransform == null) return;
         var controller = playerTransform.GetComponent<CharacterController>();
         if (controller != null) controller.enabled = false;
-        playerTransform.position = new Vector3(0f, 1.05f, 0f);
+        playerTransform.position = new Vector3(4f, 1.05f, 4f); // auf skalierter Spawn-Kurve (Zeichnung)
         if (controller != null) controller.enabled = true;
     }
 
@@ -897,9 +898,9 @@ public class FloorController : MonoBehaviour
         // Nur noch Außenwände (keine Trennwände mehr, Janis 26.12.)
         // + 6 Raum-Zonen als Spawn-/Wellen-Zonen.
         float minX = -gen.tileSize * 0.5f;
-        float minZ = -gen.tileSize * 0.5f;
+        float minZ = -gen.tileSizeZ * 0.5f;
         float maxX = gen.width * gen.tileSize - gen.tileSize * 0.5f;
-        float maxZ = gen.height * gen.tileSize - gen.tileSize * 0.5f;
+        float maxZ = gen.height * gen.tileSizeZ - gen.tileSizeZ * 0.5f;
         ArenaRooms.Room[] rooms = ArenaRooms.Build(parent, minX, minZ, maxX, maxZ,
             openEast, openWest, openNorth, openSouth);
 

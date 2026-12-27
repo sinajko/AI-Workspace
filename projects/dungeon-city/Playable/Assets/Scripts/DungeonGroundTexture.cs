@@ -31,16 +31,16 @@ using UnityEngine;
 public static class DungeonGroundTexture
 {
     public const int TextureWidth = 2048;
-    public const int TextureHeight = 2048;
+    public const int TextureHeight = 2560; // 160x200 m
     // Welt-Bereich aller vier Hallen (Map doppelt so groß,
     // Janis 26.12. 19:41): x/z -3..117, eine Textur für alles,
     // jede Halle ein Quadrant (2048x2048 = ca. 17 px/m wie
     // vorher, mobile-ready).
-    const float MinX = -3f, MaxX = 117f, MinZ = -3f, MaxZ = 117f;
-    const int MaskW = 512, MaskH = 512;
+    const float MinX = -4f, MaxX = 156f, MinZ = -5f, MaxZ = 195f; // 160x200
+    const int MaskW = 512, MaskH = 640;
     // Weg-Abstandsfeld feiner (1024 = ca. 8,5 px/m), damit die
     // Wegkante sauber und weich wird statt chunky (Janis 00:18).
-    const int PathMaskW = 1024, PathMaskH = 1024;
+    const int PathMaskW = 1024, PathMaskH = 1280;
 
     static Texture2D cachedTexture;
     static int cachedSeed;
@@ -175,7 +175,7 @@ public static class DungeonGroundTexture
         // West = überwucherte Ruinen (sattes dunkles Grün),
         // Ost = rote Wüste (roter Sand/Erde, weniger Wiese,
         // trockene Pflanzen), Übergang an der Wand (x = 57).
-        float east = Smooth01((x - 54f) / 6f);
+        float east = Smooth01((x - 72f) / 8f);
 
         float macro = Noise(x * 0.055f, z * 0.055f, seed + 11);
         float medium = Noise(x * 0.16f, z * 0.16f, seed + 23);
@@ -441,10 +441,10 @@ public static class DungeonGroundTexture
 
                 // Tor-Plätze in den gemeinsamen Wänden (alle vier).
                 if (!LevelPhase.GroundOnly)
-                e = Mathf.Max(e, CircleMask(x, z, 57f, 30f, 3.8f, 2.0f));
-                e = Mathf.Max(e, CircleMask(x, z, 57f, 90f, 3.8f, 2.0f));
-                e = Mathf.Max(e, CircleMask(x, z, 30f, 57f, 3.8f, 2.0f));
-                e = Mathf.Max(e, CircleMask(x, z, 90f, 57f, 3.8f, 2.0f));
+                e = Mathf.Max(e, CircleMask(x, z, 76f, 50f, 5f, 2.5f));
+                e = Mathf.Max(e, CircleMask(x, z, 76f, 150f, 5f, 2.5f));
+                e = Mathf.Max(e, CircleMask(x, z, 40f, 95f, 5f, 2.5f));
+                e = Mathf.Max(e, CircleMask(x, z, 116f, 95f, 5f, 2.5f));
 
                 // Erdstreifen an den Außenwänden (unter den Türmen/
                 // Bäumen), aber nicht als harte Linie.

@@ -34,14 +34,14 @@ public static class ArenaRooms
     // Lücke in der gemeinsamen Wand, z von 24 bis 36 (12 m breit,
     // Arena z = -3..57). Der Verbinder-Steinweg läuft bei z=30
     // hindurch (siehe FloorController/LevelBuilderEditor).
-    public const float PassageMinZ = 24f;
-    public const float PassageMaxZ = 36f;
+    public const float PassageMinZ = 40f; // skaliert 160x200
+    public const float PassageMaxZ = 60f;
     // Durchgänge nach Norden (Map doppelt so groß, Janis 26.12.
     // 19:41): Die Map ist jetzt 2x2 Hallen (120x120 m statt
     // 120x60) – Südwest Stadt, Südost Crimson, Nordwest Stadt,
     // Nordost Crimson. Öffnung in Nord-/Südwand bei x 24..36.
-    public const float PassageMinX = 24f;
-    public const float PassageMaxX = 36f;
+    public const float PassageMinX = 32f; // skaliert 160x200
+    public const float PassageMaxX = 48f;
 
     public static Room[] Build(Transform parent, float minX, float minZ, float maxX, float maxZ,
         bool openEast = false, bool openWest = false,
@@ -51,8 +51,8 @@ public static class ArenaRooms
         // Janis' Zeichnungs-Wege die Hallen-Naht kreuzen
         // (26.12. 23:45). Hallen-Offset aus den open-Flags:
         // openWest = Ost-Halle, openSouth = Nord-Halle.
-        float offX = openWest ? 60f : 0f;
-        float offZ = openSouth ? 60f : 0f;
+        float offX = openWest ? 80f : 0f;
+        float offZ = openSouth ? 100f : 0f;
         // Suedwand (z=minZ): Tor x 24..36 lokal, wenn offen.
         WallRun(parent, true, minZ - WallThick * 0.5f, minX - WallThick, maxX + WallThick,
             openSouth ? Gaps(offX, offZ, false, PassageMinX, PassageMaxX) : null);
@@ -172,8 +172,8 @@ public static class ArenaRooms
         bool openEast, bool openWest, bool openNorth, bool openSouth)
     {
         if (rooms == null || rooms.Length < 6) return;
-        float offX = openWest ? 60f : 0f;
-        float offZ = openSouth ? 60f : 0f;
+        float offX = openWest ? 80f : 0f;
+        float offZ = openSouth ? 100f : 0f;
         DungeonPaths.EastHallPaths = openWest;
         DungeonPaths.BuildDrawingPathsForHall(parent, offX, offZ);
     }
@@ -186,8 +186,8 @@ public static class ArenaRooms
     {
         var gaps = new System.Collections.Generic.List<float[]>();
         gaps.Add(new[] { gateMin, gateMax });
-        float lo = seamX ? offZ - 3f : offX - 3f;
-        float hi = seamX ? offZ + 57f : offX + 57f;
+        float lo = seamX ? offZ - 5f : offX - 4f;
+        float hi = seamX ? offZ + 95f : offX + 76f;
         foreach (float at in DungeonPaths.DrawingSeamCrossings(seamX, lo, hi))
         {
             float local = at - (seamX ? offZ : offX);

@@ -56,7 +56,7 @@ public class ThemeProfile
 
 public class DungeonGenerator : MonoBehaviour
 {
-    public int width=10, height=10; public float tileSize=6f; public LayoutMode layout=LayoutMode.Open; public ThemeProfile theme;
+    public int width=10, height=10; public float tileSize=8f; public float tileSizeZ=10f; // Halle 80x100 m, Map 160x200 (Janis 27.12. 16:21) public LayoutMode layout=LayoutMode.Open; public ThemeProfile theme;
     public Transform contentRoot;
     Transform root;
     public Transform Build(int seedOffset=0){
@@ -69,7 +69,7 @@ public class DungeonGenerator : MonoBehaviour
     {
         var t = GameObject.CreatePrimitive(PrimitiveType.Plane);
         t.transform.SetParent(root);
-        t.transform.position = new Vector3(x * tileSize, 0, y * tileSize);
+        t.transform.position = new Vector3(x * tileSize, 0, y * tileSizeZ);
         t.transform.localScale = Vector3.one * 0.6f;
         if (theme != null)
         {
@@ -97,9 +97,9 @@ public class DungeonGenerator : MonoBehaviour
         // ganzen 120x120-Map, kein Durchfallen an Naehten,
         // Toren, Bruecken oder Plateau (Janis, 26.12. 22:24).
         float minX = -tileSize * 0.5f;
-        float minZ = -tileSize * 0.5f;
+        float minZ = -tileSizeZ * 0.5f;
         float maxX = width * tileSize - tileSize * 0.5f;
-        float maxZ = height * tileSize - tileSize * 0.5f;
+        float maxZ = height * tileSizeZ - tileSizeZ * 0.5f;
         var ground = new GameObject("DungeonGround");
         ground.transform.SetParent(root, false);
         var mesh = new Mesh();

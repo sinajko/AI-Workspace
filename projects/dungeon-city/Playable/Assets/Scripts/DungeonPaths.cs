@@ -174,12 +174,17 @@ public static class DungeonPaths
     public static void BuildDrawingPathsForHall(Transform parent, float offsetX, float offsetZ)
     {
         var segs = new List<Segment>();
-        float minX = offsetX - 3f, maxX = offsetX + 57f;
-        float minZ = offsetZ - 3f, maxZ = offsetZ + 57f;
+        // 160x200 (Janis 27.12. 16:21): Zeichnung proportional
+        // skalieren, Halle 80x100, Welt x -4..156, z -5..195.
+        float minX = offsetX - 4f, maxX = offsetX + 76f;
+        float minZ = offsetZ - 5f, maxZ = offsetZ + 95f;
         foreach (var line in DrawingLines)
             for (int i = 0; i < line.Length - 1; i++)
             {
-                Vector2 a = line[i], b = line[i + 1];
+                Vector2 a = new Vector2(LevelPhase.ScaleX(line[i].x),
+                                        LevelPhase.ScaleZ(line[i].y));
+                Vector2 b = new Vector2(LevelPhase.ScaleX(line[i + 1].x),
+                                        LevelPhase.ScaleZ(line[i + 1].y));
                 if (!ClipToRect(ref a, ref b, minX, minZ, maxX, maxZ)) continue;
                 float len = Vector2.Distance(a, b);
                 int steps = Mathf.Max(1, Mathf.CeilToInt(len / 4f));
@@ -227,16 +232,21 @@ public static class DungeonPaths
     public static List<float> DrawingSeamCrossings(bool seamX, float lo, float hi)
     {
         var result = new List<float>();
+        float seam = seamX ? 76f : 95f; // skalierte Naht 160x200
         foreach (var line in DrawingLines)
             for (int i = 0; i < line.Length - 1; i++)
             {
-                float a = seamX ? line[i].x : line[i].y;
-                float b = seamX ? line[i + 1].x : line[i + 1].y;
-                if ((a - 57f) * (b - 57f) >= 0f) continue;
-                float t = (57f - a) / (b - a);
+                Vector2 pa = new Vector2(LevelPhase.ScaleX(line[i].x),
+                                         LevelPhase.ScaleZ(line[i].y));
+                Vector2 pb = new Vector2(LevelPhase.ScaleX(line[i + 1].x),
+                                         LevelPhase.ScaleZ(line[i + 1].y));
+                float a = seamX ? pa.x : pa.y;
+                float b = seamX ? pb.x : pb.y;
+                if ((a - seam) * (b - seam) >= 0f) continue;
+                float t = (seam - a) / (b - a);
                 float at = seamX
-                    ? Mathf.Lerp(line[i].y, line[i + 1].y, t)
-                    : Mathf.Lerp(line[i].x, line[i + 1].x, t);
+                    ? Mathf.Lerp(pa.y, pb.y, t)
+                    : Mathf.Lerp(pa.x, pb.x, t);
                 if (at >= lo && at <= hi) result.Add(at);
             }
         return result;

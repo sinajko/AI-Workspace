@@ -131,7 +131,7 @@ public class BootstrapFull : MonoBehaviour
         // so the visual sits one unit below the root at y = 1.
         var p = new GameObject("Player");
         p.tag = "Player";
-        p.transform.position = new Vector3(0f, 1.05f, 0f);
+        p.transform.position = new Vector3(4f, 1.05f, 4f); // Spawn auf skalierter Zeichnungs-Kurve 160x200
         // Hero look from the key art: dark armor with a long coat, pink
         // glowing neon axe, cyan visor glasses and a gun on the back.
         Color heroArmor = new Color(0.13f, 0.13f, 0.15f);
