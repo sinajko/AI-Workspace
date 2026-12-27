@@ -56,7 +56,9 @@ public class ThemeProfile
 
 public class DungeonGenerator : MonoBehaviour
 {
-    public int width=10, height=10; public float tileSize=8f; public float tileSizeZ=10f; // Halle 80x100 m, Map 160x200 (Janis 27.12. 16:21) public LayoutMode layout=LayoutMode.Open; public ThemeProfile theme;
+    // Halle 80x100 m, Map 160x200 (Janis 27.12. 16:21)
+    public int width=10, height=10; public float tileSize=8f; public float tileSizeZ=10f;
+    public LayoutMode layout=LayoutMode.Open; public ThemeProfile theme;
     public Transform contentRoot;
     Transform root;
     public Transform Build(int seedOffset=0){

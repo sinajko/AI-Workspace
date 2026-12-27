@@ -48,3 +48,6 @@ Enemy Types (Crawler, Shooter Drone, Spitter, Jumper), Held
 mit Mantel vor Tor (Lava gegen Teal), Waffen/Kraken/Ghul,
 Kreaturen, Runensteine. Bilder liegen lokal bei Lilly
 (your_files/dungeon-city-konzept/), nicht im Repo.
+
+## Regel: Compiler-Log kontrollieren
+- REGEL (Janis 27.12. 16:23): Nach jeder Fertigung Editor.log auf Compiler-Fehler kontrollieren (Tundra build success, keine error CS), erst dann Fertig-Meldung. Bei Fehler erst fixen, erneut Log pruefen.

@@ -1,3 +1,7 @@
+## Regel: Compiler-Log kontrollieren (27.12.2026, 16:23 Uhr)
+- REGEL (Janis 27.12. 16:23): Nach jeder Fertigung Editor.log auf Compiler-Fehler kontrollieren (Tundra build success, keine error CS), erst dann Fertig-Meldung. Bei Fehler erst fixen, erneut Log pruefen.
+- Anlass: Dungeon.cs Zeile 59, Kommentar frass Felder layout/theme (CS0103/CS1061), gefixt.
+
 ## Dungeon City - Phase 1: keine Trennungen in der Mitte (27.12.2026, 16:22 Uhr)
 - Janis: "mach die trennungen in der mitte weg oder brauzchen wir die?" Antwort: brauchen wir nicht. Gemeinsame Hallen-Seiten bekommen gar keine Wand/unsichtbare Grenze mehr (ArenaRooms: open-Seiten ohne WallRun), nur Aussen-Grenzen bleiben. Ein grosses 160x200-Level. Bau-Version 2026122710.
 - Test: Play -> START, ueber die Mitte laufen ohne anzustossen, Aussen-Grenzen halten.
