@@ -3,6 +3,19 @@
 Alles, was man brauchen kann. Abhaken, wenn vorhanden und eingebaut.
 Nur kostenlose/CC0-Assets, Quellen dokumentieren.
 
+## Stil: Zeichentrick (27.12.2026, 19:52 Uhr)
+
+- [ ] Zeichentrick/Cartoon statt fotorealistisch, durchgehend
+- [ ] Kräftige, flächige Farben: Teal/Grün gegen Amber/Lava
+- [ ] Klare Silhouetten, große Formen, wenig Kleindetail
+- [ ] Toon-Shading mit klaren Licht-/Schattenstufen
+- [ ] Dunkle Outline an Figuren und wichtigen Objekten
+- [ ] Handgemalte Texturen statt Foto-/PBR-Texturen
+- [ ] Konzeptbilder nur als Form-Referenz, Figuren cartoonig
+- [ ] Effekte cartoonig: Blitze, Sterne, Rauchwolken, Leuchten
+- [ ] UI/Schrift/Icons Zeichentrick, dicke Konturen, lesbar
+- [ ] Assets nur cartoonig oder auf Toon umstellbar, kostenlos
+
 ## Level-Teile (200 x 200)
 
 - [ ] Boden: eine große Textur, Waldboden-Wege, Steinplatten Stadt
@@ -31,13 +44,13 @@ Nur kostenlose/CC0-Assets, Quellen dokumentieren.
 
 ## Spieler und Kampf
 
-- [ ] Held: Mann mit Mantel, Axt als klassische Streitaxt
+- [ ] Held: Cartoon-Mann mit Mantel, Axt als klassische Streitaxt
 - [ ] Animationen: Idle, Laufen, Angriff, Ausweichen, Tod
 - [ ] Diablo-Steuerung: Klicken laufen/angreifen, Fähigkeiten 1-4
 - [ ] Ego-Modus V mit Fadenkreuz
 - [ ] Fähigkeiten: Wirbel, Energie-Bogen, Dash, Heilung
 - [ ] Leben, Mana, Ausdauer, Schaden-Zahlen, Treffer-Effekte
-- [ ] Blut dunkelrot, Partikel, Lichtblitze sparsam
+- [ ] Treffer-Effekte cartoonig: Sterne, Blitze, Rauchwolken
 
 ## Loot und Systeme
 
@@ -72,6 +85,6 @@ Nur kostenlose/CC0-Assets, Quellen dokumentieren.
 - [ ] Compiler-Log nach jeder Fertigung kontrollieren
 - [ ] Bearbeiten-Modus zeigt immer den aktuellen Stand
 - [ ] Performance: Instancing für Gras/Steine, FPS stabil
-- [ ] Texturen PBR CC0: Stein, Holz, Moos, Wasser, Lava
+- [ ] Texturen handgemalt/CC0: Stein, Holz, Moos, Wasser, Lava
 - [ ] Quellen-Dateien für alle externen Assets
 - [ ] Backup der Szene vor jedem Auto-Rebuild

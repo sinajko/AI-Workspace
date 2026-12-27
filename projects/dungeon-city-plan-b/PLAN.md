@@ -14,9 +14,38 @@ Konzeptbilder (27.12.2026, gespeichert als Vorlage):
 - Kreaturen-Sammlung (Spinne, Schlange, Fledermaus u. a.)
 - Runensteine und Wand mit grünen Runen
 
-Stil: dunkel, Teal/Grün gegen Amber/Lava-Orange, nasse Steinböden,
-leuchtende Runen, organische Monster mit Leuchtaugen. Inspiriert von
-Returnal und Stray, keine Original-Assets.
+## Stil: Zeichentrick (Entscheidung 27.12.2026, 19:52 Uhr)
+
+Sinajko: „ich will es im zeichentrick style bauen"
+
+- **Zeichentrick/Cartoon statt fotorealistisch.** Keine
+  realistischen PBR-Texturen, kein Fotorealismus als Ziel.
+- Kräftige, klare Farben: Teal/Grün gegen Amber/Lava-Orange
+  bleibt als Farbwelt, aber satt und flächig wie im Cartoon.
+- Klare Silhouetten: Held, Monster, Häuser, Bäume und Felsen
+  müssen schon an der Form erkennbar sein, große Formen,
+  wenig Kleindetail, übertriebene Proportionen wo es hilft.
+- Toon-Shading mit klaren Licht-/Schattenstufen statt weicher
+  realistischer Verläufe, dazu dunkle Outline an Figuren und
+  wichtigen Objekten, damit alles wie gezeichnet wirkt.
+- Handgemalte/flächige Texturen (hand-painted), einfache
+  Muster statt Foto-Texturen. Wasser, Lava und Runen leuchten
+  kräftig und klar, Effekte als Cartoon-Blitze, Sterne und
+  Rauchwolken statt realistischer Partikel.
+- Die Konzeptbilder sind **Form-Referenz**, nicht Stil-Referenz:
+  Crawler, Shooter Drone, Spitter, Jumper, Held mit Mantel,
+  Kraken und Runensteine werden als cartoonige Figuren mit
+  denselben erkennbaren Formen gebaut, nicht fotorealistisch
+  nachgebaut.
+- UI, Schrift und Icons ebenfalls Zeichentrick: dicke Konturen,
+  kräftige Farben, gut lesbar.
+- Assets nur, wenn sie zum Zeichentrick-Stil passen und
+  kostenlos/CC0 sind. Realistische Packs werden nicht
+  verwendet oder erst auf Toon-Material/Outline umgestellt.
+  Lieber einfache eigene Cartoon-Formen als fremde
+  Realismus-Modelle.
+- Inspiriert von Returnal und Stray nur bei Weltaufbau und
+  Stimmung, keine Original-Assets, kein realistischer Look.
 
 ## Spielgefühl: wie Diablo
 
@@ -45,8 +74,9 @@ Jede Phase: bauen, Compiler-Log kontrollieren, im Bearbeiten-Modus
 sichtbar, Sinajko testet in Play, erst nach OK nächste Phase.
 Nichts alles auf einmal hinknallen.
 
-1. Boden: 200x200, eine Bodentextur, Wege intensiv und sauber,
-   Spieler läuft, Kamera sitzt, Minimap zeigt Wege.
+1. Boden: 200x200, eine handgemalte Cartoon-Bodentextur, Wege
+   intensiv und sauber, Toon-Shading/Outline von Anfang an
+   festlegen, Spieler läuft, Kamera sitzt, Minimap zeigt Wege.
 2. Wände: Außenbegrenzung als Felsen/Ruinen, Tore, keine
    unsichtbaren Wände mitten im Level.
 3. Hügel: echtes Terrain mit Höhen, See auf Erhebung, Senken,
@@ -55,7 +85,7 @@ Nichts alles auf einmal hinknallen.
    gestreut, Wege und Sichtachsen frei.
 5. Fluss: See exakt nach Zeichnung, Fluss fließt vom See,
    Brücken an Kreuzungen, Wasser-Texturen, Ufer.
-6. Häuser: Stadt mit echten Asset-Häusern, Markt, Questgeber,
+6. Häuser: Stadt mit Cartoon-Häusern, Markt, Questgeber,
    Händler, Licht warm gegen Teal.
 7. Monster: Crawler, Shooter Drone, Spitter, Jumper, Ghul,
    Kraken als Boss. Erkennbare Formen, Animationen, Wellen.
@@ -70,7 +100,8 @@ Nichts alles auf einmal hinknallen.
   Fixes vor, Lilly baut sie ein. Verbindung über Sinajkos Chrome
   mit seinem Abo, keine extra Kosten, kein API-Key.
 - Sinajko entscheidet Design, testet in Play, gibt OK pro Phase.
-- Nur kostenlose/CC0-Assets, Quellen dokumentiert.
+- Nur kostenlose/CC0-Assets, Quellen dokumentiert, und nur
+  Assets im Zeichentrick-Stil oder auf Toon umstellbar.
 
 ## Regeln
 
