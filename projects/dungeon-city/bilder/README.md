@@ -182,3 +182,9 @@ Gargoyle: Stein-Waechter in geduckter Haltung mit grossen Fledermausfluegeln, Ho
 Pink-Fix: pinke Objekte (kein Material, Error-/Built-in-Shader, Magenta-Farbe) in Szene und Play auf URP Lit mit vorhandener oder Kategorie-Textur gefixt, gewolltes Pink-Neon an Axt/Portal/Glow bleibt, Felsen-Originale bleiben. Konzept mit echten Projekt-Texturen, kein Unity-Screenshot.
 
 ![29-pink-fix.png](29-pink-fix.png)
+
+## 30-held-gesicht.png
+
+Held mit echtem Gesicht: CC0-Kopf "Bearded Man Head" (Mint) aus dem Internet, Bart, dunkles Haar, Augen und Nase sichtbar, Visor auf die Stirn gesetzt, Kieferpanzer nur noch seitlich. Trailer-Axt, Ruestung, Mantel und Animationen unveraendert. Blender-Render, kein Unity-Screenshot.
+
+![30-held-gesicht.png](30-held-gesicht.png)
