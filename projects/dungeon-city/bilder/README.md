@@ -212,3 +212,9 @@ Axt nach Norden: Klingen zeigten nach rechts/Ost (+X), Axt-Pivot Axt_Trailer in 
 Rundes Blutgefaess unten links als Lebensbalken: Glasgefaess mit Metallrahmen, Nieten und Glasglanz, Blutstand sinkt bei Schaden und steigt beim Heilen, Wellenoberflaeche, Blasen, Schadens-Flash und Wackeln, HP-Zahl in der Mitte. Vorschau mit 100, 58 und 24 Prozent, Konzept mit den echten HUD-Texturen, kein Unity-Screenshot.
 
 ![34-blutgefaess.png](34-blutgefaess.png)
+
+## 35-axt-kopf-vorne.png
+
+Nur Axtkopf nach vorne: Korrektur zu Bild 33. Nicht der ganze Axt-Pivot wird gedreht, Stiel/Knauf/Kabel bleiben exakt in der Hand. Nur Nabe, Doppel-Sichel-Klingen und Details drehen sich um die Nabe -90 Grad von rechts (+X) nach vorne/Norden (+Z), Spielfigur und Scene-Aufstellung. Draufsicht-Konzept, kein Unity-Screenshot.
+
+![35-axt-kopf-vorne.png](35-axt-kopf-vorne.png)
