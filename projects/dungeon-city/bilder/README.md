@@ -188,3 +188,9 @@ Pink-Fix: pinke Objekte (kein Material, Error-/Built-in-Shader, Magenta-Farbe) i
 Held mit echtem Gesicht: CC0-Kopf "Bearded Man Head" (Mint) aus dem Internet, Bart, dunkles Haar, Augen und Nase sichtbar, Visor auf die Stirn gesetzt, Kieferpanzer nur noch seitlich. Trailer-Axt, Ruestung, Mantel und Animationen unveraendert. Blender-Render, kein Unity-Screenshot.
 
 ![30-held-gesicht.png](30-held-gesicht.png)
+
+## 31-krake-matrix.png
+
+Matrix-Krake als Boss: Sentinel-artiger Panzer-Schaedel mit Augen-Cluster, Energie-Kern und 10 beweglichen Tentakel-Armen aus je 8 Segmenten mit Ringen, leuchtenden Saugnäpfen und Krallen-Spitzen. Wellen laufen durch die Arme, vordere Arme schlagen zu (KrakenMatrixAnim). Blender-Render in Schlagen-Pose, kein Unity-Screenshot.
+
+![31-krake-matrix.png](31-krake-matrix.png)
