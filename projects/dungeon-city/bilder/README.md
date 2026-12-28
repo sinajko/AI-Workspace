@@ -260,3 +260,15 @@ START GAME laedt Fix: OnStart hing an einer deaktivierten zweiten Titel-Instanz,
 Axt-Klinge Achsen-Fix: Der Schlagen-Clip dreht ArmR schon +140 Grad (Ausholen) bis -74 Grad (Treffer), das alte Overlay legte Arm- und Axt-Drehung obendrauf - gestapelt zeigte die Klinge beim Treffer nach oben/zurueck und der Stiel fuehrte. Ausserdem nahm der Axtkopf-Fix an, die lokale Y-Achse des FBX-Pivots sei Welt-Oben. Jetzt wird die echte Klingenrichtung gemessen (Mitte der beiden Sicheln minus Nabe), der Kopf in Welt-Koordinaten nach vorne gedreht, Arm-Pose absolut gesetzt und die Klinge in LateUpdate auf die Zielrichtung gedreht: Ausholen +125 Grad hoch/zurueck, Ruhe +15 Grad vorne, Treffer vorne -38 Grad vorne/unten, rechts/links zur Zielseite. Grip bleibt in der Hand, kein Schweif. Konzept-Diagramm, kein Unity-Screenshot.
 
 ![42-axt-klinge-achsen.png](42-axt-klinge-achsen.png)
+
+## 43-krake-fix.png
+
+Krake-Fix: Kopf runder und kuerzer, grosses Auge frontal, 10 Tentakel-Arme seitlich/hinten schwebend und vordere Arme angehoben statt als Spinnenbeine nach unten. Doppelte Tentakel-Steuerung entfernt: FangarmFliegend bewegt beim KrakenBoss nur noch den Root, KrakenMatrixAnim ist alleiniger Tentakel-Controller und schwingt jetzt auch die Basis-Pivots mit staerkeren Wellen. Blender-Render, kein Unity-Screenshot.
+
+![43-krake-fix.png](43-krake-fix.png)
+
+## 44-ego-schlag.png
+
+Ego-Schlag sichtbar: Im Ego-Modus war der Held-Koerper ausgeblendet, die Schlag-Animation des Helden lief dort gar nicht (Trigger nur ausserhalb Ego), und das Viewmodel hatte keine Arme - nur eine 0,32-s-Drehung der kleinen Axt unten rechts. Jetzt eigenes Axt-Rig mit beiden Armen am Griff (Ruestung/Panzer-Textur, Neon-Ringe), Axt groesser, Schlag 0,58 s gross durch die Bildmitte: vorne hacken, rechts/links quer fegen, Folge vorne-rechts-links auch im Ego-Modus inkl. Trefferrichtung. Konzept-Diagramm, kein Unity-Screenshot.
+
+![44-ego-schlag.png](44-ego-schlag.png)
