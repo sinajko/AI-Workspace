@@ -1,6 +1,6 @@
 # Bilder-Liste
 
-21 Bilder, gesamt 12411864 Bytes.
+22 Bilder, gesamt 13078361 Bytes.
 
 | Datei | Bytes | SHA256 | Beschreibung |
 |---|---:|---|---|
@@ -25,3 +25,4 @@
 | 19-keine-code-designs.png | 488821 | b54bd330f4576776706c48678f7c5ec4d185d64dc69c4f441a49fb19f86e5731 | Keine Code-Designs mehr: alle Materialien ohne Textur durch echte Texturen aus den Assets ersetzt. |
 | 20-blender-ruinen-tor.png | 982659 | 4ff0376cf01d35508f6045e1af8ac1db91a3a3e812dac95e99675f2c8db904d2 | Blender-Ruinentor für die Muster-Halle, mit leuchtenden Glyphen. |
 | 21-held-v4.png | 924158 | db82f3993f21d216b00969edc6dc5eecbe049a18bc425aa68e899a01295bc1f8 | Held v4, Hauptfigur grafisch verbessert: dunkle Rüstung und Mantel mit PBR-Texturen, leuchtendes Teal-Visier und Teal-Akzente, rosa Neon an Gürtel und futuristischer Axt, Energiering in der anderen Hand. |
+| 22-held-glow-v5.png | 666497 | 9ccee88749d903eaea884ce176820c6d5f964f6ca6727fefe79499d38959172a | Held Glow v5, Hauptfigur noch geiler: pulsierendes Teal-Kernlicht und Pink-Axtlicht, Axt-Trail beim Schwingen, Energie-Partikel und Axt-Funken, rotierende Teal/Pink-Boden-Ringe, Schulter-Energiebögen. Konzept mit Held-v4-Render, kein Unity-Screenshot. |

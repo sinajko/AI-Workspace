@@ -134,3 +134,9 @@ Blender-Ruinentor für die Muster-Halle, mit leuchtenden Glyphen.
 Held v4, Hauptfigur grafisch verbessert: dunkle Rüstung und Mantel mit PBR-Texturen, leuchtendes Teal-Visier und Teal-Akzente, rosa Neon an Gürtel und futuristischer Axt, Energiering in der anderen Hand.
 
 ![21-held-v4.png](21-held-v4.png)
+
+## 22-held-glow-v5.png
+
+Held Glow v5, Hauptfigur noch geiler: pulsierendes Teal-Kernlicht und Pink-Axtlicht, Axt-Trail beim Schwingen, Energie-Partikel und Axt-Funken, rotierende Teal/Pink-Boden-Ringe, Schulter-Energiebögen. Konzept mit Held-v4-Render, kein Unity-Screenshot.
+
+![22-held-glow-v5.png](22-held-glow-v5.png)
