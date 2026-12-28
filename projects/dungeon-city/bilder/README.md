@@ -296,3 +296,9 @@ Schlangengegner nicht da + pinke Objekte: Die Schlange war laut Editor.log gespa
 Mimik laeuft auf der Karte Fix: Die Fallen-Truhe wachte erst bei 3,4 m Naehe auf und bei in der Szene gespeicherten Fallen lief Init() beim Laden nie, die privaten Reflection-Felder waren leer und die Pack-Beine bekamen keine echte Geschwindigkeit (Zufalls-Velocity). Jetzt Rebind() in Start/Wake (Referenzen + Mimic-Komponente neu binden, Movement aus), Wake-Radius 6,5 m, Schaden weckt sofort, Beine bekommen die echte Jagd-Richtung, Bodenhoehe mit aktueller Referenz, Mimik-Check-Editor aktiviert Szenen-Fallen schlafend. Konzept-Diagramm, kein Unity-Screenshot.
 
 ![48-mimik-laeuft.png](48-mimik-laeuft.png)
+
+## 49-vulkan-modell.png
+
+Vulkan echtes Modell statt Code-Muell: alter Vulkan war Code-Primitive (Kugel-Kraterfelsen, Zylinder-Lava-See/Pools, Kapsel-Stroeme, 11-seitiger Kegel) mit Teal-Runenboden als falscher Basalt-Textur. Jetzt Blender-Modell Vulkan.fbx (verformter Hang, Kraterbecken, Lava-Stroeme als Baender auf dem Hang, Pools, Felsbrocken) mit echten Asset-Texturen: Basalt aus Rock_Albedo/Rock_Normal, Lava aus Inferno Lava_Base_Color + Kruste + Emission, Rauch-Partikel mit FX_Smoke. Alte Code-Primitive deaktiviert, Collider Mesh + Blocker. Blender-Render, kein Unity-Screenshot.
+
+![49-vulkan-modell.png](49-vulkan-modell.png)
