@@ -128,3 +128,9 @@ Keine Code-Designs mehr: alle Materialien ohne Textur durch echte Texturen aus d
 Blender-Ruinentor für die Muster-Halle, mit leuchtenden Glyphen.
 
 ![20-blender-ruinen-tor.png](20-blender-ruinen-tor.png)
+
+## 21-held-v4.png
+
+Held v4, Hauptfigur grafisch verbessert: dunkle Rüstung und Mantel mit PBR-Texturen, leuchtendes Teal-Visier und Teal-Akzente, rosa Neon an Gürtel und futuristischer Axt, Energiering in der anderen Hand.
+
+![21-held-v4.png](21-held-v4.png)

@@ -1,6 +1,6 @@
 # Bilder-Liste
 
-20 Bilder, gesamt 11487706 Bytes.
+21 Bilder, gesamt 12411864 Bytes.
 
 | Datei | Bytes | SHA256 | Beschreibung |
 |---|---:|---|---|
@@ -24,3 +24,4 @@
 | 18-sfx-neon.png | 633550 | e45837414d0fc5bc356abc0f19c061305f26f946436755e1b5af18d1a661b9fa | Soundeffekte Springen, Schlagen, Treffer, Leiden (CC0) und rosa Neon-Textur mit Energie-Adern für die Axt. |
 | 19-keine-code-designs.png | 488821 | b54bd330f4576776706c48678f7c5ec4d185d64dc69c4f441a49fb19f86e5731 | Keine Code-Designs mehr: alle Materialien ohne Textur durch echte Texturen aus den Assets ersetzt. |
 | 20-blender-ruinen-tor.png | 982659 | 4ff0376cf01d35508f6045e1af8ac1db91a3a3e812dac95e99675f2c8db904d2 | Blender-Ruinentor für die Muster-Halle, mit leuchtenden Glyphen. |
+| 21-held-v4.png | 924158 | db82f3993f21d216b00969edc6dc5eecbe049a18bc425aa68e899a01295bc1f8 | Held v4, Hauptfigur grafisch verbessert: dunkle Rüstung und Mantel mit PBR-Texturen, leuchtendes Teal-Visier und Teal-Akzente, rosa Neon an Gürtel und futuristischer Axt, Energiering in der anderen Hand. |
