@@ -170,3 +170,15 @@ Held als Spielfigur eingebaut: neuer Held v4 (PBR-Ruestung/Mantel, Teal-Visier, 
 Monster in Scene sichtbar + Ghoul gross komplett animiert: alle Monster in zwei Reihen noerdlich vom Spawn, KrakenBoss/KrakenAuge fliegen mit Glow und Neon-Ring, Ghoul 4,8 m mit Idle/Laufen/Schlagen/Springen/Ducken, Held mit 3 Schlag-Varianten, Lasergun mit Spulen/Energiezelle/Hitze-Glow. Konzept mit Kreaturen-Render, kein Unity-Screenshot.
 
 ![27-monster-ghoul-laser.png](27-monster-ghoul-laser.png)
+
+## 28-gargoyle.png
+
+Gargoyle: Stein-Waechter in geduckter Haltung mit grossen Fledermausfluegeln, Hoernern, Ohren, Fangzaehnen, Klauen an Haenden und Fuessen, Rueckenstacheln, Schwanz mit Spaten-Spitze, leuchtenden Augen und Teal-Runenrissen auf der Brust. Echte Stein-/Fluegel-Texturen, Bewegungen Idle, Laufen, Schlagen, Springen, Ducken, Fliegen. Blender-Render (Idle-Pose), kein Unity-Screenshot.
+
+![28-gargoyle.png](28-gargoyle.png)
+
+## 29-pink-fix.png
+
+Pink-Fix: pinke Objekte (kein Material, Error-/Built-in-Shader, Magenta-Farbe) in Szene und Play auf URP Lit mit vorhandener oder Kategorie-Textur gefixt, gewolltes Pink-Neon an Axt/Portal/Glow bleibt, Felsen-Originale bleiben. Konzept mit echten Projekt-Texturen, kein Unity-Screenshot.
+
+![29-pink-fix.png](29-pink-fix.png)
