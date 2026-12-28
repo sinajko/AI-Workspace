@@ -164,3 +164,9 @@ Axt wie im Trailer (Vorlage ego-axt.webp): grosse Doppel-Sichel, dunkles Gunmeta
 Held als Spielfigur eingebaut: neuer Held v4 (PBR-Ruestung/Mantel, Teal-Visier, Energiekern) mit Glow-Effekten und Trailer-Axt ersetzt den alten Warrior als Spieler. Bewegungen Idle, Laufen, Schlagen, Springen, Ducken (Strg/C) ueber Animator aus den FBX-Clips, Modell in Resources/DungeonCityHeld. Konzept aus Held-Glow- und Trailer-Axt-Render, kein Unity-Screenshot.
 
 ![26-held-spielfigur.png](26-held-spielfigur.png)
+
+## 27-monster-ghoul-laser.png
+
+Monster in Scene sichtbar + Ghoul gross komplett animiert: alle Monster in zwei Reihen noerdlich vom Spawn, KrakenBoss/KrakenAuge fliegen mit Glow und Neon-Ring, Ghoul 4,8 m mit Idle/Laufen/Schlagen/Springen/Ducken, Held mit 3 Schlag-Varianten, Lasergun mit Spulen/Energiezelle/Hitze-Glow. Konzept mit Kreaturen-Render, kein Unity-Screenshot.
+
+![27-monster-ghoul-laser.png](27-monster-ghoul-laser.png)
