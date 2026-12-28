@@ -146,3 +146,9 @@ Held Glow v5, Hauptfigur noch geiler: pulsierendes Teal-Kernlicht und Pink-Axtli
 Titelbildschirm Stadt-Parallax: Neon-Stadt in vier Tiefen-Ebenen (fern Schloss/Berge, Mitte Bruecke/Haeuser, pulsierende Neon-Pixel, nah Haeuser-Rahmen und Strasse), Maus bewegt jede Ebene anders stark. Cyberpunk-Schrift Orbitron-Black mit Pink/Teal-Glitch, Buttons Orbitron-Bold, Hinweise Share Tech Mono (OFL). Konzept mit echten Ebenen und Schriften, kein Unity-Screenshot.
 
 ![23-titel-stadt-parallax.png](23-titel-stadt-parallax.png)
+
+## 24-titel-blitz-glitch.png
+
+Startbildschirm mit Blitzeffekten und Glitches: Stadt-Parallax und Cyberpunk-Schrift, zufaellige Blitzschlaege mit Ast, Himmels-Flash, Einschlag-Glow und Donner, dazwischen Glitch-Bursts mit Bild-Slices, RGB-Fransen, Scanlines und staerkerem Titel-Zucken. Konzept mit echten Ebenen und Schriften, kein Unity-Screenshot.
+
+![24-titel-blitz-glitch.png](24-titel-blitz-glitch.png)
