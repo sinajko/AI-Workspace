@@ -284,3 +284,9 @@ Nur ein Monster: Der grosse, komplett animierte Ghoul bleibt als einziges Monste
 Nur ein Monster: Schlange als Gegner. Die Schlange (ca. 5,2 m lang, komplett animiert Idle/Laufen/Schlagen/Springen/Ducken) ist das einzige aktive Monster: in der Scene in der Monster-Aufstellung, in Play als einzelner kaempfender Gegner mit Respawn nach Tod. Alle anderen Monster (inkl. Ghoul/KrakenGhul, 13 weitere Kreaturen, KrakenBoss/Boss, Gargoyle, Wellen/Trickle/Elite) sind nur deaktiviert bzw. werden nicht gespawnt, nichts geloescht. Konzept mit Kreaturen-Render, kein Unity-Screenshot.
 
 ![46-nur-schlange.png](46-nur-schlange.png)
+
+## 47-schlange-pink-fix.png
+
+Schlangengegner nicht da + pinke Objekte: Die Schlange war laut Editor.log gespawnt, aber zufaellig in einem Raum bis 55 m weg und ohne zweiten Versuch bei fehlendem Modell. Jetzt spawnt sie ca. 11 m vor dem Spieler, Retry alle 2 s, Renderer/LOD sichtbar erzwungen, Position im Log. PinkFix meldete "0 pinke Objekte", liess aber Vegetation-/Felsen-Built-in-Shader durch, die in URP pink rendern, und scannte nur 1 s + 6 s nach Szenenstart. Jetzt keine Ausnahme mehr (URP mit Original-Textur, Blaetter Alpha-Clip beidseitig), Magenta-Emission erkannt, Terrain-Material geprueft, laufende Scans in Play. Konzept-Diagramm, kein Unity-Screenshot.
+
+![47-schlange-pink-fix.png](47-schlange-pink-fix.png)
