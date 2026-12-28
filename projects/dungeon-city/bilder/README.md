@@ -158,3 +158,9 @@ Startbildschirm mit Blitzeffekten und Glitches: Stadt-Parallax und Cyberpunk-Sch
 Axt wie im Trailer (Vorlage ego-axt.webp): grosse Doppel-Sichel, dunkles Gunmetal mit Plattensegmenten, leuchtende Cyan-Schneide aussen, Pink-Schaltkreis-Adern auf beiden Klingenflaechen, dicker segmentierter Stiel mit Pink-Schaltkreisen und Kabeln, mechanische Nabe mit Pink-Kern. Fest an der Spielfigur (Held.fbx), als Axt_Trailer.fbx und als Code-Axt fuer Ego/Loot. Blender-Render, kein Unity-Screenshot.
 
 ![25-axt-trailer.png](25-axt-trailer.png)
+
+## 26-held-spielfigur.png
+
+Held als Spielfigur eingebaut: neuer Held v4 (PBR-Ruestung/Mantel, Teal-Visier, Energiekern) mit Glow-Effekten und Trailer-Axt ersetzt den alten Warrior als Spieler. Bewegungen Idle, Laufen, Schlagen, Springen, Ducken (Strg/C) ueber Animator aus den FBX-Clips, Modell in Resources/DungeonCityHeld. Konzept aus Held-Glow- und Trailer-Axt-Render, kein Unity-Screenshot.
+
+![26-held-spielfigur.png](26-held-spielfigur.png)
