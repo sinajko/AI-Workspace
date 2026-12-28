@@ -218,3 +218,21 @@ Rundes Blutgefaess unten links als Lebensbalken: Glasgefaess mit Metallrahmen, N
 Nur Axtkopf nach vorne: Korrektur zu Bild 33. Nicht der ganze Axt-Pivot wird gedreht, Stiel/Knauf/Kabel bleiben exakt in der Hand. Nur Nabe, Doppel-Sichel-Klingen und Details drehen sich um die Nabe -90 Grad von rechts (+X) nach vorne/Norden (+Z), Spielfigur und Scene-Aufstellung. Draufsicht-Konzept, kein Unity-Screenshot.
 
 ![35-axt-kopf-vorne.png](35-axt-kopf-vorne.png)
+
+## 36-blut-held-sichtbar.png
+
+Blutgefaess + Held auf Terrain Fix: Play lief schon, als Blutgefaess/Terrain-Snap per Recompile ankamen, Bootstrap lief nie und Snap hing an isGrounded. Jetzt BloodOrbHUD.Ensure() aus DungeonHUD (auch in laufendem Play), Health/Textur-Fallbacks, Terrain-Snap ohne isGrounded-Zwang in Bodennähe, Renderer-Sichtbarkeits-Check. Konzept mit echten HUD-Texturen, kein Unity-Screenshot.
+
+![36-blut-held-sichtbar.png](36-blut-held-sichtbar.png)
+
+## 37-axt-schlag-bewegt.png
+
+Axt schwingt mit jedem Schlag: Tutorial-Technik (Axt Kind des Arm-Knochens, Anticipation-Impact-Recovery, Override in LateUpdate nach Animator). Vorne 120 Grad Hacken, rechts/links 110 Grad Schwingen, eigene absolute Axt-Bewegung unabhaengig vom Basis-Clip, kein Schweif. Konzept-Diagramm, kein Unity-Screenshot.
+
+![37-axt-schlag-bewegt.png](37-axt-schlag-bewegt.png)
+
+## 38-axt-klinge-krake.png
+
+Axt-Klingen fuehren + Krake aufrecht/bewegt: Vorne-Schlag war symmetrisch +-120 Grad, Nabe landete unter/hinter der Hand und der Stiel fuehrte; Arm drehte zudem +105 Grad nach hinten. Jetzt asymmetrisch Ausholen -100 Grad, Treffer +45 Grad, Arm Ausholen +55 / Treffer -75 Grad, Seiten-Schlag 70 Grad, Klingen bleiben vorne. Krake behielt alte Drehung und alter Animator schrieb die Flug-Bewegung fest; jetzt aufrecht Gesicht zum Spawn, Animator aus, Fangarm/Matrix-Tentakel in LateUpdate mit Wellen. Konzept-Diagramm, kein Unity-Screenshot.
+
+![38-axt-klinge-krake.png](38-axt-klinge-krake.png)
