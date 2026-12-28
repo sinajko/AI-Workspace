@@ -1,0 +1,130 @@
+# Dungeon City — Bilder
+
+Alle erstellten Vorschau-Bilder mit Beschreibung, Stand 2026-12-28.
+Regel ab jetzt: Jedes neu erstellte Bild kommt hier dazu, mit einer Zeile, was darauf zu sehen ist und wofür es gemeint ist.
+
+## Ehrlich zum Upload
+
+Die GitHub-Verbindung von Lilly kann nur Text-Dateien pushen, keine Bild-Dateien (Binär).
+Darum liegen README und Liste im Repo, die Bilder selbst als fertiges Paket `dungeon-city-bilder-repo.zip` bei Lilly.
+Zum Ansehen im Repo: ZIP entpacken und die PNG-Dateien in diesen Ordner `projects/dungeon-city/bilder/` hochladen (GitHub: Add file -> Upload files). Danach zeigt diese README alle Bilder direkt an.
+
+## 01-umgebung-vorschau.png
+
+Umgebung: dunkle Teal-Ruinen, Runenkreise, Portal und Feuer. Erste Umgebungs-Szene aus den Vorlagen, stilisiert.
+
+![01-umgebung-vorschau.png](01-umgebung-vorschau.png)
+
+## 02-umgebung-zoom.png
+
+Umgebung Zoom: Steinboden, Runenweg mit zwei Kreisen, Portal rechts, Säulen, Ruinenwände, Treppe, Feuer links, roter Kreis, Farne. Dieser Look gilt für Boden und Wände im ganzen Spiel.
+
+![02-umgebung-zoom.png](02-umgebung-zoom.png)
+
+## 03-kraken-held.png
+
+Kraken-Boss und Held: Cyber-Krake mit Metallkuppel, Neon-Visier und 8 Tentakeln; Held mit Mantel, Neon-Visier, rosa Neon-Axt und Energiering.
+
+![03-kraken-held.png](03-kraken-held.png)
+
+## 04-alle-kreaturen.png
+
+Alle 14 Kreaturen: Crawler, Shooter Drone, Spitter, Jumper, Kraken-Auge, Schlange, Gepanzerter Mann, Kraken-Ghul, Fledermaus-Katze, Wurm, Spinne, Kleine Fledermaus, Kleine Spinne, Ratte.
+
+![04-alle-kreaturen.png](04-alle-kreaturen.png)
+
+## 05-kreaturen-texturiert.png
+
+Kreaturen, Held und Kraken mit echten Bild-Texturen aus den Vorlagen statt Code-Farben.
+
+![05-kreaturen-texturiert.png](05-kreaturen-texturiert.png)
+
+## 06-boden-wand-zoom.png
+
+Boden- und Wand-Textur im Zoom-Look: dunkle Teal-Steinplatten mit Fugen, geschichtete Ruinenblöcke mit Mooskante.
+
+![06-boden-wand-zoom.png](06-boden-wand-zoom.png)
+
+## 07-held-v2.png
+
+Held v2: langer Mantel mit Teal-Saum, hoher Kragen, Brustplatte, Teal-Visier, Schulterplatten, klassische Kampfaxt mit rosa Neon-Schneide.
+
+![07-held-v2.png](07-held-v2.png)
+
+## 08-emissive-pbr.png
+
+Emissive Runen/Portal plus PBR Boden/Wände: Normal-, Mask- und Emissive-Maps, nur Teal-Pixel leuchten.
+
+![08-emissive-pbr.png](08-emissive-pbr.png)
+
+## 09-mantel-cloth-pfuetzen.png
+
+Mantel als Stoff (Cloth) im Wind plus Spiegel-Pfützen mit ReflectionProbe. Konzeptbild, kein Unity-Screenshot.
+
+![09-mantel-cloth-pfuetzen.png](09-mantel-cloth-pfuetzen.png)
+
+## 10-regen-nebel.png
+
+Regen-Partikel und echter Textur-Nebel in drei Schichten, kein Code-Nebel. Konzept mit echter Nebel-Textur.
+
+![10-regen-nebel.png](10-regen-nebel.png)
+
+## 11-prozedural-ruinen.png
+
+Prozedurale Ruinen: gebrochene Mauern, Säulen, Torbogen-Reste und Schutt mit Wand-Textur.
+
+![11-prozedural-ruinen.png](11-prozedural-ruinen.png)
+
+## 12-optimierung.png
+
+Optimierung: Materialien zusammenführen, Schatten kleiner Deko aus, Partikel gedeckelt, LOD- und Occlusion-Culling. Diagramm.
+
+![12-optimierung.png](12-optimierung.png)
+
+## 13-animationen.png
+
+Animationen verbessert: Idle, Laufen mit Hüftschwung, schneller Schlag, Sprung, Ducken bleibt unten, Monster nicht synchron. Diagramm mit Held-Render.
+
+![13-animationen.png](13-animationen.png)
+
+## 14-held-v3.png
+
+Held v3 Render zur Animations-Verbesserung.
+
+![14-held-v3.png](14-held-v3.png)
+
+## 15-umgebung-check.png
+
+Umgebung-Check: Felsen geerdet, Fluss und See bündig im Gelände, nichts im Fluss oder auf den Wegen, Brücken auf Uferhöhe.
+
+![15-umgebung-check.png](15-umgebung-check.png)
+
+## 16-wald-oben-rechts.png
+
+Wald oben rechts mit Weg zur betretbaren Hütte, 15 Blatt- und 7 Rinden-Texturen aus den Assets.
+
+![16-wald-oben-rechts.png](16-wald-oben-rechts.png)
+
+## 17-axt-futuristisch.png
+
+Futuristische Doppel-Sichel-Axt: dunkler Metallstiel, Nabe mit Pink-Kern, leuchtende Pink-Neon-Schneiden, an der Spielfigur.
+
+![17-axt-futuristisch.png](17-axt-futuristisch.png)
+
+## 18-sfx-neon.png
+
+Soundeffekte Springen, Schlagen, Treffer, Leiden (CC0) und rosa Neon-Textur mit Energie-Adern für die Axt.
+
+![18-sfx-neon.png](18-sfx-neon.png)
+
+## 19-keine-code-designs.png
+
+Keine Code-Designs mehr: alle Materialien ohne Textur durch echte Texturen aus den Assets ersetzt.
+
+![19-keine-code-designs.png](19-keine-code-designs.png)
+
+## 20-blender-ruinen-tor.png
+
+Blender-Ruinentor für die Muster-Halle, mit leuchtenden Glyphen.
+
+![20-blender-ruinen-tor.png](20-blender-ruinen-tor.png)
