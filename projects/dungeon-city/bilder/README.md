@@ -140,3 +140,9 @@ Held v4, Hauptfigur grafisch verbessert: dunkle Rüstung und Mantel mit PBR-Text
 Held Glow v5, Hauptfigur noch geiler: pulsierendes Teal-Kernlicht und Pink-Axtlicht, Axt-Trail beim Schwingen, Energie-Partikel und Axt-Funken, rotierende Teal/Pink-Boden-Ringe, Schulter-Energiebögen. Konzept mit Held-v4-Render, kein Unity-Screenshot.
 
 ![22-held-glow-v5.png](22-held-glow-v5.png)
+
+## 23-titel-stadt-parallax.png
+
+Titelbildschirm Stadt-Parallax: Neon-Stadt in vier Tiefen-Ebenen (fern Schloss/Berge, Mitte Bruecke/Haeuser, pulsierende Neon-Pixel, nah Haeuser-Rahmen und Strasse), Maus bewegt jede Ebene anders stark. Cyberpunk-Schrift Orbitron-Black mit Pink/Teal-Glitch, Buttons Orbitron-Bold, Hinweise Share Tech Mono (OFL). Konzept mit echten Ebenen und Schriften, kein Unity-Screenshot.
+
+![23-titel-stadt-parallax.png](23-titel-stadt-parallax.png)
