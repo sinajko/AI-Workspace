@@ -194,3 +194,9 @@ Held mit echtem Gesicht: CC0-Kopf "Bearded Man Head" (Mint) aus dem Internet, Ba
 Matrix-Krake als Boss: Sentinel-artiger Panzer-Schaedel mit Augen-Cluster, Energie-Kern und 10 beweglichen Tentakel-Armen aus je 8 Segmenten mit Ringen, leuchtenden Saugnäpfen und Krallen-Spitzen. Wellen laufen durch die Arme, vordere Arme schlagen zu (KrakenMatrixAnim). Blender-Render in Schlagen-Pose, kein Unity-Screenshot.
 
 ![31-krake-matrix.png](31-krake-matrix.png)
+
+## 32-held-terrain.png
+
+Held auf Terrain: Lauf-Animation hob beide Sohlen ab, Fix mit Sohlen-Ausrichtung statt Gesamt-Bounds, Raycast Terrain-Snap nur wenn grounded, Boden-Kleber -8 bergab. Konzept mit Held-Render, kein Unity-Screenshot.
+
+![32-held-terrain.png](32-held-terrain.png)
