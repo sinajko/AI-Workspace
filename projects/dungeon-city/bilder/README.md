@@ -200,3 +200,9 @@ Matrix-Krake als Boss: Sentinel-artiger Panzer-Schaedel mit Augen-Cluster, Energ
 Held auf Terrain: Lauf-Animation hob beide Sohlen ab, Fix mit Sohlen-Ausrichtung statt Gesamt-Bounds, Raycast Terrain-Snap nur wenn grounded, Boden-Kleber -8 bergab. Konzept mit Held-Render, kein Unity-Screenshot.
 
 ![32-held-terrain.png](32-held-terrain.png)
+
+## 33-axt-norden.png
+
+Axt nach Norden: Klingen zeigten nach rechts/Ost (+X), Axt-Pivot Axt_Trailer in der Hand um -90 Grad um die Hochachse gedreht, Klingen jetzt +Z (Norden/vorne). Spielfigur in HeldSpielfigur, Szene-Aufstellung per AxtNordenEditor idempotent. Konzept-Diagramm Draufsicht, kein Unity-Screenshot.
+
+![33-axt-norden.png](33-axt-norden.png)
