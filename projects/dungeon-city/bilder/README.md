@@ -290,3 +290,9 @@ Nur ein Monster: Schlange als Gegner. Die Schlange (ca. 5,2 m lang, komplett ani
 Schlangengegner nicht da + pinke Objekte: Die Schlange war laut Editor.log gespawnt, aber zufaellig in einem Raum bis 55 m weg und ohne zweiten Versuch bei fehlendem Modell. Jetzt spawnt sie ca. 11 m vor dem Spieler, Retry alle 2 s, Renderer/LOD sichtbar erzwungen, Position im Log. PinkFix meldete "0 pinke Objekte", liess aber Vegetation-/Felsen-Built-in-Shader durch, die in URP pink rendern, und scannte nur 1 s + 6 s nach Szenenstart. Jetzt keine Ausnahme mehr (URP mit Original-Textur, Blaetter Alpha-Clip beidseitig), Magenta-Emission erkannt, Terrain-Material geprueft, laufende Scans in Play. Konzept-Diagramm, kein Unity-Screenshot.
 
 ![47-schlange-pink-fix.png](47-schlange-pink-fix.png)
+
+## 48-mimik-laeuft.png
+
+Mimik laeuft auf der Karte Fix: Die Fallen-Truhe wachte erst bei 3,4 m Naehe auf und bei in der Szene gespeicherten Fallen lief Init() beim Laden nie, die privaten Reflection-Felder waren leer und die Pack-Beine bekamen keine echte Geschwindigkeit (Zufalls-Velocity). Jetzt Rebind() in Start/Wake (Referenzen + Mimic-Komponente neu binden, Movement aus), Wake-Radius 6,5 m, Schaden weckt sofort, Beine bekommen die echte Jagd-Richtung, Bodenhoehe mit aktueller Referenz, Mimik-Check-Editor aktiviert Szenen-Fallen schlafend. Konzept-Diagramm, kein Unity-Screenshot.
+
+![48-mimik-laeuft.png](48-mimik-laeuft.png)
