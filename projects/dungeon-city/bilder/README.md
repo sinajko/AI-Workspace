@@ -278,3 +278,9 @@ Ego-Schlag sichtbar: Im Ego-Modus war der Held-Koerper ausgeblendet, die Schlag-
 Nur ein Monster: Der grosse, komplett animierte Ghoul bleibt als einziges Monster aktiv. In der Scene steht der KrakenGhul (5 m) in der Monster-Aufstellung, in Play spawnt genau ein kaempfender Ghoul (4,8 m, Idle/Laufen/Schlagen/Springen/Ducken). Alle anderen Monster (14 Kreaturen, KrakenBoss/Boss, Gargoyle, Wellen/Trickle/Elite) sind nur deaktiviert bzw. werden nicht gespawnt, nichts geloescht. Konzept mit Kreaturen-Render, kein Unity-Screenshot.
 
 ![45-nur-ghoul.png](45-nur-ghoul.png)
+
+## 46-nur-schlange.png
+
+Nur ein Monster: Schlange als Gegner. Die Schlange (ca. 5,2 m lang, komplett animiert Idle/Laufen/Schlagen/Springen/Ducken) ist das einzige aktive Monster: in der Scene in der Monster-Aufstellung, in Play als einzelner kaempfender Gegner mit Respawn nach Tod. Alle anderen Monster (inkl. Ghoul/KrakenGhul, 13 weitere Kreaturen, KrakenBoss/Boss, Gargoyle, Wellen/Trickle/Elite) sind nur deaktiviert bzw. werden nicht gespawnt, nichts geloescht. Konzept mit Kreaturen-Render, kein Unity-Screenshot.
+
+![46-nur-schlange.png](46-nur-schlange.png)
