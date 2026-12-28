@@ -152,3 +152,9 @@ Titelbildschirm Stadt-Parallax: Neon-Stadt in vier Tiefen-Ebenen (fern Schloss/B
 Startbildschirm mit Blitzeffekten und Glitches: Stadt-Parallax und Cyberpunk-Schrift, zufaellige Blitzschlaege mit Ast, Himmels-Flash, Einschlag-Glow und Donner, dazwischen Glitch-Bursts mit Bild-Slices, RGB-Fransen, Scanlines und staerkerem Titel-Zucken. Konzept mit echten Ebenen und Schriften, kein Unity-Screenshot.
 
 ![24-titel-blitz-glitch.png](24-titel-blitz-glitch.png)
+
+## 25-axt-trailer.png
+
+Axt wie im Trailer (Vorlage ego-axt.webp): grosse Doppel-Sichel, dunkles Gunmetal mit Plattensegmenten, leuchtende Cyan-Schneide aussen, Pink-Schaltkreis-Adern auf beiden Klingenflaechen, dicker segmentierter Stiel mit Pink-Schaltkreisen und Kabeln, mechanische Nabe mit Pink-Kern. Fest an der Spielfigur (Held.fbx), als Axt_Trailer.fbx und als Code-Axt fuer Ego/Loot. Blender-Render, kein Unity-Screenshot.
+
+![25-axt-trailer.png](25-axt-trailer.png)
