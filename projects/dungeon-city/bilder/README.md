@@ -272,3 +272,9 @@ Krake-Fix: Kopf runder und kuerzer, grosses Auge frontal, 10 Tentakel-Arme seitl
 Ego-Schlag sichtbar: Im Ego-Modus war der Held-Koerper ausgeblendet, die Schlag-Animation des Helden lief dort gar nicht (Trigger nur ausserhalb Ego), und das Viewmodel hatte keine Arme - nur eine 0,32-s-Drehung der kleinen Axt unten rechts. Jetzt eigenes Axt-Rig mit beiden Armen am Griff (Ruestung/Panzer-Textur, Neon-Ringe), Axt groesser, Schlag 0,58 s gross durch die Bildmitte: vorne hacken, rechts/links quer fegen, Folge vorne-rechts-links auch im Ego-Modus inkl. Trefferrichtung. Konzept-Diagramm, kein Unity-Screenshot.
 
 ![44-ego-schlag.png](44-ego-schlag.png)
+
+## 45-nur-ghoul.png
+
+Nur ein Monster: Der grosse, komplett animierte Ghoul bleibt als einziges Monster aktiv. In der Scene steht der KrakenGhul (5 m) in der Monster-Aufstellung, in Play spawnt genau ein kaempfender Ghoul (4,8 m, Idle/Laufen/Schlagen/Springen/Ducken). Alle anderen Monster (14 Kreaturen, KrakenBoss/Boss, Gargoyle, Wellen/Trickle/Elite) sind nur deaktiviert bzw. werden nicht gespawnt, nichts geloescht. Konzept mit Kreaturen-Render, kein Unity-Screenshot.
+
+![45-nur-ghoul.png](45-nur-ghoul.png)
