@@ -254,3 +254,9 @@ Play/Pause + doppelter/alter Startbildschirm Fix: Error Pause pausierte bei Fehl
 START GAME laedt Fix: OnStart hing an einer deaktivierten zweiten Titel-Instanz, die sichtbare Instanz hatte OnStart == null und der Ladebildschirm blieb bei 2 Prozent stehen. BootstrapFull verwendet jetzt die vorhandene aktive Titel-Instanz und haengt OnStart genau daran, TitleScreen hat einen Fallback direkt ueber BootstrapFull.StartGameFromTitle. Konzept-Diagramm, kein Unity-Screenshot.
 
 ![41-start-laedt.png](41-start-laedt.png)
+
+## 42-axt-klinge-achsen.png
+
+Axt-Klinge Achsen-Fix: Der Schlagen-Clip dreht ArmR schon +140 Grad (Ausholen) bis -74 Grad (Treffer), das alte Overlay legte Arm- und Axt-Drehung obendrauf - gestapelt zeigte die Klinge beim Treffer nach oben/zurueck und der Stiel fuehrte. Ausserdem nahm der Axtkopf-Fix an, die lokale Y-Achse des FBX-Pivots sei Welt-Oben. Jetzt wird die echte Klingenrichtung gemessen (Mitte der beiden Sicheln minus Nabe), der Kopf in Welt-Koordinaten nach vorne gedreht, Arm-Pose absolut gesetzt und die Klinge in LateUpdate auf die Zielrichtung gedreht: Ausholen +125 Grad hoch/zurueck, Ruhe +15 Grad vorne, Treffer vorne -38 Grad vorne/unten, rechts/links zur Zielseite. Grip bleibt in der Hand, kein Schweif. Konzept-Diagramm, kein Unity-Screenshot.
+
+![42-axt-klinge-achsen.png](42-axt-klinge-achsen.png)
