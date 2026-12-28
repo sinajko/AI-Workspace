@@ -242,3 +242,9 @@ Axt-Klingen fuehren + Krake aufrecht/bewegt: Vorne-Schlag war symmetrisch +-120 
 Vulkan in der Mitte: grosser Berg nahe Kartenmitte zum Vulkan umgebaut, Lava-Krater mit echter Lava-Textur (Inferno-Pack), 4 Lava-Stroeme die Haenge runter mit Lava-Pools am Fuss, Rauch-Saeule mit echter FX_Smoke-Textur, Glut-Funken, pulsierendes Glow-Licht. Collider: MeshCollider auf dem Berg plus fester Capsule-Blocker ueber dem Fussabdruck, nicht durch Vulkan/Berg laufen. Konzept mit echten Projekt-Texturen, kein Unity-Screenshot.
 
 ![39-vulkan-mitte.png](39-vulkan-mitte.png)
+
+## 40-play-pause-titel.png
+
+Play/Pause + doppelter/alter Startbildschirm Fix: Error Pause pausierte bei Fehler-Logs (100 fehlende Scripts, tausende PinkFix-Farbfehler, NaN-Mesh Schutt_1). PinkFix prueft Properties mit HasProperty, PlayPauseFixEditor entfernt fehlende Script-Komponenten (Objekte bleiben) und saniert NaN-Meshes, Ladebildschirm jetzt neuer Stadt-Look statt alter Key-Art, nur eine aktive TitleScreen-Instanz. Konzept mit echten Stadt-Ebenen, kein Unity-Screenshot.
+
+![40-play-pause-titel.png](40-play-pause-titel.png)
