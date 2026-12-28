@@ -236,3 +236,9 @@ Axt schwingt mit jedem Schlag: Tutorial-Technik (Axt Kind des Arm-Knochens, Anti
 Axt-Klingen fuehren + Krake aufrecht/bewegt: Vorne-Schlag war symmetrisch +-120 Grad, Nabe landete unter/hinter der Hand und der Stiel fuehrte; Arm drehte zudem +105 Grad nach hinten. Jetzt asymmetrisch Ausholen -100 Grad, Treffer +45 Grad, Arm Ausholen +55 / Treffer -75 Grad, Seiten-Schlag 70 Grad, Klingen bleiben vorne. Krake behielt alte Drehung und alter Animator schrieb die Flug-Bewegung fest; jetzt aufrecht Gesicht zum Spawn, Animator aus, Fangarm/Matrix-Tentakel in LateUpdate mit Wellen. Konzept-Diagramm, kein Unity-Screenshot.
 
 ![38-axt-klinge-krake.png](38-axt-klinge-krake.png)
+
+## 39-vulkan-mitte.png
+
+Vulkan in der Mitte: grosser Berg nahe Kartenmitte zum Vulkan umgebaut, Lava-Krater mit echter Lava-Textur (Inferno-Pack), 4 Lava-Stroeme die Haenge runter mit Lava-Pools am Fuss, Rauch-Saeule mit echter FX_Smoke-Textur, Glut-Funken, pulsierendes Glow-Licht. Collider: MeshCollider auf dem Berg plus fester Capsule-Blocker ueber dem Fussabdruck, nicht durch Vulkan/Berg laufen. Konzept mit echten Projekt-Texturen, kein Unity-Screenshot.
+
+![39-vulkan-mitte.png](39-vulkan-mitte.png)
