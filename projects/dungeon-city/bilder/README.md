@@ -206,3 +206,9 @@ Held auf Terrain: Lauf-Animation hob beide Sohlen ab, Fix mit Sohlen-Ausrichtung
 Axt nach Norden: Klingen zeigten nach rechts/Ost (+X), Axt-Pivot Axt_Trailer in der Hand um -90 Grad um die Hochachse gedreht, Klingen jetzt +Z (Norden/vorne). Spielfigur in HeldSpielfigur, Szene-Aufstellung per AxtNordenEditor idempotent. Konzept-Diagramm Draufsicht, kein Unity-Screenshot.
 
 ![33-axt-norden.png](33-axt-norden.png)
+
+## 34-blutgefaess.png
+
+Rundes Blutgefaess unten links als Lebensbalken: Glasgefaess mit Metallrahmen, Nieten und Glasglanz, Blutstand sinkt bei Schaden und steigt beim Heilen, Wellenoberflaeche, Blasen, Schadens-Flash und Wackeln, HP-Zahl in der Mitte. Vorschau mit 100, 58 und 24 Prozent, Konzept mit den echten HUD-Texturen, kein Unity-Screenshot.
+
+![34-blutgefaess.png](34-blutgefaess.png)
