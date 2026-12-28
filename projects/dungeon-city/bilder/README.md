@@ -248,3 +248,9 @@ Vulkan in der Mitte: grosser Berg nahe Kartenmitte zum Vulkan umgebaut, Lava-Kra
 Play/Pause + doppelter/alter Startbildschirm Fix: Error Pause pausierte bei Fehler-Logs (100 fehlende Scripts, tausende PinkFix-Farbfehler, NaN-Mesh Schutt_1). PinkFix prueft Properties mit HasProperty, PlayPauseFixEditor entfernt fehlende Script-Komponenten (Objekte bleiben) und saniert NaN-Meshes, Ladebildschirm jetzt neuer Stadt-Look statt alter Key-Art, nur eine aktive TitleScreen-Instanz. Konzept mit echten Stadt-Ebenen, kein Unity-Screenshot.
 
 ![40-play-pause-titel.png](40-play-pause-titel.png)
+
+## 41-start-laedt.png
+
+START GAME laedt Fix: OnStart hing an einer deaktivierten zweiten Titel-Instanz, die sichtbare Instanz hatte OnStart == null und der Ladebildschirm blieb bei 2 Prozent stehen. BootstrapFull verwendet jetzt die vorhandene aktive Titel-Instanz und haengt OnStart genau daran, TitleScreen hat einen Fallback direkt ueber BootstrapFull.StartGameFromTitle. Konzept-Diagramm, kein Unity-Screenshot.
+
+![41-start-laedt.png](41-start-laedt.png)
